@@ -136,6 +136,93 @@ export const downloadSequence = (fileName, sequenceData) => {
   }
 };
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/**
+ * dom-to-svg turns ::before and ::after into real elements, one element at a time. That changes structural selectors
+ * (e.g. :only-child) for the elements converted after, so pseudo elements hidden by those selectors (e.g. the stem
+ * hidden by .tf-nc:only-child:after) would appear in the svg. This keeps hidden the ones hidden at the start.
+ * Returns a function that undoes it.
+ */
+const freezeHiddenPseudoElements = (container) => {
+  const style = document.createElement('style');
+  style.textContent = [
+    '[data-svg-hide-before]::before { display: none !important; }',
+    '[data-svg-hide-after]::after { display: none !important; }',
+  ].join('\n');
+  [container, ...container.querySelectorAll('*')].forEach((element) => {
+    ['before', 'after'].forEach((pseudo) => {
+      if (window.getComputedStyle(element, `::${pseudo}`).display === 'none') {
+        element.setAttribute(`data-svg-hide-${pseudo}`, '');
+      }
+    });
+  });
+  document.head.appendChild(style);
+  return () => style.remove();
+};
+
+/**
+ * Split the text of a node into the lines where it is rendered, as {text, left, right, top, bottom} in
+ * screen coordinates. Characters outside clipRect (e.g. hidden by overflow) are skipped.
+ */
+const getRenderedTextLines = (textNode, clipRect) => {
+  const range = document.createRange();
+  const lines = [];
+  for (let i = 0; i < textNode.length; i++) {
+    range.setStart(textNode, i);
+    range.setEnd(textNode, i + 1);
+    const rect = range.getBoundingClientRect();
+    const isVisible = rect.width > 0 && rect.top >= clipRect.top - 1 && rect.bottom <= clipRect.bottom + 1;
+    if (isVisible) {
+      const line = lines.find((l) => Math.abs(l.top - rect.top) < 1);
+      if (line) {
+        line.text += textNode.data[i];
+        line.left = Math.min(line.left, rect.left);
+        line.right = Math.max(line.right, rect.right);
+        line.bottom = Math.max(line.bottom, rect.bottom);
+      } else {
+        lines.push({ text: textNode.data[i], left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom });
+      }
+    }
+  }
+  return lines.filter((line) => line.text.trim() !== '');
+};
+
+/**
+ * dom-to-svg drops the html inside <foreignObject> (e.g. the name of the sequence in the middle of a circular map),
+ * so replace each <foreignObject> by <text> elements with its text, where it is rendered.
+ */
+const replaceForeignObjectsByText = (container) => {
+  container.querySelectorAll('foreignObject').forEach((foreignObject) => {
+    const screenToLocal = foreignObject.getScreenCTM()?.inverse();
+    const group = document.createElementNS(SVG_NS, 'g');
+    if (foreignObject.hasAttribute('transform')) {
+      group.setAttribute('transform', foreignObject.getAttribute('transform'));
+    }
+    if (screenToLocal) {
+      const walker = document.createTreeWalker(foreignObject, NodeFilter.SHOW_TEXT);
+      for (let textNode = walker.nextNode(); textNode; textNode = walker.nextNode()) {
+        const parentStyles = window.getComputedStyle(textNode.parentElement);
+        getRenderedTextLines(textNode, textNode.parentElement.getBoundingClientRect()).forEach((line) => {
+          const center = new DOMPoint((line.left + line.right) / 2, (line.top + line.bottom) / 2).matrixTransform(screenToLocal);
+          const text = document.createElementNS(SVG_NS, 'text');
+          text.setAttribute('x', center.x);
+          text.setAttribute('y', center.y);
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('dominant-baseline', 'central');
+          text.setAttribute('font-size', parentStyles.fontSize);
+          text.setAttribute('font-family', parentStyles.fontFamily);
+          text.setAttribute('font-weight', parentStyles.fontWeight);
+          text.setAttribute('fill', parentStyles.color);
+          text.textContent = line.text.trim();
+          group.appendChild(text);
+        });
+      }
+    }
+    foreignObject.replaceWith(group);
+  });
+};
+
 export const downloadCloningStrategyAsSvg = async (fileName) => {
   const container = document.querySelector('div.open-cloning');
   // Clone the container to avoid modifying the original
@@ -162,10 +249,16 @@ export const downloadCloningStrategyAsSvg = async (fileName) => {
   newSourceBoxes.forEach((box) => box.remove());
 
   container.appendChild(containerCopy);
-  const node2print = document.getElementById('temp-div-svg-print');
-
-  const svgDocument = elementToSVG(node2print);
-  container.removeChild(node2print);
+  let svgDocument;
+  let unfreezePseudoElements = () => {};
+  try {
+    replaceForeignObjectsByText(containerCopy);
+    unfreezePseudoElements = freezeHiddenPseudoElements(containerCopy);
+    svgDocument = elementToSVG(containerCopy);
+  } finally {
+    unfreezePseudoElements();
+    container.removeChild(containerCopy);
+  }
 
   await inlineResources(svgDocument.documentElement);
   const svgString = new XMLSerializer().serializeToString(svgDocument);
