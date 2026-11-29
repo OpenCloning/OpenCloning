@@ -8,6 +8,10 @@ export default function error2String(error) {
   }
   if (error.response.status === 500) return 'Internal server error';
   const detail = error.response.data?.detail;
+  // Body size limit of the backend or of a proxy, answered in plain text or HTML
+  if (error.response.status === 413 && typeof detail !== 'string') {
+    return 'The request is too large to be processed by the server';
+  }
   if (typeof detail === 'string') {
     return detail;
   } if (Array.isArray(detail)) {
