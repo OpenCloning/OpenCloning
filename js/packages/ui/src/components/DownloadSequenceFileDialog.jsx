@@ -2,7 +2,7 @@ import { FormControl, FormControlLabel, FormLabel, Radio, RadioGroup, TextField 
 import React from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { isEqual } from 'lodash-es';
-import { downloadSequence } from '@opencloning/utils/readNwrite';
+import { downloadCloningStrategyAsSvg, downloadSequence } from '@opencloning/utils/readNwrite';
 import { exportSubStateThunk } from '@opencloning/utils/thunks';
 import { getPCRPrimers} from '@opencloning/store/cloning_utils';
 import { substateHasFiles } from '@opencloning/utils/network';
@@ -35,6 +35,16 @@ function DownloadSequenceFileDialog({ id, dialogOpen, setDialogOpen, downloadCal
         if (extension === '.json' || extension === '.zip') {
           try {
             await dispatch(exportSubStateThunk(fileName + extension, id));
+          } catch (error) {
+            console.error(error);
+            addAlert({ message: error2String(error), severity: 'error' });
+          }
+          return;
+        }
+        if (extension === '.svg') {
+          // Prints the whole cloning history, not only this sequence and its parents
+          try {
+            await downloadCloningStrategyAsSvg(fileName + extension);
           } catch (error) {
             console.error(error);
             addAlert({ message: error2String(error), severity: 'error' });
@@ -74,6 +84,7 @@ function DownloadSequenceFileDialog({ id, dialogOpen, setDialogOpen, downloadCal
           <FormControlLabel value=".fasta" control={<Radio />} label="fasta (sequence only)" />
           <FormControlLabel value=".json" control={<Radio />} label="json (sequence + features + history)" />
           {hasFiles && <FormControlLabel value=".zip" control={<Radio />} label="zip (sequence + features + history + verification files)" />}
+          <FormControlLabel value=".svg" control={<Radio />} label="svg (image of the entire cloning history)" />
         </RadioGroup>
       </FormControl>
     </FormDialog>

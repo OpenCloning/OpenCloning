@@ -70,6 +70,14 @@ describe('Test download sequence file', () => {
       expect(fileContent).to.include('"name": "fwd"');
       expect(fileContent).to.include('"name": "rvs"');
     });
+    // Download history as svg (the entire history, not only the parents)
+    cy.get('li#sequence-2 svg[data-testid="DownloadIcon"]').first().click();
+    setInputValue('File name', 'example', '.MuiDialogContent-root');
+    cy.get('.MuiDialogContent-root span').contains('svg').click();
+    cy.get('.MuiDialogActions-root button').contains('Save file').click();
+    cy.task('readFileMaybe', 'cypress/downloads/example.svg').then((fileContent) => {
+      expect(fileContent).to.include('<svg');
+    });
   });
   it('Can download the file as zip', () => {
     cy.get('div.cloning-history').selectFile('cypress/test_files/sequencing/3seqs_with_sequencing.zip', { action: 'drag-drop' });
