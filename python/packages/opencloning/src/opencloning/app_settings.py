@@ -32,7 +32,7 @@ NCBI_MAX_SEQUENCE_LENGTH = (
 MAX_SEQUENCE_FILE_SIZE_MB = (
     int(os.environ.get('MAX_SEQUENCE_FILE_SIZE_MB')) if os.environ.get('MAX_SEQUENCE_FILE_SIZE_MB') is not None else 10
 )
-# Maximum size (in MB) of any request body, enforced while it is received (see body_size_limit.py)
+# Maximum size (in MB) of any request body, enforced by FastAPI's max_body_size while it is received
 MAX_REQUEST_BODY_SIZE_MB = (
     int(os.environ.get('MAX_REQUEST_BODY_SIZE_MB')) if os.environ.get('MAX_REQUEST_BODY_SIZE_MB') is not None else 100
 )

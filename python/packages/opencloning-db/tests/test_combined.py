@@ -117,8 +117,8 @@ def test_combined_openapi_exposes_cloning_and_db_apps_for_authenticated_user(com
 
 
 def test_db_app_registers_body_size_limit():
-    from opencloning.body_size_limit import MaxBodySizeMiddleware
+    from opencloning.app_settings import settings
     from opencloning_db.api import create_fastapi_app
 
     app = create_fastapi_app()
-    assert any(m.cls is MaxBodySizeMiddleware for m in app.user_middleware)
+    assert app.max_body_size == settings.MAX_REQUEST_BODY_SIZE_MB * 1024 * 1024

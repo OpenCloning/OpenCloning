@@ -19,6 +19,14 @@ describe('error2String', () => {
     expect(error2String(error)).toBe('Bad input');
   });
 
+  it('handles requests that are too large', () => {
+    const response = (data) => ({ code: 'ERR_BAD_REQUEST', message: 'Request failed with status code 413', response: { status: 413, data } });
+    expect(error2String(response('Content Too Large'))).toBe('The request is too large to be processed by the server');
+    expect(error2String(response('<html>413 Request Entity Too Large</html>'))).toBe('The request is too large to be processed by the server');
+    // Per-file limits of the backend keep their detail
+    expect(error2String(response({ detail: 'File big.gb exceeds the maximum size of 1 MB' }))).toBe('File big.gb exceeds the maximum size of 1 MB');
+  });
+
   it('handles server errors', () => {
     const error = { code: 'ERR_BAD_RESPONSE', response: { status: 500, data: {} } };
     expect(error2String(error)).toBe('Internal server error');
