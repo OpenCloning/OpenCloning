@@ -1,4 +1,4 @@
-"""Tests for MaxBodySizeMiddleware (request body cap enforced while the body is received)."""
+"""Tests for the request body cap (FastAPI's max_body_size, enforced while the body is received)."""
 
 import pytest
 from fastapi import FastAPI, File, UploadFile
@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.testclient import TestClient
 
 import opencloning.main as main
-from opencloning.body_size_limit import MaxBodySizeMiddleware
+from opencloning.app_settings import settings
 
 MAX_BYTES = 1024 * 1024
 ORIGIN = 'http://localhost:3000'
@@ -14,8 +14,7 @@ ORIGIN = 'http://localhost:3000'
 
 @pytest.fixture
 def client():
-    app = FastAPI()
-    app.add_middleware(MaxBodySizeMiddleware, max_size_mb=1)
+    app = FastAPI(max_body_size=MAX_BYTES)
     handled = []
 
     @app.post('/upload')
@@ -49,7 +48,8 @@ def test_body_under_limit_is_accepted(client):
 def test_declared_content_length_over_limit_is_rejected_before_reading(client):
     r = client.post('/upload', files={'file': ('big.txt', b'A' * (MAX_BYTES + 1))}, headers={'Origin': ORIGIN})
     assert r.status_code == 413
-    assert r.json() == {'detail': 'Request body exceeds the maximum size of 1 MB'}
+    # Starlette answers in plain text when Content-Length is over the limit (JSON when counted while reading)
+    assert r.text == 'Content Too Large'
     assert r.headers['access-control-allow-origin'] == ORIGIN
     assert client.handled == []
 
@@ -64,7 +64,7 @@ def test_chunked_body_over_limit_is_rejected(client):
     assert 'content-length' not in r.request.headers
     # 413 (not FastAPI's generic 400 for body parsing errors), and the route never runs
     assert r.status_code == 413
-    assert r.json() == {'detail': 'Request body exceeds the maximum size of 1 MB'}
+    assert r.json() == {'detail': 'Content Too Large'}
     assert r.headers['access-control-allow-origin'] == ORIGIN
     assert client.handled == []
 
@@ -92,6 +92,6 @@ def test_chunked_multipart_over_limit_is_rejected(client):
     assert client.handled == []
 
 
-def test_cloning_app_registers_middleware():
+def test_cloning_app_sets_max_body_size():
     app = main.create_fastapi_app()
-    assert any(m.cls is MaxBodySizeMiddleware for m in app.user_middleware)
+    assert app.max_body_size == settings.MAX_REQUEST_BODY_SIZE_MB * 1024 * 1024

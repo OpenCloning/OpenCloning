@@ -1176,7 +1176,7 @@ requires-dist = [
     { name = "biopython", specifier = ">=1.87" },
     { name = "certifi", specifier = ">=2026.11.20" },
     { name = "edlib", specifier = ">=1.3.9" },
-    { name = "fastapi", specifier = ">=0.162.7" },
+    { name = "fastapi", specifier = ">=0.165.0" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "httpx2", specifier = ">=2.16.0" },
     { name = "networkx", specifier = ">=3.6.1" },
