@@ -19,8 +19,16 @@ apt-get install -y --no-install-recommends \
   xvfb libgtk2.0-0t64 libgtk-3-0t64 libgbm-dev libnotify-dev libnss3 libxss1 \
   libasound2t64 libxtst6 xauth
 
-# Ubuntu 24.04's just is too old for the root justfile's working-directory attribute.
-(set -o pipefail; curl -fsSL https://just.systems/install.sh | bash -s -- --tag 1.38.0 --to /usr/local/bin --force)
+# Ubuntu 24.04's just is too old for the root justfile's working-directory attribute, so install
+# the release binary, checked against its SHA-256 (from the release's SHA256SUMS; update both together)
+JUST_VERSION=1.38.0
+JUST_SHA256=c803e67fd7b0af01667bd537197bc3df319938eacf9e8d51a441c71d03035bb5
+JUST_TGZ=/tmp/just.tar.gz
+curl -fsSL -o "$JUST_TGZ" \
+  "https://github.com/casey/just/releases/download/$JUST_VERSION/just-$JUST_VERSION-x86_64-unknown-linux-musl.tar.gz"
+echo "$JUST_SHA256  $JUST_TGZ" | sha256sum -c -
+tar -xzf "$JUST_TGZ" -C /usr/local/bin just
+rm "$JUST_TGZ"
 
 # uv-managed Python in /opt/python, as in the Dockerfile.
 # If the download is blocked, uv falls back to Ubuntu's system Python 3.12.
