@@ -55,7 +55,7 @@ function PrimerForm({
   const nameErrorChecker = (s) => (existingNames.includes(s) ? { error: true, helperText: 'Name exists' } : { error: false, helperText: '' });
 
   return (
-    <Box component="form" className="primer-row" onSubmit={onSubmit} sx={[primerRowSx, { m: 'auto' }]}>
+    <Box component="form" className="primer-row" data-tour="primer-form" onSubmit={onSubmit} sx={[primerRowSx, { m: 'auto' }]}>
       <ValidatedTextField
         id="name"
         label="Name"

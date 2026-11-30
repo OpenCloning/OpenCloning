@@ -4,6 +4,7 @@ import { Menu as MenuIcon } from '@mui/icons-material';
 import { useDispatch } from 'react-redux';
 import ButtonWithMenu from './ButtonWithMenu';
 import { downloadCloningStrategyAsSvg } from '@opencloning/utils/readNwrite';
+import error2String from '@opencloning/utils/error2String';
 import SelectExampleDialog from './SelectExampleDialog';
 import SelectTemplateDialog from './SelectTemplateDialog';
 import FeedbackDialog from './FeedbackDialog';
@@ -87,8 +88,20 @@ function MainAppBar() {
     }
   };
 
+  // Loaded on demand, so the tour library is not in the main bundle
+  const startTour = async () => {
+    try {
+      const { startFirstStepsTour } = await import('../../tours/firstStepsTour');
+      startFirstStepsTour();
+    } catch (e) {
+      console.error(e);
+      addAlert({ message: `Could not start the tour: ${error2String(e)}`, severity: 'error' });
+    }
+  };
+
   // TODO: turn these into <a> elements.
   const helpMenu = [
+    { display: 'Guided tour', onClick: startTour },
     { display: 'Newsletter', onClick: () => window.open('https://eepurl.com/h9-n71') },
     { display: 'About the project', onClick: () => window.open('https://github.com/OpenCloning/OpenCloning') },
     { display: 'GitHub repository', onClick: () => window.open('https://github.com/OpenCloning/OpenCloning') },

@@ -51,7 +51,7 @@ function PrimerList() {
         <RequestStatusWrapper requestStatus={primerDetailsRequestStatus} retry={() => { retryGetPrimerDetails(); retryGetPCRDetails(); }}>
           <RequestStatusWrapper requestStatus={pcrDetailsRequestStatus} retry={retryGetPCRDetails} />
         </RequestStatusWrapper>
-        <Table size="small">
+        <Table size="small" data-tour="primer-table">
           <TableHead>
             <TableRow sx={{ whiteSpace: 'nowrap' }}>
               <TableCell sx={{ width: '15%' }} />
@@ -104,6 +104,7 @@ function PrimerList() {
               <ButtonGroup>
               <Button
                 onClick={switchAddingPrimer}
+                data-tour="add-primer"
               >
                 Add Primer
               </Button>

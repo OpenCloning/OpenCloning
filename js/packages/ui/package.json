@@ -50,6 +50,7 @@
         "@opencloning/tg-oss-sequence-utils": "^1.0",
         "@opencloning/utils": "workspace:*",
         "@zip.js/zip.js": "^2.25.0",
+        "driver.js": "^1.14.0",
         "graphology": "^0.26.0",
         "graphology-dag": "^0.4.1",
         "graphology-simple-path": "^0.2.0",
