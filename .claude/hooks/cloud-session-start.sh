@@ -24,15 +24,15 @@ fi
 # Output goes to a log to keep it out of Claude's context; the end of it is shown on failure.
 log=/tmp/cloud-session-start.log
 {
-  (cd python && uv sync --frozen)
+  (cd python && uv sync --frozen) &&
   (
-    cd python
-    set -a
     # shellcheck source=/dev/null
-    source .env.dev
-    set +a
-    export ALEMBIC_CFG="$CLAUDE_PROJECT_DIR/python/packages/opencloning-db/alembic.ini"
+    cd python &&
+    set -a &&
+    source .env.dev &&
+    set +a &&
+    export ALEMBIC_CFG="$CLAUDE_PROJECT_DIR/python/packages/opencloning-db/alembic.ini" &&
     uv run opencloning-cli db migrate
-  )
+  ) &&
   (cd js && yarn install --immutable && yarn cypress install)
 } >"$log" 2>&1 || { tail -n 40 "$log"; exit 1; }

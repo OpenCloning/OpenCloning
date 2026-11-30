@@ -12,12 +12,15 @@ export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 # Keep in sync with packageManager in js/package.json
 YARN_VERSION=4.9.1
 
-# Same apt list as the Dockerfile, minus the firewall tools (and what the VM already has)
+# Same apt list as the Dockerfile, minus just, the firewall tools, and what the VM already has
 apt-get update
 apt-get install -y --no-install-recommends \
-  just shellcheck build-essential postgresql-client mafft \
+  shellcheck build-essential postgresql-client mafft \
   xvfb libgtk2.0-0t64 libgtk-3-0t64 libgbm-dev libnotify-dev libnss3 libxss1 \
   libasound2t64 libxtst6 xauth
+
+# Ubuntu 24.04's just is too old for the root justfile's working-directory attribute.
+(set -o pipefail; curl -fsSL https://just.systems/install.sh | bash -s -- --tag 1.38.0 --to /usr/local/bin --force)
 
 # uv-managed Python in /opt/python, as in the Dockerfile.
 # If the download is blocked, uv falls back to Ubuntu's system Python 3.12.
