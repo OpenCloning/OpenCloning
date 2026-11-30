@@ -1,4 +1,4 @@
-import { getReverseComplementSequenceString as reverseComplement } from '@teselagen/sequence-utils';
+import { getReverseComplementSequenceString as reverseComplement } from '@opencloning/tg-oss-sequence-utils';
 
 const knownGatewayCombinations = [
   {

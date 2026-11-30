@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getReverseComplementSequenceString as reverseComplement } from '@teselagen/sequence-utils';
+import { getReverseComplementSequenceString as reverseComplement } from '@opencloning/tg-oss-sequence-utils';
 import { getEnzymeRecognitionSequence } from '@opencloning/utils/enzyme_utils';
 import { stringIsNotDNA } from '@opencloning/store/cloning_utils';
 import usePrimerDesignSettings from './usePrimerDesignSettings';

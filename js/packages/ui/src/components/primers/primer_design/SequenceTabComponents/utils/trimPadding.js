@@ -1,5 +1,5 @@
-import { getSequenceWithinRange } from '@teselagen/range-utils';
-import { aliasedEnzymesByName, cutSequenceByRestrictionEnzyme } from '@teselagen/sequence-utils';
+import { getSequenceWithinRange } from '@opencloning/tg-oss-range-utils';
+import { aliasedEnzymesByName, cutSequenceByRestrictionEnzyme } from '@opencloning/tg-oss-sequence-utils';
 
 export default function trimPadding({ templateSequence, padding_left, padding_right, restrictionSitesToAvoid, roi, max_inside, max_outside }) {
   const { start, end } = roi.selectionLayer;

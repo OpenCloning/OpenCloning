@@ -1,6 +1,6 @@
 import React from 'react'
 import { Autocomplete, TextField } from '@mui/material';
-import { aliasedEnzymesByName } from '@teselagen/sequence-utils';
+import { aliasedEnzymesByName } from '@opencloning/tg-oss-sequence-utils';
 
 const INPUT_MIN_LENGTH = 3;
 const enzymeOptions = Object.values(aliasedEnzymesByName).map((e) => e.name);

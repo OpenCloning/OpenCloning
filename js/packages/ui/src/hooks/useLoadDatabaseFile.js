@@ -1,4 +1,4 @@
-import { jsonToGenbank } from '@teselagen/bio-parsers';
+import { jsonToGenbank } from '@opencloning/tg-oss-bio-parsers';
 import {
   convertToTeselaJson,
   fileUploadRequest,

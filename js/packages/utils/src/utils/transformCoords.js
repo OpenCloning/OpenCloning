@@ -1,5 +1,5 @@
-import { parseFeatureLocation } from '@teselagen/bio-parsers';
-import { flipContainedRange, getRangeLength, isRangeWithinRange, translateRange } from '@teselagen/range-utils';
+import { parseFeatureLocation } from '@opencloning/tg-oss-bio-parsers';
+import { flipContainedRange, getRangeLength, isRangeWithinRange, translateRange } from '@opencloning/tg-oss-range-utils';
 import { isEqual } from 'lodash-es';
 import { isAssemblyComplete } from '@opencloning/store/cloning_utils';
 

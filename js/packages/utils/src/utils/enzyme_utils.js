@@ -1,4 +1,4 @@
-import { aliasedEnzymesByName, getReverseComplementSequenceString as reverseComplement } from '@teselagen/sequence-utils';
+import { aliasedEnzymesByName, getReverseComplementSequenceString as reverseComplement } from '@opencloning/tg-oss-sequence-utils';
 import ambiguousDnaBases from './ambiguous_dna_bases.json';
 
 const enzymeArray = Object.values(aliasedEnzymesByName);

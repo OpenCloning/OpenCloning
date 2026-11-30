@@ -1,5 +1,5 @@
-import { parseFeatureLocation } from '@teselagen/bio-parsers';
-import { flipContainedRange, getRangeLength } from '@teselagen/range-utils';
+import { parseFeatureLocation } from '@opencloning/tg-oss-bio-parsers';
+import { flipContainedRange, getRangeLength } from '@opencloning/tg-oss-range-utils';
 
 export const isSequenceInputOfAnySource = (id, sources) => (sources.find((source) => source.input.some(({sequence}) => sequence === id))) !== undefined;
 

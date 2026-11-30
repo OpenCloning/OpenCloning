@@ -1,5 +1,5 @@
 import React from 'react';
-import { SimpleCircularOrLinearView } from '@teselagen/ove';
+import { SimpleCircularOrLinearView } from '@opencloning/tg-oss-ove';
 import { useDispatch, useSelector } from 'react-redux';
 import { isEqual } from 'lodash-es';
 import OverhangsDisplay from './OverhangsDisplay';

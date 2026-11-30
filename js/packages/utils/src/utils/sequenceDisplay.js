@@ -1,4 +1,4 @@
-import { getReverseComplementSequenceString } from '@teselagen/sequence-utils';
+import { getReverseComplementSequenceString } from '@opencloning/tg-oss-sequence-utils';
 
 export function formatSequenceForOverhangDisplay(sequenceString, overhangCrick3prime, overhangWatson3prime) {
   let watson = sequenceString;

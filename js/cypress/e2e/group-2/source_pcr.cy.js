@@ -1,4 +1,4 @@
-import { getReverseComplementSequenceString } from '@teselagen/sequence-utils';
+import { getReverseComplementSequenceString } from '@opencloning/tg-oss-sequence-utils';
 import { addPrimer, addSource, manuallyTypeSequence, clickMultiSelectOption, setInputValue, addLane, deleteSourceById, deleteSourceByContent } from '../common_functions';
 
 describe('Tests PCR functionality', () => {

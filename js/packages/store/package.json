@@ -15,12 +15,12 @@
         "directory": "js/packages/store"
     },
     "dependencies": {
+        "@opencloning/tg-oss-bio-parsers": "^1.0",
+        "@opencloning/tg-oss-ove": "^1.0",
+        "@opencloning/tg-oss-range-utils": "^1.0",
+        "@opencloning/tg-oss-ui": "^1.0",
         "@opencloning/utils": "workspace:*",
         "@reduxjs/toolkit": "^2.15.0",
-        "@teselagen/bio-parsers": "^0.4.38",
-        "@teselagen/ove": "^0.8.42",
-        "@teselagen/range-utils": "^0.3.20",
-        "@teselagen/ui": "0.10.24",
         "redux": "^5.0.1",
         "redux-form": "^8.3.10"
     },

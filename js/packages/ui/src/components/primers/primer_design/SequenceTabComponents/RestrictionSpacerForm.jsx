@@ -2,7 +2,7 @@ import React from 'react';
 import { FormLabel, Box, FormControl, TextField, Tooltip, FormControlLabel, Checkbox } from '@mui/material';
 import { Info as InfoIcon } from '@mui/icons-material';
 import { useStore } from 'react-redux';
-import { updateEditor } from '@teselagen/ove';
+import { updateEditor } from '@opencloning/tg-oss-ove';
 import EnzymeMultiSelect from '../../../form/EnzymeMultiSelect';
 import { stringIsNotDNA } from '@opencloning/store/cloning_utils';
 import { usePrimerDesign } from './PrimerDesignContext';

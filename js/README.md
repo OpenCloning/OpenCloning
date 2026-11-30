@@ -176,7 +176,7 @@ It can be useful to run scripts to test a few things without running the whole f
 The file content should be something like this:
 
 ```javascript
-import { ab1ToJson } from "@teselagen/bio-parsers";
+import { ab1ToJson } from "@opencloning/tg-oss-bio-parsers";
 import fs from "fs";
 
 describe("ab1ToJson", () => {

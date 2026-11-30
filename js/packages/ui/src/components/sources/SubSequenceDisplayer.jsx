@@ -1,9 +1,9 @@
 import React from 'react';
-import { SimpleCircularOrLinearView } from '@teselagen/ove';
+import { SimpleCircularOrLinearView } from '@opencloning/tg-oss-ove';
 import { useSelector } from 'react-redux';
-import { reversePositionInRange } from '@teselagen/range-utils';
+import { reversePositionInRange } from '@opencloning/tg-oss-range-utils';
 import { isEqual } from 'lodash-es';
-import { parseFeatureLocation } from '@teselagen/bio-parsers';
+import { parseFeatureLocation } from '@opencloning/tg-oss-bio-parsers';
 import { getInputSequencesFromSourceId } from '@opencloning/store/cloning_utils';
 
 function getCutParameters(seq, cut, isLeft) {

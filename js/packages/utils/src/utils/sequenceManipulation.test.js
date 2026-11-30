@@ -1,6 +1,6 @@
 import { editGenbankSequenceNameFromTextContent, syncChromatogramDataWithAlignment } from './sequenceManipulation';
 import teselaJson from '../../../../cypress/test_files/example_chromatogram.json';
-import { getReverseComplementSequenceString } from '@teselagen/sequence-utils';
+import { getReverseComplementSequenceString } from '@opencloning/tg-oss-sequence-utils';
 
 const exampleChromatogramData = teselaJson.chromatogramData;
 

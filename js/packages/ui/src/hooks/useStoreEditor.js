@@ -1,5 +1,5 @@
 import { useStore } from 'react-redux';
-import { updateEditor, addAlignment } from '@teselagen/ove';
+import { updateEditor, addAlignment } from '@opencloning/tg-oss-ove';
 import { getPCRPrimers } from '@opencloning/store/cloning_utils';
 import { getTeselaJsonFromBase64 } from '@opencloning/utils/readNwrite';
 import { getVerificationFileContent } from '@opencloning/utils/verificationFileStore';
