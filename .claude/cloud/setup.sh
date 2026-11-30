@@ -33,9 +33,12 @@ corepack install --global "yarn@$YARN_VERSION"
 PGCONF=$(find /etc/postgresql -path '*/main/postgresql.conf' | head -n1)
 sed -i -E "s/^#?max_connections\s*=.*/max_connections = 22/" "$PGCONF"
 service postgresql start
-su postgres -c "psql -v ON_ERROR_STOP=1 -c \"CREATE ROLE dbuser LOGIN SUPERUSER PASSWORD 'dbpassword'\"" || true
+# Skip the role and databases that already exist; any other error stops the script (set -e)
+pg_has() { [ "$(su postgres -c "psql -v ON_ERROR_STOP=1 -tAc \"$1\"")" = 1 ]; }
+pg_has "SELECT 1 FROM pg_roles WHERE rolname = 'dbuser'" ||
+  su postgres -c "psql -v ON_ERROR_STOP=1 -c \"CREATE ROLE dbuser LOGIN SUPERUSER PASSWORD 'dbpassword'\""
 for db in opencloning_dev opencloning_test opencloning_e2e opencloning_test_readonly; do
-  su postgres -c "createdb -O dbuser $db" || true
+  pg_has "SELECT 1 FROM pg_database WHERE datname = '$db'" || su postgres -c "createdb -O dbuser $db"
 done
 # Stop cleanly so the cached snapshot has a consistent data directory
 service postgresql stop
