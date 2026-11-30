@@ -37,10 +37,7 @@ Never hard-code a colour (`'green'`, `'#1976d2'`, `rgb(...)`). Use a palette tok
 `'primary.main'`, `'error.main'`, `'text.secondary'` or `'divider'`. If none fits, add a token to the
 theme and use it.
 
-- Text on the app bar inherits its colour: don't set `'white'`. Plain text needs nothing, but a heading
-  (`Typography variant="h1"`...`"h6"`) needs `sx={{ color: 'inherit' }}`: the sequence editor's `ove.css`
-  gives bare `h1`-`h6` a dark colour, which wins over the inherited one. The `color="inherit"` prop is
-  not enough, because MUI writes no CSS for it.
+- Text on the app bar inherits its colour: don't set `'white'` or `color: 'inherit'`.
 - Translucent colours: `sx={(theme) => ({ backgroundColor: theme.alpha(theme.palette.error.main, 0.15) })}`.
 - In CSS, use the theme's CSS variables: `var(--opencloning-palette-primary-main)`.
 
