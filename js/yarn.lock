@@ -1758,6 +1758,7 @@ __metadata:
     "@opencloning/utils": "workspace:*"
     "@tanstack/react-query": "npm:^5.108.4"
     "@zip.js/zip.js": "npm:^2.25.1"
+    driver.js: "npm:^1.14.0"
     graphology: "npm:^0.26.0"
     graphology-dag: "npm:^0.4.1"
     graphology-simple-path: "npm:^0.2.0"
@@ -4122,6 +4123,13 @@ __metadata:
   version: 17.2.2
   resolution: "dotenv@npm:17.2.2"
   checksum: 10/258210c403a426e887f0fb63d1cddb2e7dcc028974a38a4a440411b651b9c588ee4e8605e252d87d15489b3e311d7ba56d588d6cfda1b11bfbf494dd7b3ef2a3
+  languageName: node
+  linkType: hard
+
+"driver.js@npm:^1.14.0":
+  version: 1.14.0
+  resolution: "driver.js@npm:1.14.0"
+  checksum: 10/c3998875d28c238837d8bb4ca6071dae4f5d5acdf7eac6cdc46f9b2e2a034129c77841b27de4567ca49dfbf4e9124fd06c80da041994a99277e6e7193999b9a0
   languageName: node
   linkType: hard
 

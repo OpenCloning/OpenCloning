@@ -84,7 +84,7 @@ function SourceTypeSelector({ source }) {
   return (
     <>
       {!sourceType && (<SourceTitle className="empty-source-title">{inputSequences.length === 0 ? 'Import a sequence' : 'Use this sequence'}</SourceTitle>)}
-      <FormControl fullWidth>
+      <FormControl fullWidth data-tour="source-type-select">
         <InputLabel id={`select-source-${sourceId}-label`}>Source type</InputLabel>
         <Select
           value={sourceType || ''}

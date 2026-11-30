@@ -92,7 +92,7 @@ function GlobalPrimerSettingsSection() {
             <HeaderWithTooltip />
             <CardContent sx={{ margin: 'auto' }}>
 
-                <Stack spacing={2} sx={{ maxWidth: 300, margin: 'auto' }}>
+                <Stack spacing={2} sx={{ maxWidth: 300, margin: 'auto' }} data-tour="primer-settings">
                     <TextField
                         label="Primer DNA concentration"
                         type="number"
@@ -146,7 +146,7 @@ function GlobalPrimerSettingsSection() {
                         }} />
                     {!editing ? (
                         <Stack direction="row" justifyContent="center">
-                            <Button variant="contained" onClick={() => setEditing(true)}>Edit</Button>
+                            <Button variant="contained" onClick={() => setEditing(true)} data-tour="edit-primer-settings">Edit</Button>
                         </Stack>
                     ) : (
                         <Stack direction="row" spacing={1} justifyContent="center">
