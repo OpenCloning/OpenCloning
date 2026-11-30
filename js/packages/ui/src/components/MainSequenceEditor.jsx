@@ -1,7 +1,7 @@
 import React from 'react';
-import { Editor, updateEditor } from '@teselagen/ove';
+import { Editor, updateEditor } from '@opencloning/tg-oss-ove';
 import { useDispatch, useStore } from 'react-redux';
-import { getReverseComplementSequenceString, getSequenceDataBetweenRange } from '@teselagen/sequence-utils';
+import { getReverseComplementSequenceString, getSequenceDataBetweenRange } from '@opencloning/tg-oss-sequence-utils';
 import defaultMainEditorProps from '../config/defaultMainEditorProps';
 import { cloningActions } from '@opencloning/store/cloning';
 import useCloningAlerts from '../hooks/useCloningAlerts';

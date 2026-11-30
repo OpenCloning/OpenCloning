@@ -6,7 +6,7 @@ import useDatabase from '../../hooks/useDatabase';
 import ServerStaticFileSelect from '../form/ServerStaticFileSelect';
 import { usePlasmidsLogic } from './usePlasmidsLogic';
 import PlasmidSyntaxTable from './PlasmidSyntaxTable';
-import { jsonToGenbank } from '@teselagen/bio-parsers';
+import { jsonToGenbank } from '@opencloning/tg-oss-bio-parsers';
 
 function formatPlasmid(sequenceData) {
 

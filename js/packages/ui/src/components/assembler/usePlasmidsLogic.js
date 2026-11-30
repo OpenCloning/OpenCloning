@@ -1,8 +1,8 @@
 import React from 'react';
-import { anyToJson } from '@teselagen/bio-parsers';
+import { anyToJson } from '@opencloning/tg-oss-bio-parsers';
 import { partsToEdgesGraph } from '@opencloning/ui/components/assembler';
 import { assignSequenceToSyntaxPart } from './assembler_utils';
-import { aliasedEnzymesByName } from '@teselagen/sequence-utils';
+import { aliasedEnzymesByName } from '@opencloning/tg-oss-sequence-utils';
 
 /**
  * Custom hook that manages plasmids state and logic

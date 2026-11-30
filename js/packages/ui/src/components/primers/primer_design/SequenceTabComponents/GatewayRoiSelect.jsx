@@ -1,7 +1,7 @@
 import { Alert, Box, FormControl, InputLabel, MenuItem, Select } from '@mui/material';
 import React from 'react';
 import { isEqual } from 'lodash-es';
-import { parseFeatureLocation } from '@teselagen/bio-parsers';
+import { parseFeatureLocation } from '@opencloning/tg-oss-bio-parsers';
 import { useDispatch, useSelector } from 'react-redux';
 import useGatewaySites from '../../../../hooks/useGatewaySites';
 import useStoreEditor from '../../../../hooks/useStoreEditor';

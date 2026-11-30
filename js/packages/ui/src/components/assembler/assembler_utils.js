@@ -1,5 +1,5 @@
-import { isRangeWithinRange } from '@teselagen/range-utils';
-import { getComplementSequenceString, getAminoAcidFromSequenceTriplet, getDigestFragmentsForRestrictionEnzymes, getReverseComplementSequenceString } from '@teselagen/sequence-utils';
+import { isRangeWithinRange } from '@opencloning/tg-oss-range-utils';
+import { getComplementSequenceString, getAminoAcidFromSequenceTriplet, getDigestFragmentsForRestrictionEnzymes, getReverseComplementSequenceString } from '@opencloning/tg-oss-sequence-utils';
 import { allSimplePaths } from 'graphology-simple-path';
 import { openCycleAtNode } from './graph_utils';
 import { arcLength, goesAroundOrigin } from './syntax_layout';

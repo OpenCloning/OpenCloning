@@ -1,6 +1,6 @@
-import { getReverseComplementSequenceAndAnnotations, getReverseComplementSequenceString, getSequenceDataBetweenRange, insertSequenceDataAtPositionOrRange } from '@teselagen/sequence-utils';
-import { fastaToJson } from '@teselagen/bio-parsers';
-import { tidyUpSequenceData } from '@teselagen/sequence-utils';
+import { getReverseComplementSequenceAndAnnotations, getReverseComplementSequenceString, getSequenceDataBetweenRange, insertSequenceDataAtPositionOrRange } from '@opencloning/tg-oss-sequence-utils';
+import { fastaToJson } from '@opencloning/tg-oss-bio-parsers';
+import { tidyUpSequenceData } from '@opencloning/tg-oss-sequence-utils';
 
 function getSpacerSequence(spacer, spacerFeatureName = 'spacer') {
   if (!spacer) {

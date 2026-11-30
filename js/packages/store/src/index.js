@@ -1,9 +1,9 @@
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
-import { tg_modalState } from '@teselagen/ui';
+import { tg_modalState } from '@opencloning/tg-oss-ui';
 import {
   vectorEditorReducer as VectorEditor,
   vectorEditorMiddleware,
-} from '@teselagen/ove';
+} from '@opencloning/tg-oss-ove';
 import { reducer as form } from 'redux-form';
 import cloningReducer from './cloning';
 

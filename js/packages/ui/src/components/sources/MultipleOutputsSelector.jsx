@@ -1,4 +1,4 @@
-import { SimpleCircularOrLinearView } from '@teselagen/ove';
+import { SimpleCircularOrLinearView } from '@opencloning/tg-oss-ove';
 import React from 'react';
 import { ArrowForward, ArrowBack } from '@mui/icons-material';
 import { Box, Button, IconButton } from '@mui/material';

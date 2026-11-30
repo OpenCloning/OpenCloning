@@ -1,5 +1,5 @@
 import { elementToSVG, inlineResources } from 'dom-to-svg';
-import { ab1ToJson, anyToJson, genbankToJson, jsonToFasta, jsonToGenbank } from '@teselagen/bio-parsers';
+import { ab1ToJson, anyToJson, genbankToJson, jsonToFasta, jsonToGenbank } from '@opencloning/tg-oss-bio-parsers';
 import {
   BlobWriter,
   ZipWriter,
@@ -8,7 +8,7 @@ import {
   ZipReader,
   configure,
 } from '@zip.js/zip.js';
-import { tidyUpSequenceData } from '@teselagen/sequence-utils';
+import { tidyUpSequenceData } from '@opencloning/tg-oss-sequence-utils';
 import { isEqual } from 'lodash-es';
 import {
   getVerificationFileContent,

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useDispatch, useStore } from 'react-redux';
 import useCloningAlerts from '../../hooks/useCloningAlerts';
-import { jsonToGenbank } from '@teselagen/bio-parsers';
+import { jsonToGenbank } from '@opencloning/tg-oss-bio-parsers';
 import { cloningActions } from '@opencloning/store/cloning';
 import useStoreEditor from '../../hooks/useStoreEditor';
 

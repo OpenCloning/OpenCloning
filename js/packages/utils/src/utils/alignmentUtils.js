@@ -1,4 +1,4 @@
-import { getReverseComplementSequenceAndAnnotations, getReverseComplementSequenceString, rotateSequenceDataToPosition } from '@teselagen/sequence-utils';
+import { getReverseComplementSequenceAndAnnotations, getReverseComplementSequenceString, rotateSequenceDataToPosition } from '@opencloning/tg-oss-sequence-utils';
 import { findRotation, syncChromatogramDataWithAlignment } from './sequenceManipulation.js';
 
 /**

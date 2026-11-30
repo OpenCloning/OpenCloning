@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSelector, useStore } from 'react-redux';
-import { Editor, updateEditor, addAlignment } from '@teselagen/ove';
+import { Editor, updateEditor, addAlignment } from '@opencloning/tg-oss-ove';
 import { Paper, IconButton } from '@mui/material';
 import {Fullscreen as FullscreenIcon, FullscreenExit as FullscreenExitIcon} from '@mui/icons-material';
 import defaultMainEditorProps from '../config/defaultMainEditorProps';
 import { updatePanelsShownWithAlignment, removePanelFromShown } from '@opencloning/utils/alignmentUtils';
 import useAppAlerts from '../../../../apps/opencloningdb/src/hooks/useAppAlerts';
-import { jsonToGenbank } from '@teselagen/bio-parsers';
+import { jsonToGenbank } from '@opencloning/tg-oss-bio-parsers';
 import AnnotationChangedAlert from './annotation/AnnotationChangedAlert';
 
 const EDITOR_NAME = 'sequenceViewer';

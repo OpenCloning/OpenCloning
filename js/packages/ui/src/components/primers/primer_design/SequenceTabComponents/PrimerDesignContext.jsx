@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSelector, useStore } from 'react-redux';
-import { updateEditor } from '@teselagen/ove';
+import { updateEditor } from '@opencloning/tg-oss-ove';
 import { isEqual } from 'lodash-es';
 import { stringIsNotDNA } from '@opencloning/store/cloning_utils';
 import useSpacers from './hooks/useSpacers';
