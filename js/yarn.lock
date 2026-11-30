@@ -151,6 +151,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@babel/runtime@npm:^7.12.1":
+  version: 7.29.16
+  resolution: "@babel/runtime@npm:7.29.16"
+  checksum: 10/19bd69783688de980768dc3c2afb9e352b578d80801c2d73f46d956b0914fff6cf147e2acc3ad0a081ad7e80a789e36bdb96053cb89d05bf59dbf90c8c852948
+  languageName: node
+  linkType: hard
+
 "@babel/runtime@npm:^7.29.7 || ^8.0.0, @babel/runtime@npm:^7.29.7 || ^8.0.5":
   version: 8.1.2
   resolution: "@babel/runtime@npm:8.1.2"
@@ -1641,10 +1648,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@opencloning/store@workspace:packages/store"
   dependencies:
-    "@opencloning/tg-oss-bio-parsers": "npm:^1.0"
-    "@opencloning/tg-oss-ove": "npm:^1.0"
-    "@opencloning/tg-oss-range-utils": "npm:^1.0"
-    "@opencloning/tg-oss-ui": "npm:^1.0"
+    "@opencloning/tg-oss-bio-parsers": "npm:^1.0.2"
+    "@opencloning/tg-oss-ove": "npm:^2.0.2"
+    "@opencloning/tg-oss-range-utils": "npm:^1.0.1"
+    "@opencloning/tg-oss-ui": "npm:^1.0.2"
     "@opencloning/utils": "workspace:*"
     "@reduxjs/toolkit": "npm:^2.15.0"
     redux: "npm:^5.0.1"
@@ -1655,13 +1662,13 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@opencloning/tg-oss-bio-parsers@npm:1.0.0, @opencloning/tg-oss-bio-parsers@npm:^1.0":
-  version: 1.0.0
-  resolution: "@opencloning/tg-oss-bio-parsers@npm:1.0.0"
+"@opencloning/tg-oss-bio-parsers@npm:1.0.2, @opencloning/tg-oss-bio-parsers@npm:^1.0.2":
+  version: 1.0.2
+  resolution: "@opencloning/tg-oss-bio-parsers@npm:1.0.2"
   dependencies:
     "@gmod/gff": "npm:^1.2.1"
-    "@opencloning/tg-oss-range-utils": "npm:1.0.0"
-    "@opencloning/tg-oss-sequence-utils": "npm:1.0.0"
+    "@opencloning/tg-oss-range-utils": "npm:1.0.1"
+    "@opencloning/tg-oss-sequence-utils": "npm:1.0.1"
     bufferpack: "npm:^0.0.6"
     color: "npm:3.2.1"
     events: "npm:^3.3.0"
@@ -1669,33 +1676,33 @@ __metadata:
     fflate: "npm:^0.8.3"
     lodash-es: "npm:^4.17.21"
     validate.io-nonnegative-integer-array: "npm:^1.0.1"
-  checksum: 10/bbcbb1ad1f359e6c45e82bcafdd05d6d5a067d179cdebac1f38ac48aa43ffbbf96a18e6c7cc16b4b9bf8304c8e5b365aba16aa10524cec2bd33ef5ee5cfb70bc
+  checksum: 10/d1ad46bcda01a582761b2101681e26cbb8adffaa53f50031492156002ece6939c1a1c56032a97c341dd83e5d9c7f5aa96f0b77a69a67e921d6eeeb15f7db223e
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-file-utils@npm:1.0.0":
-  version: 1.0.0
-  resolution: "@opencloning/tg-oss-file-utils@npm:1.0.0"
+"@opencloning/tg-oss-file-utils@npm:1.0.1":
+  version: 1.0.1
+  resolution: "@opencloning/tg-oss-file-utils@npm:1.0.1"
   dependencies:
     buffer: "npm:5.7.1"
     jszip: "npm:^3.10.1"
     lodash-es: "npm:^4.17.21"
     papaparse: "npm:5.3.2"
-  checksum: 10/c155d4df5b767c093fc2c68029aa36471e8f9a0910bc3af00ab069eeaff381736c5b4d8323191fb2e57ac2a479a417ad69ef1cbc39f643531ff62c8f408bedc7
+  checksum: 10/a028c82752f8ddfa61a64ad2f8959db98ea64927d42bcff4edbc1b3f349e82ff231343054e0433637987127247b61758756891fd2f6a272432eb1926edeee62f
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-ove@npm:^1.0":
-  version: 1.0.0
-  resolution: "@opencloning/tg-oss-ove@npm:1.0.0"
+"@opencloning/tg-oss-ove@npm:^2.0.2":
+  version: 2.0.2
+  resolution: "@opencloning/tg-oss-ove@npm:2.0.2"
   dependencies:
     "@blueprintjs/core": "npm:3.54.0"
     "@hello-pangea/dnd": "npm:16.2.0"
-    "@opencloning/tg-oss-bio-parsers": "npm:1.0.0"
-    "@opencloning/tg-oss-file-utils": "npm:1.0.0"
-    "@opencloning/tg-oss-range-utils": "npm:1.0.0"
-    "@opencloning/tg-oss-sequence-utils": "npm:1.0.0"
-    "@opencloning/tg-oss-ui": "npm:1.0.0"
+    "@opencloning/tg-oss-bio-parsers": "npm:1.0.2"
+    "@opencloning/tg-oss-file-utils": "npm:1.0.1"
+    "@opencloning/tg-oss-range-utils": "npm:1.0.1"
+    "@opencloning/tg-oss-sequence-utils": "npm:1.0.1"
+    "@opencloning/tg-oss-ui": "npm:1.0.2"
     "@risingstack/react-easy-state": "npm:^6.3.0"
     "@teselagen/react-list": "npm:0.8.18"
     "@use-gesture/react": "npm:10.3.0"
@@ -1736,36 +1743,36 @@ __metadata:
     tg-use-local-storage-state: "npm:^16.0.3"
     use-debounce: "npm:^8.0.4"
     validate.io-nonnegative-integer-array: "npm:^1.0.1"
-  checksum: 10/5a8f473e4d9533ef9954e90441704876dd5cee52cfd19641307bd1b46507d5f9afcbb49e09715ce62f286370436e9e4bcbd815c06dee195514b893f41c3a5c6c
+  checksum: 10/de2cbba5ab27d1e66468ef0b7bb8f22a8fad6bb3ca7129d9cb734c20dc2a1bcfb78b63043888df844e6854595b84d9585a3ac53ad3de70f2f940fca2e4e3094c
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-range-utils@npm:1.0.0, @opencloning/tg-oss-range-utils@npm:^1.0":
-  version: 1.0.0
-  resolution: "@opencloning/tg-oss-range-utils@npm:1.0.0"
+"@opencloning/tg-oss-range-utils@npm:1.0.1, @opencloning/tg-oss-range-utils@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "@opencloning/tg-oss-range-utils@npm:1.0.1"
   dependencies:
     lodash-es: "npm:^4.17.21"
-  checksum: 10/b83189d94bfe8e5a8cf21dae08b2da48604b05e556665938f76796df61c4da0197347c28a14750f5b52bbd4d0b98ec8b1d4ddc9b249522ec9d2af63261d60721
+  checksum: 10/4b72b94172d2312c31eb8fee0a0885fa343cbdfcb5f28b364fd86fe86f3a811ec918a7f538bc56b6184ea63e5cf5b2503707be8d8c98c15717d83d660c49592b
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-sequence-utils@npm:1.0.0, @opencloning/tg-oss-sequence-utils@npm:^1.0":
-  version: 1.0.0
-  resolution: "@opencloning/tg-oss-sequence-utils@npm:1.0.0"
+"@opencloning/tg-oss-sequence-utils@npm:1.0.1, @opencloning/tg-oss-sequence-utils@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "@opencloning/tg-oss-sequence-utils@npm:1.0.1"
   dependencies:
-    "@opencloning/tg-oss-range-utils": "npm:1.0.0"
+    "@opencloning/tg-oss-range-utils": "npm:1.0.1"
     escape-string-regexp: "npm:5.0.0"
     jsondiffpatch: "npm:^0.7.7"
     lodash-es: "npm:^4.17.21"
     nanoid: "npm:^5.1.16"
     string-splice: "npm:^1.3.0"
-  checksum: 10/453d98341013807a7bd32b695b0e7348fa9dfa88971372a6f94d32c6f473aa544d380075c55fb81270b72059c83c22b2fc2c70f05fd27ab5c555d88ea79e5538
+  checksum: 10/193579e7f416e68897ea6afa55a932652d8c4ca4d97826b8de0179d428fda91ab0c197dbfc83f3d28fb3b9fae84569cafcf8974c64b0a9a677523ceea4cf5915
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-ui@npm:1.0.0, @opencloning/tg-oss-ui@npm:^1.0":
-  version: 1.0.0
-  resolution: "@opencloning/tg-oss-ui@npm:1.0.0"
+"@opencloning/tg-oss-ui@npm:1.0.2, @opencloning/tg-oss-ui@npm:^1.0.2":
+  version: 1.0.2
+  resolution: "@opencloning/tg-oss-ui@npm:1.0.2"
   dependencies:
     "@blueprintjs/core": "npm:3.54.0"
     "@blueprintjs/datetime": "npm:^3.24.1"
@@ -1775,7 +1782,7 @@ __metadata:
     "@dnd-kit/modifiers": "npm:^7.0.0"
     "@dnd-kit/sortable": "npm:^8.0.0"
     "@dnd-kit/utilities": "npm:3.2.2"
-    "@opencloning/tg-oss-file-utils": "npm:1.0.0"
+    "@opencloning/tg-oss-file-utils": "npm:1.0.1"
     "@teselagen/react-table": "npm:6.10.18"
     classnames: "npm:^2.3.2"
     color: "npm:^3.2.1"
@@ -1810,7 +1817,7 @@ __metadata:
     url-join: "npm:^4.0.1"
     use-deep-compare-effect: "npm:^1.6.1"
     write-excel-file: "npm:^1.4.25"
-  checksum: 10/a9741426993ae5f39b1ba641196de72b16e5c20a56141e98c376b478da8f6a1e366cdef3a2eba96a9a49c6beb95f65810dc18eeeb422de88cf0a56c6a50abf14
+  checksum: 10/ebdf4a44cc762a5c2744c013f02168d39c38325325bad41b6a03f9097b32ae16917f5f6a739d3d755adb8a3bc6f17596c4844a51e0dc82a7b5ea6e0e9bfe108b
   languageName: node
   linkType: hard
 
@@ -1824,10 +1831,10 @@ __metadata:
     "@mui/material": "npm:^9.6.0"
     "@mui/x-data-grid": "npm:^9.18.0"
     "@opencloning/store": "workspace:*"
-    "@opencloning/tg-oss-bio-parsers": "npm:^1.0"
-    "@opencloning/tg-oss-ove": "npm:^1.0"
-    "@opencloning/tg-oss-range-utils": "npm:^1.0"
-    "@opencloning/tg-oss-sequence-utils": "npm:^1.0"
+    "@opencloning/tg-oss-bio-parsers": "npm:^1.0.2"
+    "@opencloning/tg-oss-ove": "npm:^2.0.2"
+    "@opencloning/tg-oss-range-utils": "npm:^1.0.1"
+    "@opencloning/tg-oss-sequence-utils": "npm:^1.0.1"
     "@opencloning/utils": "workspace:*"
     "@tanstack/react-query": "npm:^5.108.4"
     "@zip.js/zip.js": "npm:^2.25.0"
@@ -1851,9 +1858,9 @@ __metadata:
   resolution: "@opencloning/utils@workspace:packages/utils"
   dependencies:
     "@opencloning/store": "workspace:*"
-    "@opencloning/tg-oss-bio-parsers": "npm:^1.0"
-    "@opencloning/tg-oss-range-utils": "npm:^1.0"
-    "@opencloning/tg-oss-sequence-utils": "npm:^1.0"
+    "@opencloning/tg-oss-bio-parsers": "npm:^1.0.2"
+    "@opencloning/tg-oss-range-utils": "npm:^1.0.1"
+    "@opencloning/tg-oss-sequence-utils": "npm:^1.0.1"
     "@zip.js/zip.js": "npm:^2.25.0"
     axios: "npm:^1.21.1"
     dom-to-svg: "npm:^0.12.2"
@@ -2624,6 +2631,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/hoist-non-react-statics@npm:^3.3.1":
+  version: 3.3.7
+  resolution: "@types/hoist-non-react-statics@npm:3.3.7"
+  dependencies:
+    hoist-non-react-statics: "npm:^3.3.0"
+  peerDependencies:
+    "@types/react": "*"
+  checksum: 10/13f610572c073970b3f43cc446396974fed786fee6eac2d6fd4b0ca5c985f13e79d4a0de58af4e5b4c68470d808567c3a14108d98edb7d526d4d46c8ec851ed1
+  languageName: node
+  linkType: hard
+
 "@types/json-schema@npm:^7.0.15":
   version: 7.0.15
   resolution: "@types/json-schema@npm:7.0.15"
@@ -2720,6 +2738,13 @@ __metadata:
   version: 2.0.11
   resolution: "@types/unist@npm:2.0.11"
   checksum: 10/6d436e832bc35c6dde9f056ac515ebf2b3384a1d7f63679d12358766f9b313368077402e9c1126a14d827f10370a5485e628bf61aa91117cf4fc882423191a4e
+  languageName: node
+  linkType: hard
+
+"@types/use-sync-external-store@npm:^0.0.3":
+  version: 0.0.3
+  resolution: "@types/use-sync-external-store@npm:0.0.3"
+  checksum: 10/161ddb8eec5dbe7279ac971531217e9af6b99f7783213566d2b502e2e2378ea19cf5e5ea4595039d730aa79d3d35c6567d48599f69773a02ffcff1776ec2a44e
   languageName: node
   linkType: hard
 
@@ -5924,7 +5949,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hoist-non-react-statics@npm:^3.1.0, hoist-non-react-statics@npm:^3.3.1, hoist-non-react-statics@npm:^3.3.2":
+"hoist-non-react-statics@npm:^3.1.0, hoist-non-react-statics@npm:^3.3.0, hoist-non-react-statics@npm:^3.3.1, hoist-non-react-statics@npm:^3.3.2":
   version: 3.3.2
   resolution: "hoist-non-react-statics@npm:3.3.2"
   dependencies:
@@ -6819,14 +6844,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jsondiffpatch@npm:^0.7.3":
-  version: 0.7.6
-  resolution: "jsondiffpatch@npm:0.7.6"
+"jsondiffpatch@npm:^0.7.7":
+  version: 0.7.7
+  resolution: "jsondiffpatch@npm:0.7.7"
   dependencies:
     "@dmsnell/diff-match-patch": "npm:^1.1.0"
   bin:
     jsondiffpatch: bin/jsondiffpatch.js
-  checksum: 10/d741d5547c28c97098ac46fcad63805992e30567e9d9ecb16780f6d1f2c8e2d6838ef3ede7b6b17295baf87acb5bef03f4d2fb6159eba81dcbcbd6e66c6ac79d
+  checksum: 10/cc73c114828281d0f06e4dcc6871f42601e23998327fb265ed886c1dd73784d2f0c194e68c92e5d4fdcafeedbeb2df31056a9a64b72b1ce6fe2731261251f6e3
   languageName: node
   linkType: hard
 
@@ -7153,7 +7178,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lodash@npm:^4.18.1":
+"lodash@npm:^4.0.1, lodash@npm:^4.17.15, lodash@npm:^4.17.20, lodash@npm:^4.17.23, lodash@npm:^4.18.1":
   version: 4.18.1
   resolution: "lodash@npm:4.18.1"
   checksum: 10/306fea53dfd39dad1f03d45ba654a2405aebd35797b673077f401edb7df2543623dc44b9effbb98f69b32152295fff725a4cec99c684098947430600c6af0c3f
@@ -9137,6 +9162,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-is@npm:^18.0.0":
+  version: 18.3.1
+  resolution: "react-is@npm:18.3.1"
+  checksum: 10/d5f60c87d285af24b1e1e7eaeb123ec256c3c8bdea7061ab3932e3e14685708221bf234ec50b21e10dd07f008f1b966a2730a0ce4ff67905b3872ff2042aec22
+  languageName: node
+  linkType: hard
+
 "react-is@npm:^19.3.0":
   version: 19.3.1
   resolution: "react-is@npm:19.3.1"
@@ -9201,6 +9233,38 @@ __metadata:
   peerDependencies:
     react: 0.14.x || ^15.0.0 || ^16.0.0 || ^17.0.0
   checksum: 10/1f7115da1dd0fdca1fc266d2cefa79ed00eca560f72399a9149e9a8a4bc3e9d9fe4e2955bbbe2e3326607ceb3bd4a971e501fb0d6bbf57bf492c0072ae39c2c6
+  languageName: node
+  linkType: hard
+
+"react-redux@npm:^8.0.4, react-redux@npm:^8.0.5":
+  version: 8.1.3
+  resolution: "react-redux@npm:8.1.3"
+  dependencies:
+    "@babel/runtime": "npm:^7.12.1"
+    "@types/hoist-non-react-statics": "npm:^3.3.1"
+    "@types/use-sync-external-store": "npm:^0.0.3"
+    hoist-non-react-statics: "npm:^3.3.2"
+    react-is: "npm:^18.0.0"
+    use-sync-external-store: "npm:^1.0.0"
+  peerDependencies:
+    "@types/react": ^16.8 || ^17.0 || ^18.0
+    "@types/react-dom": ^16.8 || ^17.0 || ^18.0
+    react: ^16.8 || ^17.0 || ^18.0
+    react-dom: ^16.8 || ^17.0 || ^18.0
+    react-native: ">=0.59"
+    redux: ^4 || ^5.0.0-beta.0
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+    "@types/react-dom":
+      optional: true
+    react-dom:
+      optional: true
+    react-native:
+      optional: true
+    redux:
+      optional: true
+  checksum: 10/c4c7586cff3abeb784e73598d330f5301116a4e9942fd36895f2bccd8990001709c6c3ea1817edb75ee477470d6c67c9113e05a7f86b2b68a3950c9c29fe20cb
   languageName: node
   linkType: hard
 
@@ -9460,6 +9524,15 @@ __metadata:
   peerDependencies:
     redux: ^5.0.0
   checksum: 10/38c563db5f0bbec90d2e65cc27f3c870c1b6102e0c071258734fac41cb0e51d31d894125815c2f4133b20aff231f51f028ad99bccc05a7e3249f1a5d5a959ed3
+  languageName: node
+  linkType: hard
+
+"redux@npm:^4.1.2, redux@npm:^4.2.0":
+  version: 4.2.1
+  resolution: "redux@npm:4.2.1"
+  dependencies:
+    "@babel/runtime": "npm:^7.9.2"
+  checksum: 10/371e4833b671193303a7dea7803c8fdc8e0d566740c78f580e0a3b77b4161da25037626900a2205a5d616117fa6ad09a4232e5a110bd437186b5c6355a041750
   languageName: node
   linkType: hard
 
@@ -10543,7 +10616,7 @@ __metadata:
     "@mui/icons-material": "npm:^9.6.0"
     "@mui/material": "npm:^9.6.0"
     "@mui/x-data-grid": "npm:^9.18.0"
-    "@opencloning/tg-oss-sequence-utils": "npm:^1.0"
+    "@opencloning/tg-oss-sequence-utils": "npm:^1.0.1"
     "@opencloning/ui": "workspace:*"
     "@opencloning/utils": "workspace:*"
     axios: "npm:^1.21.1"
@@ -11176,7 +11249,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"use-sync-external-store@npm:^1.4.0, use-sync-external-store@npm:^1.7.0":
+"use-sync-external-store@npm:^1.0.0, use-sync-external-store@npm:^1.4.0, use-sync-external-store@npm:^1.7.0":
   version: 1.7.0
   resolution: "use-sync-external-store@npm:1.7.0"
   peerDependencies:
