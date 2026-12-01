@@ -1,8 +1,7 @@
-from fastapi import Query
-from pydantic import create_model
+from fastapi import HTTPException, Query
 
 from ..get_router import get_router
-from opencloning_linkml.datamodel import TextFileSequence, AnnotationSource
+from opencloning_linkml.datamodel import TextFileSequence
 from ..dna_functions import (
     read_dsrecord_from_json,
     annotate_with_plannotate as _annotate_with_plannotate,
@@ -33,28 +32,28 @@ if settings.PLANNOTATE_URL is not None:
     @router.post(
         '/annotate/plannotate',
         summary='Annotate a sequence with Plannotate',
-        response_model=create_model(
-            'PlannotateResponse',
-            sources=(list[AnnotationSource], ...),
-            sequences=(list[TextFileSequence], ...),
-        ),
+        response_model=TextFileSequence,
     )
-    async def annotate_with_plannotate(
-        sequence: TextFileSequence,
-        source: AnnotationSource,
-    ):
+    async def annotate_with_plannotate(sequence: TextFileSequence):
+        """
+        Annotate the features of a sequence with pLannotate. Returns the same sequence (same id, bases,
+        overhangs and name) with the features found by pLannotate, which replace its features.
+        """
         input_seqr = read_dsrecord_from_json(sequence)
-        # Make a request submitting sequence as a file:
-        seqr, annotations, version = await _annotate_with_plannotate(
+        seqr, _report, version = await _annotate_with_plannotate(
             sequence.file_content,
             f'{sequence.id}.gb',
             settings.PLANNOTATE_URL + 'annotate',
             settings.PLANNOTATE_TIMEOUT,
         )
+        if str(seqr.seq).upper() != str(input_seqr.seq).upper():
+            raise HTTPException(500, 'pLannotate returned a different sequence')
 
-        source.annotation_report = annotations
-        source.annotation_tool = 'plannotate'
-        source.annotation_tool_version = version
-        seqr.name = input_seqr.name + '_annotated'
+        input_seqr.features = seqr.features
+        comment = f'Annotated with pLannotate v{version}'
+        previous_comment = input_seqr.annotations.get('comment')
+        input_seqr.annotations['comment'] = f'{previous_comment}\n{comment}' if previous_comment else comment
 
-        return {'sources': [source], 'sequences': [format_sequence_genbank(seqr, source.output_name)]}
+        annotated_sequence = format_sequence_genbank(input_seqr)
+        annotated_sequence.id = sequence.id
+        return annotated_sequence

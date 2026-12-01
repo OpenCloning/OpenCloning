@@ -14,10 +14,8 @@ import opencloning.app_settings as app_settings
 import opencloning.http_client as http_client
 import opencloning.endpoints.annotation as annotation_endpoints
 import opencloning.main as _main
-from opencloning_linkml.datamodel import (
-    TextFileSequence,
-    AnnotationSource,
-)
+from opencloning_linkml.datamodel import TextFileSequence
+from pydna.dseq import Dseq
 
 test_files = os.path.join(os.path.dirname(__file__), 'test_files')
 
@@ -44,40 +42,59 @@ class PlannotateTest(unittest.TestCase):
         reload(annotation_endpoints)
         reload(_main)
 
+    plannotate_input = 'AAAAttgagatcctttttttctgcgcgtaatctgctgcttgcaaacaaaaaaaccaccgctaccagcggtggtttgtttgccggatcaagagctaccaactctttttccgaaggtaactggcttcagcagagcgcagataccaaatactgttcttctagtgtagccgtagttaggccaccacttcaagaactctgtagcaccgcctacatacctcgctctgctaatcctgttaccagtggctgctgccagtggcgataagtcgtgtcttaccgggttggactcaagacgatagttaccggataaggcgcagcggtcgggctgaacggggggttcgtgcacacagcccagcttggagcgaacgacctacaccgaactgagatacctacagcgtgagctatgagaaagcgccacgcttcccgaagggagaaaggcggacaggtatccggtaagcggcagggtcggaacaggagagcgcacgagggagcttccagggggaaacgcctggtatctttatagtcctgtcgggtttcgccacctctgacttgagcgtcgatttttgtgatgctcgtcaggggggcggagcctatggaaaAAAA'
+
     @respx.mock
     def test_plannotate(self):
-        seq = Dseqrecord(
-            'AAAAttgagatcctttttttctgcgcgtaatctgctgcttgcaaacaaaaaaaccaccgctaccagcggtggtttgtttgccggatcaagagctaccaactctttttccgaaggtaactggcttcagcagagcgcagataccaaatactgttcttctagtgtagccgtagttaggccaccacttcaagaactctgtagcaccgcctacatacctcgctctgctaatcctgttaccagtggctgctgccagtggcgataagtcgtgtcttaccgggttggactcaagacgatagttaccggataaggcgcagcggtcgggctgaacggggggttcgtgcacacagcccagcttggagcgaacgacctacaccgaactgagatacctacagcgtgagctatgagaaagcgccacgcttcccgaagggagaaaggcggacaggtatccggtaagcggcagggtcggaacaggagagcgcacgagggagcttccagggggaaacgcctggtatctttatagtcctgtcgggtttcgccacctctgacttgagcgtcgatttttgtgatgctcgtcaggggggcggagcctatggaaaAAAA'
-        )
+        seq = Dseqrecord(self.plannotate_input)
+        seq.name = 'my_plasmid'
+        seq.add_feature(0, 4, type_='misc_feature', label='old_feature')
         seq = format_sequence_genbank(seq)
+        seq.id = 7
         mock_response_success = json.load(open(f'{test_files}/planottate/mock_response_success.json'))
-        # Mock the HTTPX GET request
         respx.post(f'{dummy_url}/annotate').respond(200, json=mock_response_success)
 
-        source = AnnotationSource(id=0, annotation_tool='plannotate')
-        response = self.client.post(
-            '/annotate/plannotate', json={'sequence': seq.model_dump(), 'source': source.model_dump()}
-        )
+        response = self.client.post('/annotate/plannotate', json=seq.model_dump())
         self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        seq = read_dsrecord_from_json(TextFileSequence.model_validate(payload['sequences'][0]))
-        source = payload['sources'][0]
-        self.assertEqual(source['annotation_tool'], 'plannotate')
-        self.assertEqual(source['annotation_tool_version'], '1.2.2')
-        self.assertEqual(len(source['annotation_report']), 2)
-        feature_names = [f.qualifiers['label'][0] for f in seq.features]
-        self.assertIn('ori', feature_names)
-        self.assertIn('RNAI', feature_names)
+        annotated = TextFileSequence.model_validate(response.json())
+        # Same sequence, with the features of pLannotate instead of its own
+        self.assertEqual(annotated.id, 7)
+        annotated_seqr = read_dsrecord_from_json(annotated)
+        self.assertEqual(annotated_seqr.name, 'my_plasmid')
+        self.assertEqual(str(annotated_seqr.seq), str(read_dsrecord_from_json(seq).seq))
+        feature_names = [f.qualifiers['label'][0] for f in annotated_seqr.features]
+        self.assertEqual(sorted(feature_names), ['RNAI', 'ori'])
+        self.assertIn('Annotated with pLannotate v1.2.2', annotated_seqr.annotations['comment'])
+
+    @respx.mock
+    def test_plannotate_keeps_overhangs(self):
+        seq = Dseqrecord(Dseq.from_full_sequence_and_overhangs(self.plannotate_input, 2, -3))
+        seq = format_sequence_genbank(seq, 'with_overhangs')
+        self.assertEqual((seq.overhang_crick_3prime, seq.overhang_watson_3prime), (2, -3))
+        mock_response_success = json.load(open(f'{test_files}/planottate/mock_response_success.json'))
+        respx.post(f'{dummy_url}/annotate').respond(200, json=mock_response_success)
+
+        response = self.client.post('/annotate/plannotate', json=seq.model_dump())
+        self.assertEqual(response.status_code, 200)
+        annotated = TextFileSequence.model_validate(response.json())
+        self.assertEqual((annotated.overhang_crick_3prime, annotated.overhang_watson_3prime), (2, -3))
+        self.assertEqual(len(read_dsrecord_from_json(annotated).features), 2)
+
+    @respx.mock
+    def test_plannotate_different_sequence(self):
+        seq = format_sequence_genbank(Dseqrecord('ACGT' * 20))
+        mock_response_success = json.load(open(f'{test_files}/planottate/mock_response_success.json'))
+        respx.post(f'{dummy_url}/annotate').respond(200, json=mock_response_success)
+        response = self.client.post('/annotate/plannotate', json=seq.model_dump())
+        self.assertEqual(response.status_code, 500)
+        self.assertIn('pLannotate returned a different sequence', response.json()['detail'])
 
     @respx.mock
     def test_plannotate_down(self):
         respx.post(f'{dummy_url}/annotate').mock(side_effect=httpx2.ConnectError('Connection error'))
         seq = Dseqrecord('aaa')
         seq = format_sequence_genbank(seq)
-        source = AnnotationSource(id=0, annotation_tool='plannotate')
-        response = self.client.post(
-            '/annotate/plannotate', json={'sequence': seq.model_dump(), 'source': source.model_dump()}
-        )
+        response = self.client.post('/annotate/plannotate', json=seq.model_dump())
         self.assertEqual(response.status_code, 503)
         self.assertIn('Cannot connect to', response.json()['detail'])
 
@@ -86,10 +103,7 @@ class PlannotateTest(unittest.TestCase):
         respx.post(f'{dummy_url}/annotate').mock(side_effect=httpx2.TimeoutException('Timeout error'))
         seq = Dseqrecord('aaa')
         seq = format_sequence_genbank(seq)
-        source = AnnotationSource(id=0, annotation_tool='plannotate')
-        response = self.client.post(
-            '/annotate/plannotate', json={'sequence': seq.model_dump(), 'source': source.model_dump()}
-        )
+        response = self.client.post('/annotate/plannotate', json=seq.model_dump())
         self.assertEqual(response.status_code, 504)
         self.assertIn('took too long to respond', response.json()['detail'])
 

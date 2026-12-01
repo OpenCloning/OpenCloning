@@ -7,7 +7,6 @@ from Bio.Seq import reverse_complement
 from pydna.dseqrecord import Dseqrecord
 from pydna.dseq import Dseq
 from opencloning_linkml.datamodel import (
-    PlannotateAnnotationReport,
     TextFileSequence,
     SequenceFileFormat,
 )
@@ -293,7 +292,9 @@ async def get_sequence_from_euroscarf_url(plasmid_id: str) -> Dseqrecord:
 
 async def annotate_with_plannotate(
     file_content: str, file_name: str, url: str, timeout: int = 20
-) -> tuple[Dseqrecord, PlannotateAnnotationReport, str]:
+) -> tuple[Dseqrecord, list[dict], str]:
+    """Annotate a sequence with the pLannotate API. Returns the annotated sequence, the report (one dict
+    per hit, with its id in sseqid and database in database) and the pLannotate version."""
     async with get_http_client(timeout) as client:
         response = await client.post(url, files={'file': (file_name, file_content, 'text/plain')})
     if response.status_code != 200:
@@ -301,7 +302,7 @@ async def annotate_with_plannotate(
         raise HTTPException(response.status_code, detail)
     data = response.json()
     dseqr = (await asyncio.to_thread(custom_file_parser, io.StringIO(data['gb_file']), 'genbank'))[0]
-    report = [PlannotateAnnotationReport.model_validate(r) for r in data['report']]
+    report = data['report']
     return dseqr, report, data['version']
 
 

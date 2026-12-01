@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12, <4"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -1154,7 +1154,7 @@ dependencies = [
     { name = "gunicorn" },
     { name = "httpx2" },
     { name = "networkx" },
-    { name = "opencloning-linkml" },
+    { name = "opencloning-linkml", extra = ["migration"] },
     { name = "openpyxl" },
     { name = "pairwise-alignments-to-msa" },
     { name = "pandas" },
@@ -1180,14 +1180,14 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "httpx2", specifier = ">=2.16.0" },
     { name = "networkx", specifier = ">=3.6.1" },
-    { name = "opencloning-linkml", specifier = ">=1.0.0" },
+    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.0" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pairwise-alignments-to-msa", specifier = ">=0.1.1" },
     { name = "pandas", specifier = ">=3.1.1,<4" },
     { name = "primer3-py", specifier = ">=2.3" },
     { name = "pydantic", specifier = ">=2.7.1" },
     { name = "pydantic-core", specifier = ">=2.41.5" },
-    { name = "pydna", specifier = ">=5.5.16" },
+    { name = "pydna", git = "https://github.com/manus-ai-bot/pydna?rev=7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184" },
     { name = "python-json-logger", specifier = ">=4.2.0,<5" },
     { name = "python-multipart", specifier = ">=0.0.26" },
     { name = "pyyaml", specifier = ">=6.0.2" },
@@ -1221,7 +1221,7 @@ dependencies = [
     { name = "fastapi-pagination" },
     { name = "gunicorn" },
     { name = "opencloning" },
-    { name = "opencloning-linkml" },
+    { name = "opencloning-linkml", extra = ["migration"] },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic", extra = ["email"] },
     { name = "pydna" },
@@ -1237,10 +1237,10 @@ requires-dist = [
     { name = "fastapi-pagination", specifier = ">=0.16.2,<0.17" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "opencloning", editable = "packages/opencloning" },
-    { name = "opencloning-linkml", specifier = ">=1.0.0" },
+    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9,<4" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.14.4" },
-    { name = "pydna", specifier = ">=5.5.16" },
+    { name = "pydna", git = "https://github.com/manus-ai-bot/pydna?rev=7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10.1,<3" },
     { name = "sqlalchemy", specifier = ">=2.0.41,<3" },
     { name = "starlette", specifier = ">=1.3.1" },
@@ -1248,14 +1248,20 @@ requires-dist = [
 
 [[package]]
 name = "opencloning-linkml"
-version = "1.0.0"
+version = "2.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "packaging" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2a/bd/11e86f45ba5eea10b211e9738304c687743218c96d6780a92c4243f6267e/opencloning_linkml-1.0.0.tar.gz", hash = "sha256:318c2ebcb563ca266258cd699d8eac4b2bd61c1d8c8a647131bb7351815a84da", size = 148135, upload-time = "2026-03-05T14:05:11.316Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f3/0f/3706b87572b86e1dde9987083e1c0e02e9f80ae9967b672c9def2e03bf0c/opencloning_linkml-2.0.0.tar.gz", hash = "sha256:ff695bc484aa2370786873bc6b3538dc4dcbab465a9475362a62fa9b58ea596f", size = 1262690, upload-time = "2026-12-01T11:33:29.573Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5d/5a/707d420d95fbf3d9279a40864b1c7c27f9a1380039bb2ad817158a0181a2/opencloning_linkml-1.0.0-py3-none-any.whl", hash = "sha256:59fbb9b77e1170a338c501399f912cd31b605515c525f9cb8b1e88d2e8b8377f", size = 83872, upload-time = "2026-03-05T14:05:09.846Z" },
+    { url = "https://files.pythonhosted.org/packages/29/e6/9221074c969110ee8a2390c671b6be2127e1dc8f4d49e37d261e9bfdd924/opencloning_linkml-2.0.0-py3-none-any.whl", hash = "sha256:75a251e6af1526f98dd0c83427dc6c5c1cc7cabce87e19eea94112028d40cef0", size = 81142, upload-time = "2026-12-01T11:33:27.931Z" },
+]
+
+[package.optional-dependencies]
+migration = [
+    { name = "biopython" },
 ]
 
 [[package]]
@@ -1267,7 +1273,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "mcp" },
     { name = "opencloning" },
-    { name = "opencloning-linkml" },
+    { name = "opencloning-linkml", extra = ["migration"] },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
     { name = "pydna" },
@@ -1282,10 +1288,10 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "opencloning", editable = "packages/opencloning" },
-    { name = "opencloning-linkml", specifier = ">=1.0.0" },
+    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9,<4" },
     { name = "pydantic", specifier = ">=2.7.1" },
-    { name = "pydna", specifier = ">=5.5.16" },
+    { name = "pydna", git = "https://github.com/manus-ai-bot/pydna?rev=7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184" },
     { name = "sqlalchemy", specifier = ">=2.0.41,<3" },
     { name = "starlette", specifier = ">=1.3.1" },
     { name = "uvicorn" },
@@ -1295,7 +1301,6 @@ requires-dist = [
 name = "opencloning-workspace"
 version = "0.0.0"
 source = { virtual = "." }
-default-groups = ["dev", "ipython", "test"]
 dependencies = [
     { name = "opencloning" },
     { name = "opencloning-cli" },
@@ -1887,8 +1892,8 @@ wheels = [
 
 [[package]]
 name = "pydna"
-version = "5.5.16"
-source = { registry = "https://pypi.org/simple" }
+version = "0.0.0.post1966+7b66639"
+source = { git = "https://github.com/manus-ai-bot/pydna?rev=7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184#7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184" }
 dependencies = [
     { name = "appdirs" },
     { name = "biopython" },
@@ -1901,10 +1906,6 @@ dependencies = [
     { name = "regex" },
     { name = "seguid" },
     { name = "sgffp" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/9f/303387e30f3cc207cb399f8aaffcdbd0bfea303abecf281fe3b16dc811e0/pydna-5.5.16.tar.gz", hash = "sha256:244caaf598544bc1f8af95a480379e600617b243036438c065aac1187df3ad49", size = 189809, upload-time = "2026-06-09T06:29:55.698Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d5/43/0e62cef1d97d5c2e4334c0309b29d7d4fa4d71b63447aad2a74542419e03/pydna-5.5.16-py3-none-any.whl", hash = "sha256:f89c0787da7f405286c5d4fa8a827bbefbb09c7da382860834d7103dddb452aa", size = 200841, upload-time = "2026-06-09T06:29:56.94Z" },
 ]
 
 [[package]]

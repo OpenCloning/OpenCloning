@@ -18,6 +18,8 @@ opencloning = { workspace = true }
 opencloning-cli = { workspace = true }
 opencloning-db = { workspace = true }
 opencloning-mcp = { workspace = true }
+# Temporary: pydna beta that supports opencloning-linkml 2 (pin pydna==5.5.17b1 once it is on PyPI)
+pydna = { git = "https://github.com/manus-ai-bot/pydna", rev = "7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184" }
 
 [tool.uv.workspace]
 members = [
