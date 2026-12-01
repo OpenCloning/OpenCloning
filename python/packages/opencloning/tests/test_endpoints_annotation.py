@@ -13,9 +13,7 @@ from opencloning.dna_functions import (
     format_sequence_genbank,
     read_dsrecord_from_json,
     annotate_with_plannotate,
-    add_plannotate_db_xrefs,
 )
-from Bio.SeqFeature import SeqFeature, SimpleLocation
 import opencloning.app_settings as app_settings
 import opencloning.http_client as http_client
 import opencloning.endpoints.annotation as annotation_endpoints
@@ -28,6 +26,13 @@ test_files = os.path.join(os.path.dirname(__file__), 'test_files')
 client = TestClient(_main.app)
 
 dummy_url = 'http://dummy/url'
+
+# Response of the pLannotate 2 API (manulera/plannotate-api-v2): the annotated GenBank file, as text.
+# NOTE: made from the pLannotate 1 response in mock_response_success.json (same sequence and hits), in the
+# format of pLannotate 2 (Construct.to_genbank in mmcguffi/pLannotate#86 and #87): version in the COMMENT,
+# /annotator, the description in /note and /db_xref. To be replaced by a response recorded from the image.
+with open(os.path.join(test_files, 'planottate', 'mock_response_v2.gb')) as f:
+    mock_response_v2 = f.read()
 
 
 class PlannotateTest(unittest.TestCase):
@@ -57,8 +62,7 @@ class PlannotateTest(unittest.TestCase):
         seq.add_feature(0, 4, type_='misc_feature', label='old_feature')
         seq = format_sequence_genbank(seq)
         seq.id = 7
-        mock_response_success = json.load(open(f'{test_files}/planottate/mock_response_success.json'))
-        respx.post(f'{dummy_url}/annotate').respond(200, json=mock_response_success)
+        respx.post(f'{dummy_url}/annotate').respond(200, text=mock_response_v2)
 
         response = self.client.post('/annotate/plannotate', json=seq.model_dump())
         self.assertEqual(response.status_code, 200)
@@ -70,15 +74,14 @@ class PlannotateTest(unittest.TestCase):
         self.assertEqual(str(annotated_seqr.seq), str(read_dsrecord_from_json(seq).seq))
         feature_names = [f.qualifiers['label'][0] for f in annotated_seqr.features]
         self.assertEqual(sorted(feature_names), ['RNAI', 'ori'])
-        self.assertIn('Annotated with pLannotate v1.2.2', annotated_seqr.annotations['comment'])
+        self.assertIn('Annotated with pLannotate v2.0.0', annotated_seqr.annotations['comment'])
 
     @respx.mock
     def test_plannotate_keeps_overhangs(self):
         seq = Dseqrecord(Dseq.from_full_sequence_and_overhangs(self.plannotate_input, 2, -3))
         seq = format_sequence_genbank(seq, 'with_overhangs')
         self.assertEqual((seq.overhang_crick_3prime, seq.overhang_watson_3prime), (2, -3))
-        mock_response_success = json.load(open(f'{test_files}/planottate/mock_response_success.json'))
-        respx.post(f'{dummy_url}/annotate').respond(200, json=mock_response_success)
+        respx.post(f'{dummy_url}/annotate').respond(200, text=mock_response_v2)
 
         response = self.client.post('/annotate/plannotate', json=seq.model_dump())
         self.assertEqual(response.status_code, 200)
@@ -89,35 +92,38 @@ class PlannotateTest(unittest.TestCase):
     @respx.mock
     def test_plannotate_different_sequence(self):
         seq = format_sequence_genbank(Dseqrecord('ACGT' * 20))
-        mock_response_success = json.load(open(f'{test_files}/planottate/mock_response_success.json'))
-        respx.post(f'{dummy_url}/annotate').respond(200, json=mock_response_success)
+        respx.post(f'{dummy_url}/annotate').respond(200, text=mock_response_v2)
         response = self.client.post('/annotate/plannotate', json=seq.model_dump())
         self.assertEqual(response.status_code, 500)
         self.assertIn('pLannotate returned a different sequence', response.json()['detail'])
 
     @respx.mock
-    def test_plannotate_db_xrefs(self):
-        # Real pLannotate 1.2.2 output for pFA6a-kanMX6: a swissprot hit (MRL1) and an Rfam hit (RNAI),
-        # whose ids are not in the GenBank file, and snapgene hits, which have no public ids
-        with open(f'{test_files}/planottate/pfa6a_kanmx6_input.gb') as f:
-            seq = TextFileSequence(
-                id=3,
-                file_content=f.read(),
-                sequence_file_format='genbank',
-                overhang_crick_3prime=0,
-                overhang_watson_3prime=0,
-            )
-        mock_response = json.load(open(f'{test_files}/planottate/mock_response_pfa6a_kanmx6.json'))
-        respx.post(f'{dummy_url}/annotate').respond(200, json=mock_response)
-
+    def test_plannotate_v2_qualifiers(self):
+        # pLannotate 2 marks its features with /annotator, has the description in /note and the ids in /db_xref
+        seq = format_sequence_genbank(Dseqrecord(self.plannotate_input))
+        respx.post(f'{dummy_url}/annotate').respond(200, text=mock_response_v2)
         response = self.client.post('/annotate/plannotate', json=seq.model_dump())
         self.assertEqual(response.status_code, 200)
         annotated_seqr = read_dsrecord_from_json(TextFileSequence.model_validate(response.json()))
-        db_xrefs = {f.qualifiers['label'][0]: f.qualifiers.get('db_xref', []) for f in annotated_seqr.features}
-        self.assertEqual(db_xrefs['MRL1 (fragment)'], ['UniProtKB/Swiss-Prot:Q75BD5'])
-        self.assertEqual(db_xrefs['RNAI'], ['RFAM:RF00106'])
-        self.assertEqual(db_xrefs['KanR'], [])
-        self.assertEqual(sum(len(x) for x in db_xrefs.values()), 2)
+        rnai = next(f for f in annotated_seqr.features if f.qualifiers['label'] == ['RNAI'])
+        self.assertEqual(rnai.qualifiers['annotator'], ['pLannotate'])
+        self.assertEqual(rnai.qualifiers['db_xref'], ['RFAM:RF00106'])
+        self.assertEqual(rnai.qualifiers['note'], ['RNAI'])
+        self.assertEqual(annotated_seqr.annotations['comment'], 'Annotated with pLannotate v2.0.0')
+
+    @respx.mock
+    def test_plannotate_old_server(self):
+        # pLannotate 1 (manulera/plannotate-api) returns json: tell the user to update the server
+        mock_response_v1 = json.load(open(f'{test_files}/planottate/mock_response_success.json'))
+        respx.post(f'{dummy_url}/annotate').respond(200, json=mock_response_v1)
+        seq = format_sequence_genbank(Dseqrecord(self.plannotate_input))
+        response = self.client.post('/annotate/plannotate', json=seq.model_dump())
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(
+            response.json()['detail'],
+            'The pLannotate server runs version 1.2.2, but OpenCloning needs 2.0 or newer. '
+            'Update it to manulera/plannotate-api-v2.',
+        )
 
     @respx.mock
     def test_plannotate_down(self):
@@ -191,51 +197,3 @@ class AnnotationTest(unittest.TestCase):
         self.assertIn('attB1', payload)
         self.assertIn('attB2', payload)
         self.assertIn('attP1', payload)
-
-
-class PlannotateDbXrefsTest(unittest.TestCase):
-    def setUp(self):
-        from Bio.SeqFeature import CompoundLocation
-
-        self.seqr = Dseqrecord('ACGTACGTAC', circular=True)
-        # A swissprot hit on the minus strand that spans the origin
-        location = CompoundLocation([SimpleLocation(8, 10, -1), SimpleLocation(0, 2, -1)])
-        self.seqr.features = [
-            SeqFeature(location, type='CDS', qualifiers={'label': ['X (fragment)'], 'database': ['swissprot']}),
-            SeqFeature(SimpleLocation(2, 5, 1), type='ncRNA', qualifiers={'label': ['Y'], 'database': ['Rfam']}),
-        ]
-        self.swissprot_hit = {
-            'sseqid': 'P12345',
-            'start_location': 8,
-            'end_location': 2,
-            'strand': -1,
-            'database': 'swissprot',
-            'Feature': 'X',
-            'Description': '',
-        }
-        self.rfam_hit = {
-            'sseqid': '1',
-            'start_location': 2,
-            'end_location': 5,
-            'strand': 1,
-            'database': 'Rfam',
-            'Feature': 'Y',
-            'Description': 'Accession: RF00106 - RNAI',
-        }
-
-    def db_xrefs(self):
-        return [f.qualifiers.get('db_xref', []) for f in self.seqr.features]
-
-    def test_add_db_xrefs(self):
-        add_plannotate_db_xrefs(self.seqr, [self.swissprot_hit, self.rfam_hit])
-        self.assertEqual(self.db_xrefs(), [['UniProtKB/Swiss-Prot:P12345'], ['RFAM:RF00106']])
-        # Adding them again does not duplicate them
-        add_plannotate_db_xrefs(self.seqr, [self.swissprot_hit, self.rfam_hit])
-        self.assertEqual(self.db_xrefs(), [['UniProtKB/Swiss-Prot:P12345'], ['RFAM:RF00106']])
-
-    def test_no_matching_feature(self):
-        for change in [{'strand': 1}, {'start_location': 7}, {'database': 'snapgene'}, {'Feature': 'Z'}]:
-            add_plannotate_db_xrefs(self.seqr, [{**self.swissprot_hit, **change}])
-        # Rfam hit without an accession in the description
-        add_plannotate_db_xrefs(self.seqr, [{**self.rfam_hit, 'Description': 'RNAI'}])
-        self.assertEqual(self.db_xrefs(), [[], []])

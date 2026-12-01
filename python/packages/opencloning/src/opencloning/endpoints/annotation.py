@@ -5,7 +5,6 @@ from opencloning_linkml.datamodel import TextFileSequence
 from ..dna_functions import (
     read_dsrecord_from_json,
     annotate_with_plannotate as _annotate_with_plannotate,
-    add_plannotate_db_xrefs,
     format_sequence_genbank,
 )
 from pydna.gateway import find_gateway_sites
@@ -38,11 +37,11 @@ if settings.PLANNOTATE_URL is not None:
     async def annotate_with_plannotate(sequence: TextFileSequence):
         """
         Annotate the features of a sequence with pLannotate. Returns the same sequence (same id, bases,
-        overhangs and name) with the features found by pLannotate, which replace its features. The ids of
-        swissprot and Rfam hits are added to their features as db_xref.
+        overhangs and name) with the features found by pLannotate (2.0 or newer), which replace its features.
+        Swiss-Prot and Rfam hits have their ids as /db_xref.
         """
         input_seqr = read_dsrecord_from_json(sequence)
-        seqr, report, version = await _annotate_with_plannotate(
+        seqr, version = await _annotate_with_plannotate(
             sequence.file_content,
             f'{sequence.id}.gb',
             settings.PLANNOTATE_URL + 'annotate',
@@ -51,10 +50,8 @@ if settings.PLANNOTATE_URL is not None:
         if str(seqr.seq).upper() != str(input_seqr.seq).upper():
             raise HTTPException(500, 'pLannotate returned a different sequence')
 
-        # pLannotate does not write the ids of the hits in the features
-        add_plannotate_db_xrefs(seqr, report)
         input_seqr.features = seqr.features
-        comment = f'Annotated with pLannotate v{version}'
+        comment = f'Annotated with pLannotate v{version}' if version else 'Annotated with pLannotate'
         previous_comment = input_seqr.annotations.get('comment')
         input_seqr.annotations['comment'] = f'{previous_comment}\n{comment}' if previous_comment else comment
 

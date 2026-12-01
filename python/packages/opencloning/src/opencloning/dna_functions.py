@@ -291,60 +291,34 @@ async def get_sequence_from_euroscarf_url(plasmid_id: str) -> Dseqrecord:
     return seq
 
 
-def plannotate_db_xref(hit: dict) -> str | None:
-    """
-    The db_xref of a pLannotate hit, for the databases with public accessions. pLannotate writes
-    everything else of the hit in the GenBank features, but not its id.
-    """
-    if hit.get('database') == 'swissprot' and hit.get('sseqid'):
-        return f'UniProtKB/Swiss-Prot:{hit["sseqid"]}'
-    if hit.get('database') == 'Rfam':
-        # pLannotate keeps the Rfam accession only in the description: "Accession: RF00106 - RNAI"
-        match = re.search(r'\bRF\d{5}\b', hit.get('Description') or '')
-        if match:
-            return f'RFAM:{match.group()}'
-    return None
-
-
-def _is_plannotate_hit_feature(feature, hit: dict, sequence_length: int) -> bool:
-    """Whether the feature is the one pLannotate created for the hit (same location, database and label)."""
-    # start_location is 0-based, end_location is 1-based. If start > end, the feature spans the origin.
-    start, end = hit['start_location'], hit['end_location']
-    ranges = {(start, end)} if start < end else {(start, sequence_length), (0, end)}
-    labels = {hit['Feature'], f'{hit["Feature"]} (fragment)'}
-    return (
-        {(int(part.start), int(part.end)) for part in feature.location.parts} == ranges
-        and feature.location.strand == hit['strand']
-        and feature.qualifiers.get('database') == [hit['database']]
-        and any(label in labels for label in feature.qualifiers.get('label', []))
-    )
-
-
-def add_plannotate_db_xrefs(seqr: Dseqrecord, report: list[dict]) -> None:
-    """Add to the features of a sequence annotated with pLannotate the db_xrefs of their hits."""
-    for hit in report:
-        db_xref = plannotate_db_xref(hit)
-        if db_xref is None:
-            continue
-        feature = next((f for f in seqr.features if _is_plannotate_hit_feature(f, hit, len(seqr))), None)
-        if feature is not None and db_xref not in feature.qualifiers.get('db_xref', []):
-            feature.qualifiers.setdefault('db_xref', []).append(db_xref)
+PLANNOTATE_VERSION_IN_COMMENT = re.compile(r'Annotated with pLannotate v(\S+)')
 
 
 async def annotate_with_plannotate(
     file_content: str, file_name: str, url: str, timeout: int = 20
-) -> tuple[Dseqrecord, list[dict], str]:
-    """Annotate a sequence with the pLannotate API. Returns the annotated sequence, the report (one dict
-    per hit, with its id in sseqid and database in database) and the pLannotate version."""
+) -> tuple[Dseqrecord, str | None]:
+    """
+    Annotate a sequence with the pLannotate API (pLannotate 2 or newer, manulera/plannotate-api-v2), which
+    returns the annotated GenBank file. Returns the annotated sequence and the pLannotate version (from the
+    COMMENT "Annotated with pLannotate vX"). The ids of swissprot and Rfam hits are in its /db_xref.
+    """
     async with get_http_client(timeout) as client:
         response = await client.post(url, files={'file': (file_name, file_content, 'text/plain')})
     if response.status_code != 200:
         detail = response.json().get('detail', 'plannotate server error')
         raise HTTPException(response.status_code, detail)
-    data = response.json()
-    dseqr = (await asyncio.to_thread(custom_file_parser, io.StringIO(data['gb_file']), 'genbank'))[0]
-    report = data['report']
-    return dseqr, report, data['version']
+    if response.headers.get('content-type', '').startswith('application/json'):
+        # pLannotate 1 (manulera/plannotate-api) returns json with the GenBank file, a report and its version
+        version = response.json().get('version', 'unknown')
+        raise HTTPException(
+            502,
+            f'The pLannotate server runs version {version}, but OpenCloning needs 2.0 or newer. '
+            'Update it to manulera/plannotate-api-v2.',
+        )
+    dseqr = (await asyncio.to_thread(custom_file_parser, io.StringIO(response.text), 'genbank'))[0]
+    match = PLANNOTATE_VERSION_IN_COMMENT.search(dseqr.annotations.get('comment', ''))
+    version = match.group(1).rstrip('.') if match else None
+    return dseqr, version
 
 
 async def get_sequence_from_openDNA_collections(collection_name: str, plasmid_id: str) -> Dseqrecord:
