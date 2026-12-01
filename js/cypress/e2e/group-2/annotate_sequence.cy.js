@@ -1,4 +1,4 @@
-import { manuallyTypeSequence } from '../common_functions';
+import { loadHistory, manuallyTypeSequence } from '../common_functions';
 import defaultConfig from '../../../apps/opencloning/public/config.dev.json';
 
 // What the backend returns: the same sequence (same id), with the features found by pLannotate
@@ -48,6 +48,35 @@ describe('Annotate a sequence with pLannotate', () => {
         expect(sources).to.deep.equal(sourcesBefore);
       });
     });
+
+    // The source of the sequence shows that it was annotated with pLannotate, and the summary of the hits
+    cy.get('li#source-1 .plannotate-summary').contains('Annotated with pLannotate v1.2.2');
+    cy.get('li#source-1 .plannotate-summary button').contains('See summary').click();
+    cy.get('.plannotate-summary-dialog tbody tr').should('have.length', 1);
+    cy.get('.plannotate-summary-dialog tbody tr').first().contains('annotated_feature');
+    cy.get('.plannotate-summary-dialog tbody tr').first().contains('1..3');
+    cy.get('.plannotate-summary-dialog button').contains('Close').click();
+    cy.get('.plannotate-summary-dialog').should('not.exist');
+  });
+
+  it('shows the summary of sequences annotated with pLannotate, with links to the hits', () => {
+    // Migrated from an AnnotationSource: the annotated sequence is the output of the uploaded file
+    loadHistory('apps/opencloning/public/examples/plannotate.json');
+    cy.get('.history-loaded-dialog').contains('Replace existing').click();
+    cy.get('.history-loaded-dialog button').contains('Select').click();
+    cy.get('li#source-1 .plannotate-summary', { timeout: 20000 }).contains('Annotated with pLannotate v1.2.2');
+    cy.get('li#source-1 .plannotate-summary button').contains('See summary').click();
+    cy.get('.plannotate-summary-dialog tbody tr').should('have.length', 15);
+    cy.get('.plannotate-summary-dialog tr').contains('MRL1 (fragment)').closest('tr')
+      .find('a[href="https://www.uniprot.org/uniprotkb/Q75BD5"]').contains('UniProtKB/Swiss-Prot:Q75BD5');
+    cy.get('.plannotate-summary-dialog tr').contains('RNAI').closest('tr')
+      .find('a[href="https://rfam.org/family/RF00106"]').should('exist');
+    cy.get('.plannotate-summary-dialog tr').contains('KanR').closest('tr').find('a').should('not.exist');
+  });
+
+  it('does not show the summary for sequences not annotated with pLannotate', () => {
+    cy.get('li#source-1').contains('Manually typed sequence');
+    cy.get('.plannotate-summary').should('not.exist');
   });
 
   it('shows errors in the dialog', () => {
