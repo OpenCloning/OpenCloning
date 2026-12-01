@@ -1187,7 +1187,7 @@ requires-dist = [
     { name = "primer3-py", specifier = ">=2.3" },
     { name = "pydantic", specifier = ">=2.7.1" },
     { name = "pydantic-core", specifier = ">=2.41.5" },
-    { name = "pydna", git = "https://github.com/manus-ai-bot/pydna?rev=7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184" },
+    { name = "pydna", specifier = "==5.5.17b1" },
     { name = "python-json-logger", specifier = ">=4.2.0,<5" },
     { name = "python-multipart", specifier = ">=0.0.26" },
     { name = "pyyaml", specifier = ">=6.0.2" },
@@ -1240,7 +1240,7 @@ requires-dist = [
     { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9,<4" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.14.4" },
-    { name = "pydna", git = "https://github.com/manus-ai-bot/pydna?rev=7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184" },
+    { name = "pydna", specifier = "==5.5.17b1" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10.1,<3" },
     { name = "sqlalchemy", specifier = ">=2.0.41,<3" },
     { name = "starlette", specifier = ">=1.3.1" },
@@ -1291,7 +1291,7 @@ requires-dist = [
     { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9,<4" },
     { name = "pydantic", specifier = ">=2.7.1" },
-    { name = "pydna", git = "https://github.com/manus-ai-bot/pydna?rev=7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184" },
+    { name = "pydna", specifier = "==5.5.17b1" },
     { name = "sqlalchemy", specifier = ">=2.0.41,<3" },
     { name = "starlette", specifier = ">=1.3.1" },
     { name = "uvicorn" },
@@ -1892,8 +1892,8 @@ wheels = [
 
 [[package]]
 name = "pydna"
-version = "0.0.0.post1966+7b66639"
-source = { git = "https://github.com/manus-ai-bot/pydna?rev=7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184#7b666399008d0ffc2de4dcbc4a1b0f0bc3c04184" }
+version = "5.5.17b1"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appdirs" },
     { name = "biopython" },
@@ -1906,6 +1906,10 @@ dependencies = [
     { name = "regex" },
     { name = "seguid" },
     { name = "sgffp" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/79/8b/33e3c4430b2b6a04cea5f568589d034a7168b68bfe2609b63b2ddf6311d2/pydna-5.5.17b1.tar.gz", hash = "sha256:be8eb6375ae45f3b81fad234a79d3aa69957b8c20af823121651cafcc1944776", size = 189473, upload-time = "2026-12-01T14:30:47.372Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/72/90/e453e4d041006ebfbe22c90e2ac9e0e8a2d1ea4c1d5ff2428eb4319ed822/pydna-5.5.17b1-py3-none-any.whl", hash = "sha256:d1100f501c22bffa6c9b4f28e50abb47d8ec3bec5ef5d4e7ed0e0d3be77ebdad", size = 200501, upload-time = "2026-12-01T14:30:48.664Z" },
 ]
 
 [[package]]
