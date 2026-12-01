@@ -1,14 +1,19 @@
 import { loadHistory, manuallyTypeSequence } from '../common_functions';
 import defaultConfig from '../../../apps/opencloning/public/config.dev.json';
 
-// What the backend returns: the same sequence (same id), with the features found by pLannotate
+// What the backend returns: the same sequence (same id), with the features found by pLannotate 2
 const annotatedGenbank = `LOCUS       seq                        5 bp    DNA     linear   SYN 01-DEC-2026
 DEFINITION  .
-COMMENT     Annotated with pLannotate v1.2.2
+COMMENT     Annotated with pLannotate v2.0.0
 FEATURES             Location/Qualifiers
      misc_feature    1..3
-                     /note="pLannotate"
+                     /note="description of the hit"
                      /label="annotated_feature"
+                     /annotator="pLannotate"
+                     /database="snapgene"
+                     /identity="100.0"
+                     /match_length="100.0"
+                     /fragment="False"
 ORIGIN
         1 atata
 //`;
@@ -50,11 +55,12 @@ describe('Annotate a sequence with pLannotate', () => {
     });
 
     // The source of the sequence shows that it was annotated with pLannotate, and the summary of the hits
-    cy.get('li#source-1 .plannotate-summary').contains('Annotated with pLannotate v1.2.2');
+    cy.get('li#source-1 .plannotate-summary').contains('Annotated with pLannotate v2.0.0');
     cy.get('li#source-1 .plannotate-summary button').contains('See summary').click();
     cy.get('.plannotate-summary-dialog tbody tr').should('have.length', 1);
     cy.get('.plannotate-summary-dialog tbody tr').first().contains('annotated_feature');
     cy.get('.plannotate-summary-dialog tbody tr').first().contains('1..3');
+    cy.get('.plannotate-summary-dialog tbody tr').first().contains('description of the hit');
     cy.get('.plannotate-summary-dialog button').contains('Close').click();
     cy.get('.plannotate-summary-dialog').should('not.exist');
   });

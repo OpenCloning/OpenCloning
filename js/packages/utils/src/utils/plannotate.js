@@ -1,6 +1,8 @@
 // Sequences annotated with pLannotate (https://github.com/mmcguffi/pLannotate) have a GenBank COMMENT
-// "Annotated with pLannotate vX.Y.Z", and their features have the qualifiers note="pLannotate", database,
-// identity, match_length, fragment and, for hits with public ids (swissprot, Rfam), db_xref.
+// "Annotated with pLannotate vX.Y.Z". Their features have the qualifiers database, identity, match_length,
+// fragment and, for hits with public ids (swissprot, Rfam), db_xref. pLannotate 2 marks them with
+// annotator="pLannotate" and puts the description of the hit in note; pLannotate 1 (and sequences migrated
+// from it) used note="pLannotate" as the marker, and had no description.
 
 const PLANNOTATE_COMMENT = /Annotated with pLannotate(?: v(\S+))?/;
 
@@ -20,24 +22,32 @@ export function getPlannotateVersion(teselaJson) {
 
 const firstValue = (notes, key) => (notes?.[key] || [])[0];
 
+const isPlannotateV2Feature = (feature) => (feature.notes?.annotator || []).includes('pLannotate');
+const isPlannotateV1Feature = (feature) => (feature.notes?.note || []).includes('pLannotate');
+
 /** The features of a sequence (teselaJson) found by pLannotate, sorted by position. */
 export function getPlannotateHits(teselaJson) {
   return Object.values(teselaJson?.features || {})
-    .filter((feature) => (feature.notes?.note || []).includes('pLannotate'))
-    .map(({ id, name, type, start, end, strand, notes }) => ({
-      id,
-      name,
-      type,
-      // teselaJson positions are 0-based and inclusive, GenBank ones 1-based
-      location: `${start + 1}..${end + 1}`,
-      strand,
-      database: firstValue(notes, 'database'),
-      identity: Number(firstValue(notes, 'identity')),
-      matchLength: Number(firstValue(notes, 'match_length')),
-      fragment: firstValue(notes, 'fragment') === 'True',
-      dbXrefs: notes?.db_xref || [],
-      start,
-    }))
+    .filter((feature) => isPlannotateV2Feature(feature) || isPlannotateV1Feature(feature))
+    .map((feature) => {
+      const { id, name, type, start, end, strand, notes } = feature;
+      return {
+        id,
+        name,
+        type,
+        // teselaJson positions are 0-based and inclusive, GenBank ones 1-based
+        location: `${start + 1}..${end + 1}`,
+        strand,
+        database: firstValue(notes, 'database'),
+        identity: Number(firstValue(notes, 'identity')),
+        matchLength: Number(firstValue(notes, 'match_length')),
+        fragment: firstValue(notes, 'fragment') === 'True',
+        dbXrefs: notes?.db_xref || [],
+        // Only pLannotate 2 writes the description of the hit (in note)
+        description: isPlannotateV2Feature(feature) ? (notes?.note || []).join(' ') : '',
+        start,
+      };
+    })
     .sort((a, b) => a.start - b.start);
 }
 

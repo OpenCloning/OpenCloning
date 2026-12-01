@@ -20,6 +20,32 @@ ORIGIN
 //`,
 });
 
+// pLannotate 2: features marked with annotator, the description of the hit in note, and db_xref
+const plannotateV2Sequence = convertToTeselaJson({
+  id: 2,
+  type: 'TextFileSequence',
+  sequence_file_format: 'genbank',
+  file_content: `LOCUS       plasmid                   20 bp    DNA     linear   SYN 01-DEC-2026
+COMMENT     Annotated with pLannotate v2.0.0
+FEATURES             Location/Qualifiers
+     ncRNA           complement(2..10)
+                     /note="RNAI"
+                     /label="RNAI"
+                     /annotator="pLannotate"
+                     /database="Rfam"
+                     /identity="100.0"
+                     /match_length="102.9"
+                     /fragment="False"
+                     /other="ncRNA"
+                     /db_xref="RFAM:RF00106"
+     misc_feature    12..15
+                     /note="added by hand"
+                     /label="not_plannotate"
+ORIGIN
+        1 acgtacgtac gtacgtacgt
+//`,
+});
+
 describe('getPlannotateVersion', () => {
   it('reads the version from the comment', () => {
     expect(getPlannotateVersion(annotatedSequence)).toBe('1.2.2');
@@ -48,6 +74,19 @@ describe('getPlannotateHits', () => {
       database: 'swissprot', fragment: true, dbXrefs: ['UniProtKB/Swiss-Prot:Q75BD5'],
     });
     expect(hits.find((h) => h.name === 'RNAI').dbXrefs).toEqual(['RFAM:RF00106']);
+  });
+  it('finds the features of pLannotate 2 by annotator, with their description', () => {
+    expect(getPlannotateVersion(plannotateV2Sequence)).toBe('2.0.0');
+    expect(getPlannotateHits(plannotateV2Sequence)).toEqual([
+      expect.objectContaining({
+        name: 'RNAI', location: '2..10', strand: -1, database: 'Rfam', identity: 100, matchLength: 102.9,
+        fragment: false, dbXrefs: ['RFAM:RF00106'], description: 'RNAI',
+      }),
+    ]);
+  });
+  it('has no description for pLannotate 1 features (note="pLannotate")', () => {
+    const hits = getPlannotateHits(annotatedSequence);
+    expect(hits.every((h) => h.description === '')).toBe(true);
   });
   it('ignores features not found by pLannotate', () => {
     expect(getPlannotateHits(plainSequence)).toEqual([]);

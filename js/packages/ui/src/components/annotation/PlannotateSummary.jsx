@@ -28,6 +28,7 @@ function PlannotateSummaryDialog({ sequenceId, open, onClose }) {
               <TableCell align="right">Match length (%)</TableCell>
               <TableCell>Database</TableCell>
               <TableCell>Links</TableCell>
+              <TableCell>Description</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -42,6 +43,7 @@ function PlannotateSummaryDialog({ sequenceId, open, onClose }) {
                 <TableCell>
                   {hit.dbXrefs.map((dbXref) => <Box key={dbXref}><DbXref dbXref={dbXref} /></Box>)}
                 </TableCell>
+                <TableCell>{hit.description}</TableCell>
               </TableRow>
             ))}
           </TableBody>
