@@ -1,4 +1,5 @@
 import asyncio
+import re
 from fastapi import HTTPException
 from urllib.parse import quote
 import math
@@ -288,6 +289,46 @@ async def get_sequence_from_euroscarf_url(plasmid_id: str) -> Dseqrecord:
         seq = seq.looped()
     seq.source = EuroscarfSource(repository_id=plasmid_id)
     return seq
+
+
+def plannotate_db_xref(hit: dict) -> str | None:
+    """
+    The db_xref of a pLannotate hit, for the databases with public accessions. pLannotate writes
+    everything else of the hit in the GenBank features, but not its id.
+    """
+    if hit.get('database') == 'swissprot' and hit.get('sseqid'):
+        return f'UniProtKB/Swiss-Prot:{hit["sseqid"]}'
+    if hit.get('database') == 'Rfam':
+        # pLannotate keeps the Rfam accession only in the description: "Accession: RF00106 - RNAI"
+        match = re.search(r'\bRF\d{5}\b', hit.get('Description') or '')
+        if match:
+            return f'RFAM:{match.group()}'
+    return None
+
+
+def _is_plannotate_hit_feature(feature, hit: dict, sequence_length: int) -> bool:
+    """Whether the feature is the one pLannotate created for the hit (same location, database and label)."""
+    # start_location is 0-based, end_location is 1-based. If start > end, the feature spans the origin.
+    start, end = hit['start_location'], hit['end_location']
+    ranges = {(start, end)} if start < end else {(start, sequence_length), (0, end)}
+    labels = {hit['Feature'], f'{hit["Feature"]} (fragment)'}
+    return (
+        {(int(part.start), int(part.end)) for part in feature.location.parts} == ranges
+        and feature.location.strand == hit['strand']
+        and feature.qualifiers.get('database') == [hit['database']]
+        and any(label in labels for label in feature.qualifiers.get('label', []))
+    )
+
+
+def add_plannotate_db_xrefs(seqr: Dseqrecord, report: list[dict]) -> None:
+    """Add to the features of a sequence annotated with pLannotate the db_xrefs of their hits."""
+    for hit in report:
+        db_xref = plannotate_db_xref(hit)
+        if db_xref is None:
+            continue
+        feature = next((f for f in seqr.features if _is_plannotate_hit_feature(f, hit, len(seqr))), None)
+        if feature is not None and db_xref not in feature.qualifiers.get('db_xref', []):
+            feature.qualifiers.setdefault('db_xref', []).append(db_xref)
 
 
 async def annotate_with_plannotate(
