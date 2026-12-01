@@ -79,6 +79,50 @@ class PlannotateTest(unittest.TestCase):
         self.assertEqual(annotated_seqr.annotations['comment'], 'My comment\nAnnotated with pLannotate v2.0.0')
 
     @respx.mock
+    def test_plannotate_keep_features(self):
+        seq = Dseqrecord(self.plannotate_input)
+        seq.add_feature(0, 4, type_='misc_feature', label='old_feature')
+        seq = format_sequence_genbank(seq, 'my_plasmid')
+        respx.post(f'{dummy_url}/annotate').respond(200, text=mock_response_v2)
+
+        def labels(text_file_sequence):
+            return [f.qualifiers['label'][0] for f in read_dsrecord_from_json(text_file_sequence).features]
+
+        response = self.client.post('/annotate/plannotate', json=seq.model_dump(), params={'keep_features': True})
+        self.assertEqual(response.status_code, 200)
+        annotated = TextFileSequence.model_validate(response.json())
+        # The existing features are kept, and those of pLannotate are added after them
+        self.assertEqual(labels(annotated), ['old_feature', 'ori', 'RNAI'])
+
+        # Annotating again does not duplicate the features found before, nor the comment
+        response = self.client.post(
+            '/annotate/plannotate', json=annotated.model_dump(), params={'keep_features': True}
+        )
+        self.assertEqual(response.status_code, 200)
+        annotated_again = TextFileSequence.model_validate(response.json())
+        self.assertEqual(labels(annotated_again), ['old_feature', 'ori', 'RNAI'])
+        comment = read_dsrecord_from_json(annotated_again).annotations['comment']
+        self.assertEqual(comment.count('Annotated with pLannotate'), 1)
+
+        # Without keep_features, they are replaced
+        response = self.client.post('/annotate/plannotate', json=annotated.model_dump())
+        self.assertEqual(labels(TextFileSequence.model_validate(response.json())), ['ori', 'RNAI'])
+
+    @respx.mock
+    def test_plannotate_keep_features_same_type_and_location(self):
+        # A feature of pLannotate with the same type and location as an existing one is skipped, even if
+        # their qualifiers differ. With the same location but a different type, it is added.
+        seq = Dseqrecord(self.plannotate_input)
+        seq.add_feature(4, 593, type_='rep_origin', label='my_ori')
+        seq.add_feature(43, 148, strand=-1, type_='misc_RNA', label='my_rnai')
+        seq = format_sequence_genbank(seq, 'my_plasmid')
+        respx.post(f'{dummy_url}/annotate').respond(200, text=mock_response_v2)
+        response = self.client.post('/annotate/plannotate', json=seq.model_dump(), params={'keep_features': True})
+        self.assertEqual(response.status_code, 200)
+        annotated_seqr = read_dsrecord_from_json(TextFileSequence.model_validate(response.json()))
+        self.assertEqual([f.qualifiers['label'][0] for f in annotated_seqr.features], ['my_ori', 'my_rnai', 'RNAI'])
+
+    @respx.mock
     def test_plannotate_keeps_overhangs(self):
         seq = Dseqrecord(Dseq.from_full_sequence_and_overhangs(self.plannotate_input, 2, -3))
         seq = format_sequence_genbank(seq, 'with_overhangs')
