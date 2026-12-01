@@ -34,9 +34,9 @@
     },
     "dependencies": {
         "@opencloning/store": "workspace:*",
-        "@opencloning/tg-oss-bio-parsers": "^1.0.2",
+        "@opencloning/tg-oss-bio-parsers": "^1.0.3",
         "@opencloning/tg-oss-range-utils": "^1.0.1",
-        "@opencloning/tg-oss-sequence-utils": "^1.0.1",
+        "@opencloning/tg-oss-sequence-utils": "^1.0.2",
         "@zip.js/zip.js": "^2.25.0",
         "axios": "^1.21.1",
         "dom-to-svg": "^0.12.2",
