@@ -4,7 +4,6 @@ const singleInputOptions = [
   'RestrictionEnzymeDigestionSource',
   'PCRSource',
   'PolymeraseExtensionSource',
-  'AnnotationSource',
   'ReverseComplementSource',
 ];
 

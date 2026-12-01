@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import { Alert, Box, Button, Dialog, DialogContent, DialogTitle, Divider, Typography } from '@mui/material';
 import { isEqual } from 'lodash-es';
 import { enzymesInRestrictionEnzymeDigestionSource } from '@opencloning/utils/sourceFunctions';
-import PlannotateAnnotationReport from '../annotation/PlannotateAnnotationReport';
 import useDatabase from '../../hooks/useDatabase';
 import useLoadDatabaseFile from '../../hooks/useLoadDatabaseFile';
 import { usePCRDetails } from '../primers/primer_details/usePCRDetails';
@@ -211,22 +210,6 @@ function RecombinaseMessage({ source }) {
   );
 }
 
-function PlannotateAnnotationMessage({ source }) {
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  return (
-    <>
-      <div>
-        {'Annotation from '}
-        <ExternalLink href="https://github.com/mmcguffi/pLannotate">pLannotate</ExternalLink>
-      </div>
-      <Button onClick={() => setDialogOpen(true)}>
-        See report
-      </Button>
-      <PlannotateAnnotationReport dialogOpen={dialogOpen} setDialogOpen={setDialogOpen} report={source.annotation_report} />
-    </>
-  );
-}
-
 function IGEMMessage({ source }) {
   // Split repository_id by the first -, the first part is the part name, the rest is the backbone,
   // but there may be more than one -
@@ -428,7 +411,6 @@ function FinishedSource({ sourceId }) {
     case 'GenomeCoordinatesSource': message = <GenomeCoordinatesMessage source={source} />;
       break;
     case 'PolymeraseExtensionSource': message = 'Polymerase extension'; break;
-    case 'AnnotationSource': message = <PlannotateAnnotationMessage source={source} />; break;
     case 'IGEMSource': message = <IGEMMessage source={source} />; break;
     case 'ReverseComplementSource': message = 'Reverse complement'; break;
     case 'SEVASource': message = <SEVAPlasmidMessage source={source} />; break;

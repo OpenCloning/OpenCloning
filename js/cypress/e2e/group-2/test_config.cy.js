@@ -4,7 +4,7 @@ import defaultConfig from '../../../apps/opencloning/public/config.dev.json';
 
 describe('test that configuration works', () => {
 
-  it('Annotation source is not available if enablePlannotate is false', () => {
+  it('Annotation is not available if enablePlannotate is false', () => {
     // Intercept config.json request and modify enablePlannotate to false
     cy.intercept('GET', '**/config.json', (req) => {
       req.reply({ statusCode: 200, body: {...defaultConfig, enablePlannotate: false}});
@@ -14,12 +14,10 @@ describe('test that configuration works', () => {
     cy.wait('@configRequest');
 
     manuallyTypeSequence('atata');
-    cy.get('svg[data-testid="AddCircleIcon"]', { timeout: 20000 }).first().click();
-    cy.get('li#source-2 .MuiInputBase-root').click();
-    cy.get('li[data-value="AnnotationSource"]').should('not.exist');
-    cy.get('li[data-value="RestrictionEnzymeDigestionSource"]').should('exist');
+    cy.get('.sequence-node svg[data-testid="EditIcon"]').should('exist');
+    cy.get('.sequence-node svg[data-testid="AutoFixHighIcon"]').should('not.exist');
   });
-  it('Annotation source is available if enablePlannotate is true', () => {
+  it('Annotation is available if enablePlannotate is true', () => {
     // Intercept config.json request and modify enablePlannotate to true
     cy.intercept('GET', '**/config.json', (req) => {
       req.reply({ statusCode: 200, body: {...defaultConfig, enablePlannotate: true}});
@@ -29,9 +27,7 @@ describe('test that configuration works', () => {
     cy.wait('@configRequest');
 
     manuallyTypeSequence('atata');
-    cy.get('svg[data-testid="AddCircleIcon"]', { timeout: 20000 }).first().click();
-    cy.get('li#source-2 .MuiInputBase-root').click();
-    cy.get('li[data-value="AnnotationSource"]').should('exist');
+    cy.get('.sequence-node svg[data-testid="AutoFixHighIcon"]').should('exist');
   });
   it('Assembler is not available if enableAssembler is false', () => {
     // Intercept config.json request and modify enableAssembler to false
