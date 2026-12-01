@@ -1,4 +1,4 @@
-# Dev container stack: the workspace container plus its own Postgres.
+# Dev container stack: the workspace container plus its own Postgres and pLannotate.
 # The app container shares the db network namespace, so .env.dev (localhost:5432) works unchanged.
 # Paths are relative to this file's directory (.devcontainer/).
 services:
@@ -20,6 +20,16 @@ services:
       retries: 5
       start_period: 10s
     command: ["postgres", "-c", "max_connections=22"]
+
+  # pLannotate 2 API, used by the annotation endpoint of the cloning API (PLANNOTATE_URL in app).
+  # No ports published: the app reaches it as http://plannotate:8000 (the db network namespace it
+  # shares is on the compose network).
+  plannotate:
+    image: manulera/plannotate-api-v2
+    # The image is only built for amd64 for now (no arm64 build of BLAST in bioconda): on Apple Silicon
+    # it runs under emulation, which is slower
+    platform: linux/amd64
+    restart: unless-stopped
 
   app:
     build:
@@ -43,6 +53,11 @@ services:
     environment:
       # .env.dev has a path relative to python/; make it work from any directory
       ALEMBIC_CFG: /workspace/python/packages/opencloning-db/alembic.ini
+      # pLannotate sidecar (not in .env.dev, which is also used outside the dev container)
+      PLANNOTATE_URL: http://plannotate:8000
+      # Seconds the cloning API waits for an annotation (default 20). The pLannotate server itself gives up
+      # after 300 s, and emulation on Apple Silicon is slow
+      PLANNOTATE_TIMEOUT: "300"
       CLAUDE_CONFIG_DIR: /home/dev/.claude
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
       DISABLE_AUTOUPDATER: "1"

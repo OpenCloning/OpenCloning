@@ -5,6 +5,7 @@
   "service": "app",
   "runServices": [
     "db",
+    "plannotate",
     "app"
   ],
   "shutdownAction": "stopCompose",
