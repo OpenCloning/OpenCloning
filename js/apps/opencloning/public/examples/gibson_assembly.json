@@ -182,7 +182,7 @@
   ],
   "description": "Cloning the ase1 gene from S. pombe's genome into pREP42-MCS+ expression vector using Gibson assembly.",
   "files": null,
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "backend_version": null,
   "frontend_version": null
 }
