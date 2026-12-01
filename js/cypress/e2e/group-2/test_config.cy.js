@@ -16,6 +16,10 @@ describe('test that configuration works', () => {
     manuallyTypeSequence('atata');
     cy.get('.sequence-node svg[data-testid="EditIcon"]').should('exist');
     cy.get('.sequence-node svg[data-testid="AutoFixHighIcon"]').should('not.exist');
+    cy.get('svg[data-testid="AddCircleIcon"]', { timeout: 20000 }).first().click();
+    cy.get('li#source-2 .MuiInputBase-root').click();
+    cy.get('li[data-value="AnnotationMoved"]').should('not.exist');
+    cy.get('li[data-value="RestrictionEnzymeDigestionSource"]').should('exist');
   });
   it('Annotation is available if enablePlannotate is true', () => {
     // Intercept config.json request and modify enablePlannotate to true
@@ -28,6 +32,11 @@ describe('test that configuration works', () => {
 
     manuallyTypeSequence('atata');
     cy.get('.sequence-node svg[data-testid="AutoFixHighIcon"]').should('exist');
+    // The source types still say where annotation moved, without letting it be selected
+    cy.get('svg[data-testid="AddCircleIcon"]', { timeout: 20000 }).first().click();
+    cy.get('li#source-2 .MuiInputBase-root').click();
+    cy.get('li[data-value="AnnotationMoved"]').should('have.attr', 'aria-disabled', 'true')
+      .and('contain', 'moved to the').find('svg[data-testid="AutoFixHighIcon"]').should('exist');
   });
   it('Assembler is not available if enableAssembler is false', () => {
     // Intercept config.json request and modify enableAssembler to false
