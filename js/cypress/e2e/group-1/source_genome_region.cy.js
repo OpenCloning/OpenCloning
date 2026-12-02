@@ -76,7 +76,7 @@ describe('GenomeRegion Source', () => {
     setInputValue('Assembly ID', 'GCF_000002945.1', 'li#source-1');
     cy.get('li#source-1').contains('Newer assembly exists', { timeout: 20000 });
     setInputValue('Assembly ID', 'GCF_000146045.2', 'li#source-1');
-    cy.get('label').contains('Gene', { timeOut: 20000 }).siblings('div').children('input')
+    cy.get('label').contains('Gene', { timeout: 20000 }).siblings('div').children('input')
       .type('dummy');
     cy.get('div[role="presentation"]').contains('No results found', { timeout: 20000 });
     cy.get('label').contains('Gene').siblings('div').children('input')
@@ -122,7 +122,7 @@ describe('GenomeRegion Source', () => {
     clearInputValue('Sequence accession', 'li#source-1');
     setInputValue('Sequence accession', 'NC_001147.6', 'li#source-1');
     // Clears form if sequence accession changes
-    cy.get('li#source-1 label').contains('Start', { timeOut: 2000 }).should('exist');
+    cy.get('li#source-1 label').contains('Start', { timeout: 20000 }).should('exist');
     setInputValue('Start', '1', 'li#source-1');
     setInputValue('End', '20', 'li#source-1');
     clickMultiSelectOption('Strand', 'plus', 'li#source-1');

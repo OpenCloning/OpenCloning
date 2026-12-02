@@ -51,7 +51,7 @@ describe('Tests PCR functionality', () => {
     clickMultiSelectOption('Forward primer', 'fwd_test', 'li#source-4');
     clickMultiSelectOption('Reverse primer', 'rvs_test', 'li#source-4');
     cy.get('button').contains('Perform PCR').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('.MuiAlert-message').contains('No pair of annealing primers was found.');
   });
   it('gives the right error for no annealing', () => {
@@ -63,7 +63,7 @@ describe('Tests PCR functionality', () => {
     clickMultiSelectOption('Forward primer', 'fwd_test', 'li#source-4');
     clickMultiSelectOption('Reverse primer', 'rvs_test', 'li#source-4');
     cy.get('button').contains('Perform PCR').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('.MuiAlert-message').contains('No pair of annealing primers was found.');
   });
   it('shows the submission button only after the primers are selected', () => {
@@ -91,7 +91,7 @@ describe('Tests PCR functionality', () => {
     // Change minimal annealing
     setInputValue('Minimal annealing', '8', 'li#source-4');
     cy.get('button').contains('Perform PCR').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
 
     // Error, because mismatches are not set
     cy.get('.MuiAlert-message');
@@ -141,7 +141,7 @@ describe('Tests PCR functionality', () => {
     cy.get('button').contains('Perform PCR').click();
 
     // Check that the features are present in the by downloading the json
-    cy.get('li#sequence-4 svg[data-testid="DownloadIcon"]', { timeOut: 20000 }).first().click();
+    cy.get('li#sequence-4 svg[data-testid="DownloadIcon"]', { timeout: 20000 }).first().click();
     setInputValue('File name', 'source_pcr', '.MuiDialogContent-root');
     cy.get('.MuiDialogContent-root span').contains('json').click();
     cy.get('.MuiDialogActions-root button').contains('Save file').click();
@@ -159,7 +159,7 @@ describe('Tests PCR functionality', () => {
     cy.get('button').contains('Perform PCR').click();
 
     // Check that the features are NOT present in the by downloading the json
-    cy.get('li#sequence-4 svg[data-testid="DownloadIcon"]', { timeOut: 20000 }).first().click();
+    cy.get('li#sequence-4 svg[data-testid="DownloadIcon"]', { timeout: 20000 }).first().click();
     setInputValue('File name', 'source_pcr2', '.MuiDialogContent-root');
     cy.get('.MuiDialogContent-root span').contains('json').click();
     cy.get('.MuiDialogActions-root button').contains('Save file').click();

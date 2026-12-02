@@ -13,13 +13,13 @@ describe('Cre/Lox recombination', () => {
     // First Cre/Lox recombination
     addSource('CreLoxRecombinationSource');
     cy.get('div.assembly button').contains('Submit').click();
-    cy.get('.multiple-output-selector svg[data-testid="ArrowForwardIcon"]').should('exist', { timeout: 20000 });
+    cy.get('.multiple-output-selector svg[data-testid="ArrowForwardIcon"]', { timeout: 20000 }).should('exist');
     cy.get('button').contains('Choose product').click();
 
     // Second Cre/Lox recombination
     addSource('CreLoxRecombinationSource', false, 1);
     cy.get('div.assembly button').contains('Submit').click();
-    cy.get('.multiple-output-selector svg[data-testid="ArrowForwardIcon"]').should('exist', { timeout: 20000 });
+    cy.get('.multiple-output-selector svg[data-testid="ArrowForwardIcon"]', { timeout: 20000 }).should('exist');
     cy.get('.multiple-output-selector svg[data-testid="ArrowForwardIcon"]').click();
     cy.get('button').contains('Choose product').click();
 

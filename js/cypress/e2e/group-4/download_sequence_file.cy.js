@@ -8,7 +8,7 @@ describe('Test download sequence file', () => {
   it('Can download the file', () => {
     cy.get('.MuiToolbar-root .MuiButtonBase-root').contains('Examples').click();
     cy.get('li span').contains('Integration of cassette by homologous recombination').click();
-    cy.get('li#sequence-1 svg[data-testid="DownloadIcon"]', { timeOut: 20000 }).click();
+    cy.get('li#sequence-1 svg[data-testid="DownloadIcon"]', { timeout: 20000 }).click();
     // Can only download zip if the sequence has associated verification files
     cy.get('label').contains('json').should('exist');
     cy.get('label').contains('zip').should('not.exist');

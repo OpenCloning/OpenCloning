@@ -12,7 +12,7 @@ describe('Tests ligation assembly functionality', () => {
     clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
     cy.get('#tab-panel-0 span').contains('Blunt ligation').click();
     cy.get('li#source-3 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#source-3 .assembly-plan-displayer').contains('rc').should('not.exist');
     clickSequenceOutputArrow('li#source-3');
     cy.get('li#source-3 .assembly-plan-displayer').contains('rc').should('exist');
@@ -25,8 +25,8 @@ describe('Tests ligation assembly functionality', () => {
     addSource('LigationSource');
     cy.get('#tab-panel-0 span').contains('Blunt ligation').click();
     cy.get('li#source-2 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#sequence-2 li#source-2');
     cy.get('li#sequence-2').contains('20 bps');
   });
@@ -37,7 +37,7 @@ describe('Tests ligation assembly functionality', () => {
     addSource('LigationSource');
     clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
     cy.get('li#source-3 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#sequence-3 li#source-3');
     cy.get('li#sequence-3').contains('9 bps');
   });
@@ -48,7 +48,7 @@ describe('Tests ligation assembly functionality', () => {
     addSource('LigationSource');
     clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
     cy.get('li#source-3 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('.multiple-output-selector', { timeout: 20000 }).should('exist');
     cy.get('li#source-3 .assembly-plan-displayer').contains('rc').should('not.exist');
     clickSequenceOutputArrow('li#source-3');
@@ -67,7 +67,7 @@ describe('Tests ligation assembly functionality', () => {
     clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
     cy.get('#tab-panel-0 span').contains('Allow partial overlaps').click();
     cy.get('li#source-3 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#sequence-3 li#source-3');
     cy.get('li#sequence-3').contains('9 bps');
   });
@@ -93,14 +93,14 @@ describe('Tests ligation assembly functionality', () => {
     manuallyTypeSequence('aagaattcaaaagaattcaa');
     addSource('LigationSource');
     cy.get('li#source-2 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#source-2 .MuiAlert-message');
     // same with two inputs
     cy.get('svg[data-testid="AddCircleIcon"]').last().click();
     manuallyTypeSequence('aagaattcaaaagaattcaa');
     clickMultiSelectOption('Assembly inputs', '3', 'li#source-2');
     cy.get('li#source-2 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#source-2 .MuiAlert-message');
   });
   it('displays errors when server fails', () => {
@@ -109,12 +109,12 @@ describe('Tests ligation assembly functionality', () => {
     cy.get('#tab-panel-0 span').contains('Blunt ligation').click();
     cy.intercept('POST', 'http://127.0.0.1:8000/ligation*', { forceNetworkError: true }).as('LigationSource');
     cy.get('li#source-2 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#source-2 .MuiAlert-message').contains('Cannot connect');
     // Internal server error
     cy.intercept('POST', 'http://127.0.0.1:8000/ligation*', { statusCode: 500 }).as('ligation2');
     cy.get('li#source-2 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#source-2 .MuiAlert-message').contains('Internal server error');
   });
 });

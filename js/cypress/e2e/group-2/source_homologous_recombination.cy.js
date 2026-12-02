@@ -41,7 +41,7 @@ describe('Tests homologous recombination and CRISPR functionality', () => {
         clickMultiSelectOption('Select gRNAs', 'gRNA-1', 'li#source-4');
       }
       cy.get('li#source-4 button.submit-backend-api').click();
-      cy.get('li#source-4 .multiple-output-selector', { timeOut: 2000 }).should('exist');
+      cy.get('li#source-4 .multiple-output-selector', { timeout: 20000 }).should('exist');
       cy.get('li#source-4 button').contains('Choose product').click();
       cy.get('li#sequence-4 li#source-4').should('exist');
       deleteSourceById(4);
@@ -63,10 +63,10 @@ describe('Tests homologous recombination and CRISPR functionality', () => {
         clickMultiSelectOption('Select gRNAs', 'gRNA-1', 'li#source-4');
       }
       cy.get('li#source-4 button.submit-backend-api').click();
-      cy.get('li#source-4 .multiple-output-selector', { timeOut: 2000 }).should('exist');
+      cy.get('li#source-4 .multiple-output-selector', { timeout: 20000 }).should('exist');
       setInputValue('Minimal homology length', '80', 'li#source-4');
       cy.get('li#source-4 button.submit-backend-api').click();
-      cy.get('li#source-4 .MuiAlert-message', { timeOut: 2000 }).should('exist');
+      cy.get('li#source-4 .MuiAlert-message', { timeout: 20000 }).should('exist');
       deleteSourceById(4);
     });
   });
@@ -85,12 +85,12 @@ describe('Tests homologous recombination and CRISPR functionality', () => {
     // Test gRNA that cuts outside
     clickMultiSelectOption('Select gRNAs', 'gRNA-cut-outside', 'li#source-3');
     cy.get('li#source-3 button.submit-backend-api').click();
-    cy.get('li#source-3 .MuiAlert-message', { timeOut: 2000 }).contains('suitable products');
+    cy.get('li#source-3 .MuiAlert-message', { timeout: 20000 }).contains('suitable products');
 
     // Test gRNA that doesn't cut (even if one that cuts is passed as well)
     clickMultiSelectOption('Select gRNAs', 'gRNA-no-cut', 'li#source-3');
     cy.get('li#source-3 button.submit-backend-api').click();
-    cy.get('li#source-3 .MuiAlert-message', { timeOut: 2000 }).contains('Could not find Cas9 cutsite');
+    cy.get('li#source-3 .MuiAlert-message', { timeout: 20000 }).contains('Could not find Cas9 cutsite');
   });
   it('displays errors when server fails', () => {
     manuallyTypeSequence(`aaaaaa${homology1}aattggaa${homology2}tttttttt`);
