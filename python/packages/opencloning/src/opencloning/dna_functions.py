@@ -1,5 +1,4 @@
 import asyncio
-import re
 from fastapi import HTTPException
 from urllib.parse import quote
 import math
@@ -291,16 +290,11 @@ async def get_sequence_from_euroscarf_url(plasmid_id: str) -> Dseqrecord:
     return seq
 
 
-PLANNOTATE_VERSION_IN_COMMENT = re.compile(r'Annotated with pLannotate v(\S+)')
-
-
-async def annotate_with_plannotate(
-    file_content: str, file_name: str, url: str, timeout: int = 20
-) -> tuple[Dseqrecord, str | None]:
+async def annotate_with_plannotate(file_content: str, file_name: str, url: str, timeout: int = 20) -> Dseqrecord:
     """
     Annotate a sequence with the pLannotate API (pLannotate 2 or newer, manulera/plannotate-api-v2), which
-    returns the annotated GenBank file. Returns the annotated sequence and the pLannotate version (from the
-    COMMENT "Annotated with pLannotate vX"). The ids of swissprot and Rfam hits are in its /db_xref.
+    returns the annotated GenBank file. Returns the annotated sequence: its COMMENT says the version of
+    pLannotate, and the ids of swissprot and Rfam hits are in its /db_xref.
     """
     async with get_http_client(timeout) as client:
         response = await client.post(url, files={'file': (file_name, file_content, 'text/plain')})
@@ -315,10 +309,7 @@ async def annotate_with_plannotate(
             f'The pLannotate server runs version {version}, but OpenCloning needs 2.0 or newer. '
             'Update it to manulera/plannotate-api-v2.',
         )
-    dseqr = (await asyncio.to_thread(custom_file_parser, io.StringIO(response.text), 'genbank'))[0]
-    match = PLANNOTATE_VERSION_IN_COMMENT.search(dseqr.annotations.get('comment', ''))
-    version = match.group(1).rstrip('.') if match else None
-    return dseqr, version
+    return (await asyncio.to_thread(custom_file_parser, io.StringIO(response.text), 'genbank'))[0]
 
 
 async def get_sequence_from_openDNA_collections(collection_name: str, plasmid_id: str) -> Dseqrecord:

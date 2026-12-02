@@ -60,6 +60,7 @@ class PlannotateTest(unittest.TestCase):
         seq = Dseqrecord(self.plannotate_input)
         seq.name = 'my_plasmid'
         seq.add_feature(0, 4, type_='misc_feature', label='old_feature')
+        seq.annotations['comment'] = 'My comment'
         seq = format_sequence_genbank(seq)
         seq.id = 7
         respx.post(f'{dummy_url}/annotate').respond(200, text=mock_response_v2)
@@ -74,7 +75,8 @@ class PlannotateTest(unittest.TestCase):
         self.assertEqual(str(annotated_seqr.seq), str(read_dsrecord_from_json(seq).seq))
         feature_names = [f.qualifiers['label'][0] for f in annotated_seqr.features]
         self.assertEqual(sorted(feature_names), ['RNAI', 'ori'])
-        self.assertIn('Annotated with pLannotate v2.0.0', annotated_seqr.annotations['comment'])
+        # The comment of pLannotate (with its version) is added to the one of the sequence
+        self.assertEqual(annotated_seqr.annotations['comment'], 'My comment\nAnnotated with pLannotate v2.0.0')
 
     @respx.mock
     def test_plannotate_keeps_overhangs(self):

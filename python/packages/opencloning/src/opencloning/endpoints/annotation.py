@@ -41,7 +41,7 @@ if settings.PLANNOTATE_URL is not None:
         Swiss-Prot and Rfam hits have their ids as /db_xref.
         """
         input_seqr = read_dsrecord_from_json(sequence)
-        seqr, version = await _annotate_with_plannotate(
+        seqr = await _annotate_with_plannotate(
             sequence.file_content,
             f'{sequence.id}.gb',
             settings.PLANNOTATE_URL + 'annotate',
@@ -50,10 +50,10 @@ if settings.PLANNOTATE_URL is not None:
         if str(seqr.seq).upper() != str(input_seqr.seq).upper():
             raise HTTPException(500, 'pLannotate returned a different sequence')
 
+        # Keep the bases, name, overhangs... of the input: take only the features and the comment of pLannotate
         input_seqr.features = seqr.features
-        comment = f'Annotated with pLannotate v{version}' if version else 'Annotated with pLannotate'
-        previous_comment = input_seqr.annotations.get('comment')
-        input_seqr.annotations['comment'] = f'{previous_comment}\n{comment}' if previous_comment else comment
+        comments = [input_seqr.annotations.get('comment'), seqr.annotations.get('comment')]
+        input_seqr.annotations['comment'] = '\n'.join(c for c in comments if c)
 
         annotated_sequence = format_sequence_genbank(input_seqr)
         annotated_sequence.id = sequence.id
