@@ -10,6 +10,7 @@ import PCRTable from '../primers/primer_details/PCRTable';
 import RequestStatusWrapper from '../form/RequestStatusWrapper';
 import repositoryMetadata from './repositoryMetadata';
 import ExternalLink from '../common/ExternalLink';
+import PlannotateSummary from '../annotation/PlannotateSummary';
 
 function DatabaseMessage({ source }) {
   const [loadingHistory, setLoadingHistory] = React.useState(false);
@@ -422,6 +423,8 @@ function FinishedSource({ sourceId }) {
     <Box className="finished-source" sx={{ wordBreak: 'break-word' }}>
       <div />
       {message}
+      {/* The output of a source has the same id as the source */}
+      <PlannotateSummary sequenceId={source.id} />
     </Box>
   );
 }

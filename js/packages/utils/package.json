@@ -25,7 +25,8 @@
         "./transformCoords": "./src/utils/transformCoords.js",
         "./selectedRegionUtils": "./src/utils/selectedRegionUtils.js",
         "./normalizeSyntax": "./src/utils/normalizeSyntax.js",
-        "./alignmentUtils": "./src/utils/alignmentUtils.js"
+        "./alignmentUtils": "./src/utils/alignmentUtils.js",
+        "./plannotate": "./src/utils/plannotate.js"
     },
     "repository": {
         "type": "git",
