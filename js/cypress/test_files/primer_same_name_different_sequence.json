@@ -1,22 +1,32 @@
 {
   "sequences": [],
   "sources": [],
-  "description": "Deletion of the ORF of ase1 by homologous recombination in S.pombe",
   "primers": [
     {
       "id": 1,
+      "type": "Primer",
       "name": "fwd",
+      "database_id": null,
       "sequence": "ACGT"
     },
     {
       "id": 2,
+      "type": "Primer",
       "name": "vector_rvs",
+      "database_id": null,
       "sequence": "ACGT"
     },
     {
-      "id": 7,
+      "id": 3,
+      "type": "Primer",
       "name": "ase1_rvs",
+      "database_id": null,
       "sequence": "AA"
     }
-  ]
+  ],
+  "description": "Deletion of the ORF of ase1 by homologous recombination in S.pombe",
+  "files": null,
+  "schema_version": "2.0.1",
+  "backend_version": null,
+  "frontend_version": null
 }

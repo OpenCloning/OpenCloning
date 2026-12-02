@@ -78,7 +78,11 @@ repos:
           ../js/apps/opencloning/public/examples/*.zip
           ../js/cypress/test_starting_point/*.json
           ../js/cypress/test_files/bulk_cloning_strategies/*.json
-          ../js/cypress/test_files/connected_gibson.json'
+          ../js/cypress/test_files/connected_gibson.json
+          ../js/cypress/test_files/template_example.json
+          ../js/cypress/test_files/primer_same_name_different_sequence.json
+          ../js/cypress/test_files/zip_with_same_primer.zip
+          ../js/cypress/test_files/zip_with_conflicting_primer.zip'
         language: system
         pass_filenames: false
         files: ^(js/apps/opencloning/public/examples/.*\.(json|zip)|python/uv\.lock)$
