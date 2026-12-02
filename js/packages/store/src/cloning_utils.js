@@ -47,6 +47,44 @@ export function getInputSequencesFromSourceId(state, sourceId) {
   return thisSource.input.map(({sequence}) => state.cloning.sequences.find((e) => e.id === sequence)).filter((e) => e !== undefined);
 }
 
+/**
+ * The type of overhang that is chewed back by each assembly type: 5' overhangs in Gibson
+ * assembly, 3' overhangs in In-Fusion. The other gibson-like assemblies (overlap extension
+ * PCR, in vivo assembly) keep the overhangs.
+ * See https://github.com/pydna-group/pydna/issues/535
+ */
+export const trimmedOverhangByAssemblyType = {
+  GibsonAssemblySource: "5'",
+  InFusionSource: "3'",
+};
+
+/**
+ * The number of ends of a sequence that have an overhang of the given type ("5'" or "3'").
+ * Negative overhang values are 5' overhangs, positive ones are 3' overhangs.
+ */
+export function countOverhangsOfType({ overhang_crick_3prime: crick, overhang_watson_3prime: watson }, overhangType) {
+  const overhangs = [Number(crick), Number(watson)];
+  return overhangs.filter((overhang) => (overhangType === "5'" ? overhang < 0 : overhang > 0)).length;
+}
+
+/**
+ * The inputs of an assembly whose overhangs will be trimmed by the assembly algorithm, as
+ * { id, name, overhangType, nbOverhangs } objects. Empty if the assembly keeps the overhangs.
+ */
+export function getInputsWithTrimmedOverhangs(state, sourceId) {
+  const source = state.cloning.sources.find((s) => s.id === sourceId);
+  const overhangType = trimmedOverhangByAssemblyType[source?.type];
+  if (overhangType === undefined) { return []; }
+  return getInputSequencesFromSourceId(state, sourceId)
+    .map((sequence) => ({
+      id: sequence.id,
+      name: state.cloning.teselaJsonCache[sequence.id]?.name,
+      overhangType,
+      nbOverhangs: countOverhangsOfType(sequence, overhangType),
+    }))
+    .filter(({ nbOverhangs }) => nbOverhangs > 0);
+}
+
 /** True if any assembly input is linear (not circular) according to teselaJsonCache.*/
 export function anyAssemblyInputIsLinear(source, teselaJsonCache) {
   const sequenceIds = source.input.map(({ sequence }) => sequence);

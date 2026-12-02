@@ -10,6 +10,7 @@ import { cloningActions } from '@opencloning/store/cloning';
 import LabelWithTooltip from '../form/LabelWithTooltip';
 import RecombinaseList from './RecombinaseList';
 import CheckboxField from '../form/CheckboxField';
+import AssemblyOverhangWarning from './AssemblyOverhangWarning';
 
 const helpSingleSite = 'Even if input sequences contain multiple att sites '
   + '(typically 2), a product could be generated where only one site recombines. '
@@ -228,6 +229,8 @@ function SourceAssembly({ source, requestStatus, sendSourceRequest }) {
         { (assemblyType === 'LigationSource') && (
           <CheckboxField checked={bluntLigation} onChange={flipBluntLigation} label="Blunt ligation" />
         )}
+
+        <AssemblyOverhangWarning sourceId={sourceId} />
 
         {!preventSubmit && (
           <SubmitButtonBackendAPI
