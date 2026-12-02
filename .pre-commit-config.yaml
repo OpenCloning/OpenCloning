@@ -68,10 +68,17 @@ repos:
       # Keep the examples of the frontend (json and zip files) at the latest schema version of
       # opencloning-linkml: migrates them in place, so the commit fails if any of them changed.
       # Runs when an example changes, or when python/uv.lock does (e.g. a new opencloning-linkml).
-      # The cypress test files are not included: some of them are old on purpose.
+      # Only the cypress test files listed here are migrated: the others are old on purpose.
+      # They are in the global exclude, so changing only them does not trigger the hook.
       - id: migrate-frontend-examples
         name: migrate frontend examples to the latest schema version
-        entry: bash -c 'cd python && exec uv run python -m opencloning_linkml.migrations.migrate --no-backup ../js/apps/opencloning/public/examples/*.json ../js/apps/opencloning/public/examples/*.zip'
+        entry: >-
+          bash -c 'cd python && exec uv run python -m opencloning_linkml.migrations.migrate --no-backup
+          ../js/apps/opencloning/public/examples/*.json
+          ../js/apps/opencloning/public/examples/*.zip
+          ../js/cypress/test_starting_point/*.json
+          ../js/cypress/test_files/bulk_cloning_strategies/*.json
+          ../js/cypress/test_files/connected_gibson.json'
         language: system
         pass_filenames: false
         files: ^(js/apps/opencloning/public/examples/.*\.(json|zip)|python/uv\.lock)$

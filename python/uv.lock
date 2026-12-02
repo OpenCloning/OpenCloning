@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12, <4"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -1180,7 +1180,7 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "httpx2", specifier = ">=2.16.0" },
     { name = "networkx", specifier = ">=3.6.1" },
-    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.0" },
+    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.1" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pairwise-alignments-to-msa", specifier = ">=0.1.1" },
     { name = "pandas", specifier = ">=3.1.1,<4" },
@@ -1248,15 +1248,15 @@ requires-dist = [
 
 [[package]]
 name = "opencloning-linkml"
-version = "2.0.0"
+version = "2.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f3/0f/3706b87572b86e1dde9987083e1c0e02e9f80ae9967b672c9def2e03bf0c/opencloning_linkml-2.0.0.tar.gz", hash = "sha256:ff695bc484aa2370786873bc6b3538dc4dcbab465a9475362a62fa9b58ea596f", size = 1262690, upload-time = "2026-12-01T11:33:29.573Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/dd/71/3a34fcf1835b44c2b4dd427a28ca00806efe56fe6f120dd2c1bcc59a4bb6/opencloning_linkml-2.0.1.tar.gz", hash = "sha256:9de9d680751f4c03c3f0667f777e0284ff448fe100114215a0e24aa27ff19bf9", size = 1263818, upload-time = "2026-12-02T07:17:08.78Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/29/e6/9221074c969110ee8a2390c671b6be2127e1dc8f4d49e37d261e9bfdd924/opencloning_linkml-2.0.0-py3-none-any.whl", hash = "sha256:75a251e6af1526f98dd0c83427dc6c5c1cc7cabce87e19eea94112028d40cef0", size = 81142, upload-time = "2026-12-01T11:33:27.931Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/8b/51856e62feb3059826ae10414f473487b7e06e0ac05435e40c0daba82cc8/opencloning_linkml-2.0.1-py3-none-any.whl", hash = "sha256:f7c55b8cc8103170451d816d30f31324f9164039fc5472e49b7e93e0091a5aa9", size = 81128, upload-time = "2026-12-02T07:17:07.26Z" },
 ]
 
 [package.optional-dependencies]
@@ -1301,6 +1301,7 @@ requires-dist = [
 name = "opencloning-workspace"
 version = "0.0.0"
 source = { virtual = "." }
+default-groups = ["dev", "ipython", "test"]
 dependencies = [
     { name = "opencloning" },
     { name = "opencloning-cli" },
