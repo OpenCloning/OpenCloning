@@ -42,14 +42,16 @@
     },
     {
       "id": 1,
-      "input": [],
+      "type": "DatabaseSource",
+      "output_name": null,
       "database_id": 999999999,
-      "type": "DatabaseSource"
+      "input": []
     }
   ],
-  "description": "",
   "primers": [],
+  "description": "",
+  "files": null,
+  "schema_version": "2.0.1",
   "backend_version": "1.2.10.post1.dev0+ce99f69",
-  "schema_version": "1.0.0",
   "frontend_version": "__VERSION__"
 }
