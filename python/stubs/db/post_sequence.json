@@ -20,7 +20,7 @@
         "type": "Primer"
       }
     ],
-    "schema_version": "1.0.0",
+    "schema_version": "2.0.1",
     "sequences": [
       {
         "file_content": "LOCUS       name                      22 bp    DNA     linear   UNK 01-JAN-1980\nDEFINITION  description.\nACCESSION   id\nVERSION     id\nKEYWORDS    .\nSOURCE      \n  ORGANISM  .\n            .\nFEATURES             Location/Qualifiers\nORIGIN\n        1 acgtacgtaa aaaagcgcgc gc\n//",
