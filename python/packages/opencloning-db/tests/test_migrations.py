@@ -1,5 +1,7 @@
 """Tests for opencloning_db.migrations helpers."""
 
+import json
+
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -337,3 +339,174 @@ class TestMigration_3c5e8f1a9b27:
             (103, 'clone-1_run.ab1'),
             (103, 'other.ab1'),
         ]
+
+
+class TestMigration_849afc9daed4:
+    """Remove AnnotationSource: annotated sequences take the place of their input."""
+
+    PLAIN_GENBANK = """LOCUS       plain                     12 bp    DNA     linear   UNK 01-JAN-1980
+FEATURES             Location/Qualifiers
+     misc_feature    1..4
+                     /label="original_feature"
+ORIGIN
+        1 acgtacgtac gt
+//
+"""
+    ANNOTATED_GENBANK = """LOCUS       plain_annotated           12 bp    DNA     linear   SYN 01-JAN-1980
+COMMENT     Annotated with pLannotate v1.2.2
+FEATURES             Location/Qualifiers
+     CDS             3..10
+                     /note="pLannotate"
+                     /label="X (fragment)"
+                     /database="swissprot"
+ORIGIN
+        1 acgtacgtac gt
+//
+"""
+
+    def _insert_sequence(self, conn, seq_id, name, file_content, source_type, extra_fields, inputs):
+        conn.execute(
+            text("""
+                INSERT INTO input_entity (id, workspace_id, type, name, created_by_id)
+                VALUES (:id, 1, :type, :name, :user_id)
+                """),
+            {
+                'id': seq_id,
+                'type': 'sequence',
+                'name': name,
+                'user_id': self.user_id,
+            },
+        )
+        conn.execute(text('INSERT INTO base_sequence (id) VALUES (:id)'), {'id': seq_id})
+        conn.execute(
+            text("""
+                INSERT INTO sequence (id, overhang_crick_3prime, overhang_watson_3prime, seguid, file_content)
+                VALUES (:id, 0, 0, 'SEGUID', :file_content)
+                """),
+            {'id': seq_id, 'file_content': file_content},
+        )
+        conn.execute(
+            text('INSERT INTO source (id, type, extra_fields) VALUES (:id, :type, :extra_fields)'),
+            {'id': seq_id, 'type': source_type, 'extra_fields': json.dumps(extra_fields)},
+        )
+        for position, input_id in enumerate(inputs):
+            conn.execute(
+                text("""
+                    INSERT INTO source_input (source_id, position, input_entity_id, type)
+                    VALUES (:id, :position, :input_id, 'source_input')
+                    """),
+                {'id': seq_id, 'position': position, 'input_id': input_id},
+            )
+
+    def _seed(self, conn):
+        self.user_id = conn.execute(text("""
+                INSERT INTO "user" (email, display_name, is_instance_admin)
+                VALUES ('annotation@test.com', 'Annot', false)
+                RETURNING id
+                """)).scalar_one()
+        conn.execute(text("INSERT INTO workspace (id, name) VALUES (1, 'annotation-ws')"))
+        annotation = {'annotation_tool': 'plannotate', 'annotation_tool_version': '1.2.2'}
+        uploaded = {'file_name': 'plain.gb', 'index_in_file': 0, 'circularize': False}
+
+        # P (upload) -> A (annotation) -> C (reverse complement of A)
+        self._insert_sequence(conn, 101, 'P', self.PLAIN_GENBANK, 'UploadedFileSource', uploaded, [])
+        self._insert_sequence(
+            conn,
+            102,
+            'A',
+            self.ANNOTATED_GENBANK,
+            'AnnotationSource',
+            annotation,
+            [101],
+        )
+        self._insert_sequence(conn, 103, 'C', self.PLAIN_GENBANK, 'ReverseComplementSource', {}, [102])
+        # A sample of A, with a sequencing file, and tags (one of them also on P)
+        instance_id = conn.execute(text("""
+                INSERT INTO sequence_instance (sequence_id, type) VALUES (102, 'sequence_sample') RETURNING id
+                """)).scalar_one()
+        conn.execute(
+            text("""
+                INSERT INTO sequence_sample (id, workspace_id, uid, created_by_id)
+                VALUES (:id, 1, 'sample-of-A', :user_id)
+                """),
+            {'id': instance_id, 'user_id': self.user_id},
+        )
+        conn.execute(
+            text("""
+                INSERT INTO sequencing_file (original_name, file_content, sequence_instance_id)
+                VALUES ('read.ab1', 'data', :id)
+                """),
+            {'id': instance_id},
+        )
+        self.instance_id = instance_id
+        tag_ids = [
+            conn.execute(
+                text('INSERT INTO tag (workspace_id, name) VALUES (1, :name) RETURNING id'), {'name': name}
+            ).scalar_one()
+            for name in ('shared', 'only-A', 'only-P')
+        ]
+        self.tag_ids = tag_ids
+        for input_entity_id, tag_id in [(101, tag_ids[0]), (102, tag_ids[0]), (102, tag_ids[1]), (101, tag_ids[2])]:
+            conn.execute(
+                text('INSERT INTO input_entity_tag (input_entity_id, tag_id) VALUES (:e, :t)'),
+                {'e': input_entity_id, 't': tag_id},
+            )
+
+        # Chain: Q (upload) -> B1 (annotation) -> B2 (annotation of B1)
+        self._insert_sequence(conn, 201, 'Q', self.PLAIN_GENBANK, 'UploadedFileSource', uploaded, [])
+        self._insert_sequence(conn, 202, 'B1', 'B1 content', 'AnnotationSource', annotation, [201])
+        self._insert_sequence(conn, 203, 'B2', 'B2 content', 'AnnotationSource', annotation, [202])
+
+    def test_remove_annotation_source(self, postgres_test_engine_write):
+        engine = postgres_test_engine_write
+        downgrade_to(engine, '3c5e8f1a9b27')
+        with engine.begin() as conn:
+            self._seed(conn)
+        migrate_to(engine, '849afc9daed4')
+
+        with engine.connect() as conn:
+
+            def scalar(query, **params):
+                return conn.execute(text(query), params).scalar()
+
+            # The annotated sequences and their sources are gone
+            for table in ('input_entity', 'base_sequence', 'source'):
+                ids = set(conn.execute(text(f'SELECT id FROM {table}')).scalars())
+                assert ids == {101, 103, 201}, table
+            assert scalar("SELECT count(*) FROM source WHERE type::text = 'AnnotationSource'") == 0
+
+            # P keeps its id, name and source, with the annotated content
+            assert scalar('SELECT name FROM input_entity WHERE id = 101') == 'P'
+            assert scalar('SELECT type::text FROM source WHERE id = 101') == 'UploadedFileSource'
+            p_content = scalar('SELECT file_content FROM sequence WHERE id = 101')
+            assert 'Annotated with pLannotate' in p_content
+            assert 'original_feature' not in p_content
+
+            # C now uses P, and the sample (with its sequencing file) and tags of A are on P
+            assert scalar('SELECT input_entity_id FROM source_input WHERE source_id = 103') == 101
+            assert scalar('SELECT sequence_id FROM sequence_instance WHERE id = :id', id=self.instance_id) == 101
+            assert (
+                scalar('SELECT count(*) FROM sequencing_file WHERE sequence_instance_id = :id', id=self.instance_id)
+                == 1
+            )
+            tags_of_p = set(
+                conn.execute(text('SELECT tag_id FROM input_entity_tag WHERE input_entity_id = 101')).scalars()
+            )
+            assert tags_of_p == set(self.tag_ids)
+            assert scalar('SELECT count(*) FROM input_entity_tag WHERE input_entity_id = 102') == 0
+
+            # A chain of annotations ends in Q, with the content of the last one
+            assert scalar('SELECT file_content FROM sequence WHERE id = 201') == 'B2 content'
+            assert scalar('SELECT count(*) FROM source_input WHERE source_id IN (202, 203)') == 0
+
+            # The value is no longer in the enum
+            values = set(conn.execute(text('SELECT unnest(enum_range(NULL::sourcetype))::text')).scalars())
+            assert 'AnnotationSource' not in values
+            assert 'ReverseComplementSource' in values
+
+        # Downgrade adds the enum value back (the annotations are not restored)
+        downgrade_to(engine, '3c5e8f1a9b27')
+        with engine.connect() as conn:
+            values = set(conn.execute(text('SELECT unnest(enum_range(NULL::sourcetype))::text')).scalars())
+        assert 'AnnotationSource' in values
+        migrate_to(engine, '849afc9daed4')
