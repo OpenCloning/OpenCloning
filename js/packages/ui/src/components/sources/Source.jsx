@@ -10,7 +10,6 @@ import SourcePCRorHybridization from './SourcePCRorHybridization';
 import SourceHomologousRecombination from './SourceHomologousRecombination';
 import { SourceGenomeRegion } from './SourceGenomeRegion';
 import SourceManuallyTyped from './SourceManuallyTyped';
-import SourceAnnotation from './SourceAnnotation';
 import SourceDatabase from './SourceDatabase';
 import SourcePolymeraseExtension from './SourcePolymeraseExtension';
 import CollectionSource from './CollectionSource';
@@ -106,8 +105,6 @@ function Source({ sourceId }) {
       specificSource = <CollectionSource {...{ source, requestStatus, sendSourceRequest }} />; break;
     case 'CopySequence':
       specificSource = <SourceCopySequence {...{ source }} />; break;
-    case 'AnnotationSource':
-      specificSource = <SourceAnnotation {...{ source, requestStatus, sendSourceRequest }} />; break;
     case 'ReverseComplementSource':
       specificSource = <SourceReverseComplement {...{ source, requestStatus, sendSourceRequest }} />; break;
     default:

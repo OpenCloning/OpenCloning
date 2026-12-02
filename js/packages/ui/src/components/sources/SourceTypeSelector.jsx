@@ -1,6 +1,7 @@
 import React from 'react';
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { InputLabel, MenuItem, FormControl, Select } from '@mui/material';
+import { AutoFixHigh as AnnotateIcon } from '@mui/icons-material';
 import { getInputSequencesFromSourceId } from '@opencloning/store/cloning_utils';
 import { cloningActions } from '@opencloning/store/cloning';
 import useDatabase from '../../hooks/useDatabase';
@@ -52,7 +53,14 @@ function SourceTypeSelector({ source }) {
       options.push(<MenuItem key="PolymeraseExtensionSource" value="PolymeraseExtensionSource">Polymerase extension</MenuItem>);
       options.push(<MenuItem key="ReverseComplementSource" value="ReverseComplementSource">Reverse complement</MenuItem>);
       if (enablePlannotate) {
-        options.push(<MenuItem key="AnnotationSource" value="AnnotationSource">Annotate features</MenuItem>);
+        // Annotation used to be a source type: tell users where it is now (it cannot be selected)
+        options.push(
+          <MenuItem key="AnnotationMoved" value="AnnotationMoved" data-label="Annotate features" disabled>
+            {'Annotate features (moved to the '}
+            <AnnotateIcon fontSize="small" sx={{ mx: 0.5 }} />
+            {' icon on the sequence)'}
+          </MenuItem>,
+        );
       }
     }
     options.push(<MenuItem key="LigationSource" value="LigationSource">Ligation (sticky / blunt)</MenuItem>);
@@ -69,7 +77,9 @@ function SourceTypeSelector({ source }) {
   }
 
   // Sort options by text content
-  options.sort((a, b) => a.props.children.localeCompare(b.props.children));
+  // data-label: for options whose children are not only text
+  const optionLabel = (option) => option.props['data-label'] ?? option.props.children;
+  options.sort((a, b) => optionLabel(a).localeCompare(optionLabel(b)));
 
   return (
     <>

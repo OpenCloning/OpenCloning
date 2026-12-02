@@ -7,7 +7,6 @@ from Bio.Seq import reverse_complement
 from pydna.dseqrecord import Dseqrecord
 from pydna.dseq import Dseq
 from opencloning_linkml.datamodel import (
-    PlannotateAnnotationReport,
     TextFileSequence,
     SequenceFileFormat,
 )
@@ -291,18 +290,26 @@ async def get_sequence_from_euroscarf_url(plasmid_id: str) -> Dseqrecord:
     return seq
 
 
-async def annotate_with_plannotate(
-    file_content: str, file_name: str, url: str, timeout: int = 20
-) -> tuple[Dseqrecord, PlannotateAnnotationReport, str]:
+async def annotate_with_plannotate(file_content: str, file_name: str, url: str, timeout: int = 20) -> Dseqrecord:
+    """
+    Annotate a sequence with the pLannotate API (pLannotate 2 or newer, manulera/plannotate-api-v2), which
+    returns the annotated GenBank file. Returns the annotated sequence: its COMMENT says the version of
+    pLannotate, and the ids of swissprot and Rfam hits are in its /db_xref.
+    """
     async with get_http_client(timeout) as client:
         response = await client.post(url, files={'file': (file_name, file_content, 'text/plain')})
     if response.status_code != 200:
         detail = response.json().get('detail', 'plannotate server error')
         raise HTTPException(response.status_code, detail)
-    data = response.json()
-    dseqr = (await asyncio.to_thread(custom_file_parser, io.StringIO(data['gb_file']), 'genbank'))[0]
-    report = [PlannotateAnnotationReport.model_validate(r) for r in data['report']]
-    return dseqr, report, data['version']
+    if response.headers.get('content-type', '').startswith('application/json'):
+        # pLannotate 1 (manulera/plannotate-api) returns json with the GenBank file, a report and its version
+        version = response.json().get('version', 'unknown')
+        raise HTTPException(
+            502,
+            f'The pLannotate server runs version {version}, but OpenCloning needs 2.0 or newer. '
+            'Update it to manulera/plannotate-api-v2.',
+        )
+    return (await asyncio.to_thread(custom_file_parser, io.StringIO(response.text), 'genbank'))[0]
 
 
 async def get_sequence_from_openDNA_collections(collection_name: str, plasmid_id: str) -> Dseqrecord:

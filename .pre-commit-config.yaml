@@ -3,14 +3,15 @@
 
 # Files no hook may touch:
 # - Yarn-managed files, and .patch files (whitespace is significant)
-# - Data: sequence/table files, test fixtures, examples and generated stubs. Tests compare against
+# - Data: sequence/table files, test fixtures and generated stubs. Tests compare against
 #   them byte for byte, so whitespace "fixes" can break them.
+# The frontend examples are not excluded here, so that migrate-frontend-examples runs when they change;
+# the hooks that would change their whitespace exclude them instead.
 exclude: |
   (?x)^(
     js/\.yarn/.*|
     .*\.patch|
     .*\.(gb|gbk|dna|ape|fasta|ab1|embl|tsv|csv|svg)|
-    js/apps/opencloning/public/examples/.*|
     js/cypress/(test_files|test_starting_point)/.*|
     python/packages/[^/]+/tests/test_files/.*|
     python/stubs/.*|
@@ -23,8 +24,10 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: ^js/apps/opencloning/public/examples/
       - id: check-yaml
       - id: end-of-file-fixer
+        exclude: ^js/apps/opencloning/public/examples/
       - id: double-quote-string-fixer
 
   # --- python/ ---------------------------------------------------------------
@@ -62,6 +65,27 @@ repos:
         language: system
         files: ^python/.*\.py$
         exclude: ^python/packages/opencloning/tests/
+      # Keep the examples of the frontend (json and zip files) at the latest schema version of
+      # opencloning-linkml: migrates them in place, so the commit fails if any of them changed.
+      # Runs when an example changes, or when python/uv.lock does (e.g. a new opencloning-linkml).
+      # Only the cypress test files listed here are migrated: the others are old on purpose.
+      # They are in the global exclude, so changing only them does not trigger the hook.
+      - id: migrate-frontend-examples
+        name: migrate frontend examples to the latest schema version
+        entry: >-
+          bash -c 'cd python && exec uv run python -m opencloning_linkml.migrations.migrate --no-backup
+          ../js/apps/opencloning/public/examples/*.json
+          ../js/apps/opencloning/public/examples/*.zip
+          ../js/cypress/test_starting_point/*.json
+          ../js/cypress/test_files/bulk_cloning_strategies/*.json
+          ../js/cypress/test_files/connected_gibson.json
+          ../js/cypress/test_files/template_example.json
+          ../js/cypress/test_files/primer_same_name_different_sequence.json
+          ../js/cypress/test_files/zip_with_same_primer.zip
+          ../js/cypress/test_files/zip_with_conflicting_primer.zip'
+        language: system
+        pass_filenames: false
+        files: ^(js/apps/opencloning/public/examples/.*\.(json|zip)|python/uv\.lock)$
       # deptry runs from python/ (uv --directory), so its paths are relative to python/
       - id: deptry
         name: deptry

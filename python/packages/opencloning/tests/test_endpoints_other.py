@@ -110,6 +110,23 @@ class ValidateEndPointTest(unittest.TestCase):
         cs = BaseCloningStrategy.model_validate(response.json())
         self.assertEqual(cs.schema_version, schema_version)
 
+        # Strategy with an AnnotationSource, removed in opencloning-linkml 2.0.0: the annotated sequence
+        # (sequence 2) takes the place of its input (sequence 1, output of the UploadedFileSource 1)
+        with open(f'{test_files}/plannotate_annotation_source_v1.0.0.json') as ins:
+            data = json.load(ins)
+        annotated_file_content = next(s for s in data['sequences'] if s['id'] == 2)['file_content']
+        response = client.post('/validate', json=data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('migrated to the latest version', response.headers['x-warning'])
+        data = response.json()
+        self.assertEqual([(s['id'], s['type']) for s in data['sources']], [(1, 'UploadedFileSource')])
+        self.assertEqual([s['id'] for s in data['sequences']], [1])
+        migrated_file_content = data['sequences'][0]['file_content']
+        self.assertIn('Annotated with pLannotate', migrated_file_content)
+        # The ids of the hits are kept as db_xrefs
+        self.assertIn('/db_xref="UniProtKB/Swiss-Prot:Q75BD5"', migrated_file_content)
+        self.assertNotEqual(migrated_file_content, annotated_file_content)
+
         # File with errors
         with open(f'{test_files}/bug_fixing/old_format/digestion_spanning_origin.json') as ins:
             # Read it to json

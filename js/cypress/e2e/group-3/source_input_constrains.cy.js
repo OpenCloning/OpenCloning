@@ -4,8 +4,9 @@ const singleInputOptions = [
   'RestrictionEnzymeDigestionSource',
   'PCRSource',
   'PolymeraseExtensionSource',
-  'AnnotationSource',
   'ReverseComplementSource',
+  // Placeholder telling that annotation moved to an icon on the sequence (disabled)
+  'AnnotationMoved',
 ];
 
 const multiInputOptions = [

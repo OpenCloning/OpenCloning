@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import { Alert, Box, Button, Dialog, DialogContent, DialogTitle, Divider, Typography } from '@mui/material';
 import { isEqual } from 'lodash-es';
 import { enzymesInRestrictionEnzymeDigestionSource } from '@opencloning/utils/sourceFunctions';
-import PlannotateAnnotationReport from '../annotation/PlannotateAnnotationReport';
 import useDatabase from '../../hooks/useDatabase';
 import useLoadDatabaseFile from '../../hooks/useLoadDatabaseFile';
 import { usePCRDetails } from '../primers/primer_details/usePCRDetails';
@@ -11,6 +10,7 @@ import PCRTable from '../primers/primer_details/PCRTable';
 import RequestStatusWrapper from '../form/RequestStatusWrapper';
 import repositoryMetadata from './repositoryMetadata';
 import ExternalLink from '../common/ExternalLink';
+import PlannotateSummary from '../annotation/PlannotateSummary';
 
 function DatabaseMessage({ source }) {
   const [loadingHistory, setLoadingHistory] = React.useState(false);
@@ -207,22 +207,6 @@ function RecombinaseMessage({ source }) {
           ))}
         </DialogContent>
       </Dialog>
-    </>
-  );
-}
-
-function PlannotateAnnotationMessage({ source }) {
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  return (
-    <>
-      <div>
-        {'Annotation from '}
-        <ExternalLink href="https://github.com/mmcguffi/pLannotate">pLannotate</ExternalLink>
-      </div>
-      <Button onClick={() => setDialogOpen(true)}>
-        See report
-      </Button>
-      <PlannotateAnnotationReport dialogOpen={dialogOpen} setDialogOpen={setDialogOpen} report={source.annotation_report} />
     </>
   );
 }
@@ -428,7 +412,6 @@ function FinishedSource({ sourceId }) {
     case 'GenomeCoordinatesSource': message = <GenomeCoordinatesMessage source={source} />;
       break;
     case 'PolymeraseExtensionSource': message = 'Polymerase extension'; break;
-    case 'AnnotationSource': message = <PlannotateAnnotationMessage source={source} />; break;
     case 'IGEMSource': message = <IGEMMessage source={source} />; break;
     case 'ReverseComplementSource': message = 'Reverse complement'; break;
     case 'SEVASource': message = <SEVAPlasmidMessage source={source} />; break;
@@ -440,6 +423,8 @@ function FinishedSource({ sourceId }) {
     <Box className="finished-source" sx={{ wordBreak: 'break-word' }}>
       <div />
       {message}
+      {/* The output of a source has the same id as the source */}
+      <PlannotateSummary sequenceId={source.id} />
     </Box>
   );
 }
