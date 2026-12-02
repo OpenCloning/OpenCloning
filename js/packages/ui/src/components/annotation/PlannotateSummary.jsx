@@ -1,7 +1,9 @@
 import React from 'react';
 import {
   Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Table, TableBody, TableCell, TableHead, TableRow,
+  Typography,
 } from '@mui/material';
+import { AutoFixHigh as AutoFixHighIcon } from '@mui/icons-material';
 import { useSelector } from 'react-redux';
 import { dbXrefLink, getPlannotateHits, getPlannotateVersion } from '@opencloning/utils/plannotate';
 import ExternalLink from '../common/ExternalLink';
@@ -58,7 +60,10 @@ function PlannotateSummaryDialog({ sequenceId, open, onClose }) {
   );
 }
 
-/** For sequences annotated with pLannotate (GenBank COMMENT), a button to see the features it found. */
+/**
+ * For sequences annotated with pLannotate (GenBank COMMENT), a button to see the features it found. Shown as a
+ * tinted footer of the source, to set it apart from the text that says how the sequence was made.
+ */
 function PlannotateSummary({ sequenceId }) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const version = useSelector((state) => getPlannotateVersion(state.cloning.teselaJsonCache[sequenceId]));
@@ -66,13 +71,14 @@ function PlannotateSummary({ sequenceId }) {
     return null;
   }
   return (
-    <Box className="plannotate-summary">
-      <div>
+    <Box className="plannotate-summary" sx={{ mt: 1, px: 1, py: 0.5, borderRadius: 1, bgcolor: 'action.hover' }}>
+      <Typography variant="body2" color="text.secondary">
+        <AutoFixHighIcon fontSize="inherit" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
         {'Annotated with '}
         <ExternalLink href="https://github.com/mmcguffi/pLannotate">pLannotate</ExternalLink>
         {version && ` v${version}`}
-      </div>
-      <Button onClick={() => setDialogOpen(true)}>See summary</Button>
+      </Typography>
+      <Button size="small" onClick={() => setDialogOpen(true)}>See summary</Button>
       {dialogOpen && <PlannotateSummaryDialog sequenceId={sequenceId} open={dialogOpen} onClose={() => setDialogOpen(false)} />}
     </Box>
   );
