@@ -110,4 +110,7 @@ services:
 
 
   plannotate:
-    image: manulera/plannotate-api
+    # pLannotate 2 API (returns the annotated GenBank file; OpenCloning needs pLannotate 2.0 or newer)
+    image: manulera/plannotate-api-v2
+    # The image is only built for amd64 for now (no arm64 build of BLAST in bioconda)
+    platform: linux/amd64

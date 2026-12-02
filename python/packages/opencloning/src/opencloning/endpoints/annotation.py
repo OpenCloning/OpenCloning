@@ -37,10 +37,11 @@ if settings.PLANNOTATE_URL is not None:
     async def annotate_with_plannotate(sequence: TextFileSequence):
         """
         Annotate the features of a sequence with pLannotate. Returns the same sequence (same id, bases,
-        overhangs and name) with the features found by pLannotate, which replace its features.
+        overhangs and name) with the features found by pLannotate (2.0 or newer), which replace its features.
+        Swiss-Prot and Rfam hits have their ids as /db_xref.
         """
         input_seqr = read_dsrecord_from_json(sequence)
-        seqr, _report, version = await _annotate_with_plannotate(
+        seqr, version = await _annotate_with_plannotate(
             sequence.file_content,
             f'{sequence.id}.gb',
             settings.PLANNOTATE_URL + 'annotate',
@@ -50,7 +51,7 @@ if settings.PLANNOTATE_URL is not None:
             raise HTTPException(500, 'pLannotate returned a different sequence')
 
         input_seqr.features = seqr.features
-        comment = f'Annotated with pLannotate v{version}'
+        comment = f'Annotated with pLannotate v{version}' if version else 'Annotated with pLannotate'
         previous_comment = input_seqr.annotations.get('comment')
         input_seqr.annotations['comment'] = f'{previous_comment}\n{comment}' if previous_comment else comment
 

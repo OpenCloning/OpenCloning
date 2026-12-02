@@ -1,0 +1,46 @@
+LOCUS       plasmid                  597 bp    DNA     linear   SYN 26-NOV-2024
+DEFINITION  .
+ACCESSION   .
+VERSION     .
+KEYWORDS    .
+SOURCE      
+  ORGANISM  .
+            .
+COMMENT     Annotated with pLannotate v2.0.0
+FEATURES             Location/Qualifiers
+     rep_origin      5..593
+                     /note="high-copy-number ColE1/pMB1/pBR322/pUC origin of
+                     replication"
+                     /label="ori"
+                     /annotator="pLannotate"
+                     /database="snapgene"
+                     /identity="99.8"
+                     /match_length="100.0"
+                     /fragment="False"
+                     /other="rep_origin"
+                     /subject_start=1
+                     /subject_end=589
+     ncRNA           complement(44..148)
+                     /note="RNAI"
+                     /label="RNAI"
+                     /annotator="pLannotate"
+                     /database="Rfam"
+                     /identity="100.0"
+                     /match_length="102.9"
+                     /fragment="False"
+                     /other="ncRNA"
+                     /db_xref="RFAM:RF00106"
+                     /subject_start=1
+                     /subject_end=108
+ORIGIN
+        1 aaaattgaga tccttttttt ctgcgcgtaa tctgctgctt gcaaacaaaa aaaccaccgc
+       61 taccagcggt ggtttgtttg ccggatcaag agctaccaac tctttttccg aaggtaactg
+      121 gcttcagcag agcgcagata ccaaatactg ttcttctagt gtagccgtag ttaggccacc
+      181 acttcaagaa ctctgtagca ccgcctacat acctcgctct gctaatcctg ttaccagtgg
+      241 ctgctgccag tggcgataag tcgtgtctta ccgggttgga ctcaagacga tagttaccgg
+      301 ataaggcgca gcggtcgggc tgaacggggg gttcgtgcac acagcccagc ttggagcgaa
+      361 cgacctacac cgaactgaga tacctacagc gtgagctatg agaaagcgcc acgcttcccg
+      421 aagggagaaa ggcggacagg tatccggtaa gcggcagggt cggaacagga gagcgcacga
+      481 gggagcttcc agggggaaac gcctggtatc tttatagtcc tgtcgggttt cgccacctct
+      541 gacttgagcg tcgatttttg tgatgctcgt caggggggcg gagcctatgg aaaaaaa
+//
