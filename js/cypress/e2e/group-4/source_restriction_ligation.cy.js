@@ -15,7 +15,7 @@ describe('Tests restriction-ligation functionality', () => {
     clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
     clickMultiSelectOption('Enzymes used', 'EcoRI', 'li#source-3');
     cy.get('li#source-3 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
 
     // Shows multiple options
     cy.get('li#source-3 .multiple-output-selector').should('exist');
@@ -33,7 +33,7 @@ describe('Tests restriction-ligation functionality', () => {
     addSource('RestrictionAndLigationSource');
     clickMultiSelectOption('Enzymes used', 'EcoRI', 'li#source-2');
     cy.get('li#source-2 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
 
     // Shows multiple options, one round the other linear
     cy.get('li#source-2 .multiple-output-selector .veCircularView').contains('8 bps');
@@ -55,7 +55,7 @@ describe('Tests restriction-ligation functionality', () => {
 
     cy.get('#tab-panel-0 span').contains('Circular assemblies').click();
     cy.get('li#source-2 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
 
     // // Check that the result is correct
     cy.get('li#source-2').contains('Restriction with EcoRI, then ligation');
@@ -73,7 +73,7 @@ describe('Tests restriction-ligation functionality', () => {
     clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
 
     cy.get('li#source-3 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#source-3 .MuiAlert-message').contains('No compatible restriction-ligation was found');
   });
   it('displays errors when server fails', () => {
@@ -82,12 +82,12 @@ describe('Tests restriction-ligation functionality', () => {
     clickMultiSelectOption('Enzymes used', 'EcoRI', 'li#source-2');
     cy.intercept('POST', 'http://127.0.0.1:8000/restriction_and_ligation*', { forceNetworkError: true }).as('ligation');
     cy.get('li#source-2 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#source-2 .MuiAlert-message').contains('Cannot connect');
     // Internal server error
     cy.intercept('POST', 'http://127.0.0.1:8000/restriction_and_ligation*', { statusCode: 500 }).as('ligation2');
     cy.get('li#source-2 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#source-2 .MuiAlert-message').contains('Internal server error');
   });
   it('Gives error it too many possible products', () => {
@@ -100,7 +100,7 @@ describe('Tests restriction-ligation functionality', () => {
     clickMultiSelectOption('Enzymes used', 'NotI', '.open-cloning');
     clickMultiSelectOption('Assembly inputs', 'Select all', '.open-cloning');
     cy.get('li#source-4 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('.MuiAlert-message').contains('Too many assemblies');
   });
   it('displays warnings when server returns them', () => {
@@ -112,7 +112,7 @@ describe('Tests restriction-ligation functionality', () => {
     clickMultiSelectOption('Enzymes used', 'EcoRV', 'li#source-3');
     clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
     cy.get('li#source-3 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('#global-error-message-wrapper .MuiAlert-message', { timeout: 20000 }).contains('partially digested products');
 
     closeAlerts();
@@ -128,7 +128,7 @@ describe('Tests restriction-ligation functionality', () => {
     clickMultiSelectOption('Enzymes used', 'EcoRV', 'li#source-3');
     clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
     cy.get('li#source-3 button').contains('Submit').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#source-3 .MuiAlert-message').contains('No compatible restriction-ligation');
     cy.get('#global-error-message-wrapper .MuiAlert-message', { timeout: 20000 }).contains('partially digested products');
   });
