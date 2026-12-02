@@ -91,8 +91,9 @@ describe('Tests Gibson assembly functionality', () => {
     cy.get('li#source-3 button').contains('Submit').click();
     cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
     // The 4 bases of the overhang are not in the product: 35 + 35 - 25 = 45
-    cy.get('li#sequence-3 li#source-3').contains('Gibson assembly');
-    cy.get('li#sequence-3').contains('45 bps');
+    // The timeout goes on cy.get: an options object passed to should() is ignored
+    cy.get('li#sequence-3 li#source-3', { timeout: 20000 }).should('contain', 'Gibson assembly');
+    cy.get('li#sequence-3', { timeout: 20000 }).should('contain', '45 bps');
   });
 });
 
