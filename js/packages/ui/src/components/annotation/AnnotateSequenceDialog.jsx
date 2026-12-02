@@ -5,6 +5,7 @@ import { cloningActions } from '@opencloning/store/cloning';
 import error2String from '@opencloning/utils/error2String';
 import useBackendHttpClient from '../../hooks/useBackendHttpClient';
 import useCloningAlerts from '../../hooks/useCloningAlerts';
+import useLoadingTask from '../../hooks/useLoadingTask';
 import useStoreEditor from '../../hooks/useStoreEditor';
 import FormDialog from '../common/FormDialog';
 import ExternalLink from '../common/ExternalLink';
@@ -20,16 +21,20 @@ function AnnotateSequenceDialog({ id, dialogOpen, setDialogOpen }) {
   const httpClient = useBackendHttpClient();
   const { addAlert } = useCloningAlerts();
   const { updateStoreEditor } = useStoreEditor();
+  const withLoading = useLoadingTask();
 
   const annotate = async () => {
-    const { sequences, mainSequenceId } = store.getState().cloning;
-    const sequence = sequences.find((s) => s.id === id);
+    const sequence = store.getState().cloning.sequences.find((s) => s.id === id);
     setError(null);
     setLoading(true);
     try {
-      const { data: newSequence } = await httpClient.post('annotate/plannotate', sequence);
+      // The response replaces the sequence, so block the UI: it cannot be edited (or the selection changed) meanwhile
+      const { data: newSequence } = await withLoading(
+        () => httpClient.post('annotate/plannotate', sequence),
+        'Annotating with pLannotate...',
+      );
       dispatch(updateSequence(newSequence));
-      if (mainSequenceId === id) {
+      if (store.getState().cloning.mainSequenceId === id) {
         updateStoreEditor('mainEditor', id);
       }
       addAlert({ message: 'Sequence annotated with pLannotate', severity: 'success' });
