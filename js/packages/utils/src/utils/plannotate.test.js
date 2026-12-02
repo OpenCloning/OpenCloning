@@ -67,7 +67,7 @@ describe('getPlannotateHits', () => {
 
     const kanR = hits.find((h) => h.name === 'KanR');
     expect(kanR).toMatchObject({
-      type: 'CDS', location: '2751..3560', strand: 1, database: 'snapgene', identity: 100, matchLength: 100,
+      type: 'CDS', location: '2751..3560', length: 810, database: 'snapgene', identity: 100, matchLength: 100,
       fragment: false, dbXrefs: [],
     });
     expect(hits.find((h) => h.name === 'MRL1 (fragment)')).toMatchObject({
@@ -79,7 +79,7 @@ describe('getPlannotateHits', () => {
     expect(getPlannotateVersion(plannotateV2Sequence)).toBe('2.0.0');
     expect(getPlannotateHits(plannotateV2Sequence)).toEqual([
       expect.objectContaining({
-        name: 'RNAI', location: '2..10', strand: -1, database: 'Rfam', identity: 100, matchLength: 102.9,
+        name: 'RNAI', location: 'complement(2..10)', length: 9, database: 'Rfam', identity: 100, matchLength: 102.9,
         fragment: false, dbXrefs: ['RFAM:RF00106'], description: 'RNAI',
       }),
     ]);
@@ -87,6 +87,14 @@ describe('getPlannotateHits', () => {
   it('has no description for pLannotate 1 features (note="pLannotate")', () => {
     const hits = getPlannotateHits(annotatedSequence);
     expect(hits.every((h) => h.description === '')).toBe(true);
+  });
+  it('gives the length of features that cross the origin', () => {
+    const circular = {
+      sequence: 'acgtacgtac',
+      circular: true,
+      features: { f: { id: 'f', name: 'f', start: 8, end: 1, notes: { annotator: ['pLannotate'] } } },
+    };
+    expect(getPlannotateHits(circular)[0]).toMatchObject({ location: '9..2', length: 4 });
   });
   it('ignores features not found by pLannotate', () => {
     expect(getPlannotateHits(plainSequence)).toEqual([]);

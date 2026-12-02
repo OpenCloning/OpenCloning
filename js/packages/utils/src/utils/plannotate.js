@@ -4,6 +4,9 @@
 // annotator="pLannotate" and puts the description of the hit in note; pLannotate 1 (and sequences migrated
 // from it) used note="pLannotate" as the marker, and had no description.
 
+import { getRangeLength } from '@opencloning/tg-oss-range-utils';
+import { featureToGenbankLocationString } from './dnaUtils';
+
 const PLANNOTATE_COMMENT = /Annotated with pLannotate(?: v(\S+))?/;
 
 /**
@@ -25,19 +28,23 @@ const firstValue = (notes, key) => (notes?.[key] || [])[0];
 const isPlannotateV2Feature = (feature) => (feature.notes?.annotator || []).includes('pLannotate');
 const isPlannotateV1Feature = (feature) => (feature.notes?.note || []).includes('pLannotate');
 
+/** Length of a feature in bases: of all its parts if it is a join, across the origin if it wraps. */
+const featureLength = (feature, sequenceLength) => (feature.locations?.length > 1 ? feature.locations : [feature])
+  .reduce((total, location) => total + getRangeLength(location, sequenceLength), 0);
+
 /** The features of a sequence (teselaJson) found by pLannotate, sorted by position. */
 export function getPlannotateHits(teselaJson) {
+  const sequenceLength = teselaJson?.sequence?.length;
   return Object.values(teselaJson?.features || {})
     .filter((feature) => isPlannotateV2Feature(feature) || isPlannotateV1Feature(feature))
     .map((feature) => {
-      const { id, name, type, start, end, strand, notes } = feature;
+      const { id, name, type, start, notes } = feature;
       return {
         id,
         name,
         type,
-        // teselaJson positions are 0-based and inclusive, GenBank ones 1-based
-        location: `${start + 1}..${end + 1}`,
-        strand,
+        location: featureToGenbankLocationString(feature),
+        length: featureLength(feature, sequenceLength),
         database: firstValue(notes, 'database'),
         identity: Number(firstValue(notes, 'identity')),
         matchLength: Number(firstValue(notes, 'match_length')),

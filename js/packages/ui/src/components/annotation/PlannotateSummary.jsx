@@ -24,6 +24,7 @@ function PlannotateSummaryDialog({ sequenceId, open, onClose }) {
               <TableCell>Feature</TableCell>
               <TableCell>Type</TableCell>
               <TableCell>Location</TableCell>
+              <TableCell align="right">Length (bp)</TableCell>
               <TableCell align="right">Identity (%)</TableCell>
               <TableCell align="right">Match length (%)</TableCell>
               <TableCell>Database</TableCell>
@@ -36,7 +37,8 @@ function PlannotateSummaryDialog({ sequenceId, open, onClose }) {
               <TableRow key={hit.id}>
                 <TableCell>{hit.name}</TableCell>
                 <TableCell>{hit.type}</TableCell>
-                <TableCell>{hit.strand === -1 ? `complement(${hit.location})` : hit.location}</TableCell>
+                <TableCell>{hit.location}</TableCell>
+                <TableCell align="right">{hit.length}</TableCell>
                 <TableCell align="right">{Number.isNaN(hit.identity) ? '' : hit.identity.toFixed(0)}</TableCell>
                 <TableCell align="right">{Number.isNaN(hit.matchLength) ? '' : hit.matchLength.toFixed(0)}</TableCell>
                 <TableCell>{hit.database}</TableCell>
