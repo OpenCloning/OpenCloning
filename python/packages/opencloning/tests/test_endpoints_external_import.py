@@ -425,6 +425,7 @@ class GenBankTest(unittest.TestCase):
         sequence = read_dsrecord_from_json(TextFileSequence.model_validate(payload['sequences'][0]))
         self.assertEqual(sequence.name, 'hello')
 
+    @pytest.mark.flaky(reruns=2, reruns_delay=2)
     def test_long_sequence(self):
         """Test that a long sequence raises an error"""
         source = NCBISequenceSource(
