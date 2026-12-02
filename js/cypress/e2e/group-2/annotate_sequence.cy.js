@@ -29,18 +29,21 @@ describe('Annotate a sequence with pLannotate', () => {
   });
 
   it('replaces the content of the sequence, without adding a source', () => {
-    cy.intercept('POST', '**/annotate/plannotate', (req) => {
+    cy.intercept('POST', '**/annotate/plannotate*', (req) => {
       req.reply({ statusCode: 200, body: { ...req.body, file_content: annotatedGenbank }, delay: 500 });
     }).as('annotate');
     cy.window().its('store').invoke('getState').its('cloning.sources').then((sourcesBefore) => {
       cy.get('.sequence-node svg[data-testid="AutoFixHighIcon"]').click();
-      cy.get('.annotate-sequence-dialog').contains('will be replaced');
+      cy.get('.annotate-sequence-dialog input[value="replace"]').should('be.checked');
       cy.get('.annotate-sequence-dialog button').contains('Annotate').click();
       // The UI is blocked while the sequence is annotated
       cy.get('.loading-backdrop').contains('Annotating with pLannotate...');
 
       // The request is the sequence itself
-      cy.wait('@annotate').its('request.body.id').should('eq', 1);
+      cy.wait('@annotate').then(({ request }) => {
+        expect(request.body.id).to.eq(1);
+        expect(request.url).to.include('keep_features=false');
+      });
       cy.get('.MuiAlert-message').contains('Sequence annotated with pLannotate');
       cy.get('.annotate-sequence-dialog').should('not.exist');
       cy.get('.loading-backdrop').should('not.be.visible');
@@ -85,8 +88,22 @@ describe('Annotate a sequence with pLannotate', () => {
     cy.get('.plannotate-summary').should('not.exist');
   });
 
+  it('can keep the current features', () => {
+    cy.intercept('POST', '**/annotate/plannotate*', (req) => {
+      req.reply({ statusCode: 200, body: { ...req.body, file_content: annotatedGenbank } });
+    }).as('annotate');
+    cy.get('.sequence-node svg[data-testid="AutoFixHighIcon"]').click();
+    // By default, the features are replaced
+    cy.get('.annotate-sequence-dialog input[value="replace"]').should('be.checked');
+    cy.get('.annotate-sequence-dialog label').contains('Keep the current features').click();
+    cy.get('.annotate-sequence-dialog input[value="add"]').should('be.checked');
+    cy.get('.annotate-sequence-dialog input[value="replace"]').should('not.be.checked');
+    cy.get('.annotate-sequence-dialog button').contains('Annotate').click();
+    cy.wait('@annotate').its('request.url').should('include', 'keep_features=true');
+  });
+
   it('shows errors in the dialog', () => {
-    cy.intercept('POST', '**/annotate/plannotate', {
+    cy.intercept('POST', '**/annotate/plannotate*', {
       statusCode: 503, body: { detail: 'Cannot connect to plannotate server' },
     }).as('annotate');
     cy.get('.sequence-node svg[data-testid="AutoFixHighIcon"]').click();
