@@ -1,4 +1,5 @@
 import React from 'react';
+import { isEqual } from 'lodash-es';
 import { useSelector } from 'react-redux';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -112,6 +113,40 @@ function SequenceCell({ row, onChange, disabled }) {
 }
 
 /**
+ * A row of the table. With hundreds of rows (each with autocompletes), rendering them all on every change is slow,
+ * so a row is only rendered again when its props change (compared by value, as the statuses are computed again on
+ * every render). They are not disabled while matching, as the matches are applied to the current
+ * rows.
+ */
+const LinkRow = React.memo(function LinkRow({ row, index, status, linking, updateRow }) {
+  return (
+    <TableRow data-testid="bulk-link-row" data-sample-name={row.sampleName}>
+      <TableCell padding="checkbox">
+        <Checkbox
+          checked={!row.skip && !isAlreadyLinked(row)}
+          onChange={(event) => updateRow(index, { skip: !event.target.checked })}
+          disabled={linking || isAlreadyLinked(row)}
+          slotProps={{ input: { 'aria-label': `Link ${row.sampleName}` } }}
+        />
+      </TableCell>
+      <TableCell>{row.sampleName}</TableCell>
+      <TableCell>
+        {!row.skip && (
+          <SampleTargetSelect
+            value={row.uid ? { uid: row.uid, sample: row.sample } : null}
+            newUid={row.sampleName}
+            disabled={linking}
+            onChange={(target) => updateRow(index, (current) => withTarget(current, target))}
+          />
+        )}
+      </TableCell>
+      <TableCell><SequenceCell row={row} onChange={(changes) => updateRow(index, changes)} disabled={linking} /></TableCell>
+      <TableCell><RowStatus row={row} status={status} /></TableCell>
+    </TableRow>
+  );
+}, isEqual);
+
+/**
  * Link the .final.fastq files of a zipped sequencing run (one folder per sample) to samples. Each file goes to the
  * sample whose UID is its sample name, if it exists. Otherwise, the user picks an existing sample, or creates a new
  * one choosing its sequence. "Find exact matches" fills the sequence of new samples when the read is exactly a
@@ -125,14 +160,15 @@ export default function BulkLinkSequencingFilesButton() {
   const { addAlert, addErrorAlert } = useAppAlerts();
   const queryClient = useQueryClient();
 
-  // changes: the fields to change, or a function of the current row that returns the new row
-  const updateRow = (index, changes) => setRun((current) => ({
+  // changes: the fields to change, or a function of the current row that returns the new row. The other rows are
+  // kept as they are (the same objects), so that only the changed row is rendered again (see LinkRow)
+  const updateRow = React.useCallback((index, changes) => setRun((current) => ({
     ...current,
     rows: current.rows.map((row, i) => {
       if (i !== index) return row;
       return typeof changes === 'function' ? changes(row) : { ...row, ...changes };
     }),
-  }));
+  })), []);
 
   const withLoading = useLoadingTask();
   const readZip = useMutation({
@@ -288,29 +324,14 @@ export default function BulkLinkSequencingFilesButton() {
                 </TableHead>
                 <TableBody>
                   {run.rows.map((row, i) => (
-                    <TableRow key={row.sampleName} data-testid="bulk-link-row" data-sample-name={row.sampleName}>
-                      <TableCell padding="checkbox">
-                        <Checkbox
-                          checked={!row.skip && !isAlreadyLinked(row)}
-                          onChange={(event) => updateRow(i, { skip: !event.target.checked })}
-                          disabled={busy || isAlreadyLinked(row)}
-                          slotProps={{ input: { 'aria-label': `Link ${row.sampleName}` } }}
-                        />
-                      </TableCell>
-                      <TableCell>{row.sampleName}</TableCell>
-                      <TableCell>
-                        {!row.skip && (
-                          <SampleTargetSelect
-                            value={row.uid ? { uid: row.uid, sample: row.sample } : null}
-                            newUid={row.sampleName}
-                            disabled={linking}
-                            onChange={(target) => updateRow(i, (current) => withTarget(current, target))}
-                          />
-                        )}
-                      </TableCell>
-                      <TableCell><SequenceCell row={row} onChange={(changes) => updateRow(i, changes)} disabled={linking} /></TableCell>
-                      <TableCell><RowStatus row={row} status={statuses[i]} /></TableCell>
-                    </TableRow>
+                    <LinkRow
+                      key={row.sampleName}
+                      row={row}
+                      index={i}
+                      status={statuses[i]}
+                      linking={linking}
+                      updateRow={updateRow}
+                    />
                   ))}
                 </TableBody>
               </Table>
