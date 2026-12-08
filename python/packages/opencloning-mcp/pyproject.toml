@@ -10,7 +10,7 @@ dependencies = [
     "opencloning",
     "opencloning-linkml[migration]>=2.0.0",
     "biopython>=1.88",
-    "fastapi>=0.165.0",
+    "fastapi>=0.165.1",
     "mcp>=2.3,<3",
     "pydantic>=2.7.1",
     "pydna==5.5.17b1",
