@@ -23,9 +23,6 @@ import circularSeguid from '../../utils/seguid';
 import SampleTargetSelect from './SampleTargetSelect';
 
 /** Samples can only be created for real sequences, not templates. */
-// A lookup that never ends would keep the UI blocked while the zip is read
-const LOOKUP_TIMEOUT_MS = 30000;
-
 const isRealSequence = (sequence) => sequence.type === 'sequence';
 
 /**
@@ -177,7 +174,7 @@ export default function BulkLinkSequencingFilesButton() {
       const files = await finalFastqFilesFromZip(zipFile);
       setMessage(`Looking up the samples of ${plural(files.length, 'file')}...`);
       // The sample whose UID is the sample name of the file, if any
-      const samples = await fetchSamplesByUids(files.map(fastqSampleName), { timeout: LOOKUP_TIMEOUT_MS });
+      const samples = await fetchSamplesByUids(files.map(fastqSampleName));
       const sampleOf = (file) => samples.get(fastqSampleName(file).toLowerCase()) ?? null;
       // Sorted only here, so that rows do not move while the user fills them in
       const rows = sortLinkRows(files.map((file) => linkRow(file, sampleOf(file))));
