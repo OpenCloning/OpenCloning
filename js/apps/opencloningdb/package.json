@@ -12,7 +12,7 @@
     "preview": "yarn run -T vite preview"
   },
   "dependencies": {
-    "@clerk/react": "^6.19.7",
+    "@clerk/react": "^6.20.1",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.6.0",
@@ -21,7 +21,7 @@
     "@opencloning/store": "workspace:*",
     "@opencloning/ui": "workspace:*",
     "@opencloning/utils": "workspace:*",
-    "@reduxjs/toolkit": "^2.15.0",
+    "@reduxjs/toolkit": "^2.16.0",
     "@tanstack/react-query": "^5.108.4",
     "lodash-es": "^4.18.1",
     "react": "^18.3.1",
@@ -30,6 +30,6 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
-    "@zip.js/zip.js": "^2.25.0"
+    "@zip.js/zip.js": "^2.25.1"
   }
 }

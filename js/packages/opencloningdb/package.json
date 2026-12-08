@@ -19,7 +19,7 @@
         "@mui/material": "^9.6.0",
         "@opencloning/ui": "workspace:*",
         "@opencloning/utils": "workspace:*",
-        "axios": "^1.21.1"
+        "axios": "^1.22.0"
     },
     "peerDependencies": {
         "@tanstack/react-query": "^5.108.4",
