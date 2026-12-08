@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { SubmitCloningStrategiesInBulkComponent } from '@opencloning/opencloningdb';
 import useAppAlerts from '../../hooks/useAppAlerts';
 import { FileUploadButton } from '@opencloning/ui/components/common';
+import plural from '../../utils/plural';
 
 export default function BulkUploadCloningStrategiesButton() {
   const { addAlert } = useAppAlerts();
@@ -24,7 +25,7 @@ export default function BulkUploadCloningStrategiesButton() {
       .filter((id) => id !== null && id !== undefined)));
     const createdCount = new Set(sequenceRefs.map((ref) => ref.id).filter((id) => !existingIds.has(id))).size;
     addAlert({
-      message: `Imported ${strategyCount} cloning strateg${strategyCount === 1 ? 'y' : 'ies'} successfully${createdCount > 0 ? ` (${createdCount} sequence${createdCount === 1 ? '' : 's'} created)` : ''}`,
+      message: `Imported ${plural(strategyCount, 'cloning strategy', 'cloning strategies')} successfully${createdCount > 0 ? ` (${plural(createdCount, 'sequence')} created)` : ''}`,
       severity: 'success',
     });
   };
@@ -35,10 +36,12 @@ export default function BulkUploadCloningStrategiesButton() {
         onFiles={setFiles}
         accept=".json,.dna"
         multiple
+        variant="outlined"
+        inputProps={{ 'data-testid': 'bulk-upload-cloning-strategies-input' }}
         data-testid="bulk-upload-cloning-strategies-button"
         tooltip="Upload OpenCloning JSON files (cloning strategy files) or SnapGene (.dna) files"
       >
-        Upload sequences with history
+        Upload files
       </FileUploadButton>
 
       {files && (

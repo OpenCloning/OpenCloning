@@ -10,8 +10,13 @@ from opencloning.endpoints.endpoint_utils import read_upload_with_limit
 from sqlalchemy import and_, select
 from sqlalchemy.orm import selectinload
 
+from opencloning_db.bulk_validation import bulk_commit_or_conflict, bulk_conflict_response, frequency_duplicates
+
 from opencloning_db.apimodels import (
     DeletedResponse,
+    SequenceSampleBulkRename,
+    SequenceSampleBulkRenameResult,
+    SequenceSampleBulkRenameRow,
     SequenceSampleCreate,
     SequenceSampleCreated,
     SequenceSampleRead,
@@ -36,7 +41,7 @@ from opencloning_db.models import (
     User,
     WorkspaceRole,
     require_real_sequence,
-    validate_sample_uid,
+    sample_uid_error,
 )
 from opencloning_db.workspace_deps import (
     WorkspaceContext,
@@ -48,13 +53,6 @@ from opencloning_db.workspace_deps import (
 )
 
 router = APIRouter(tags=['sequence_samples'])
-
-
-def _uid_taken(session, workspace_id: int, uid: str) -> bool:
-    return (
-        session.scalar(select(SequenceSample.id).where(SequenceSample.uid_in(workspace_id, [uid])).limit(1))
-        is not None
-    )
 
 
 @router.get('/sequence_samples', response_model=Page[SequenceSampleWithSequence])
@@ -130,13 +128,86 @@ def post_sequence_sample(
         session, current_user, workspace_id, body.sequence_id, WorkspaceRole.editor
     )
 
-    if _uid_taken(session, workspace_id, body.uid):
+    if SequenceSample.taken_uids(session, workspace_id, [body.uid]):
         raise HTTPException(status_code=409, detail=f"UID '{body.uid}' already exists")
     ps = SequenceSample.from_create(uid=body.uid, sequence=sequence, location=body.location or None, ctx=ctx)
     session.add(ps)
     session.commit()
     session.refresh(ps)
     return SequenceSampleCreated(id=ps.id, uid=ps.uid)
+
+
+def _sample_bulk_rename_rows(
+    items: list[SequenceSampleBulkRename], session, workspace_id: int
+) -> tuple[list[SequenceSampleBulkRenameRow], list[SequenceSample | None]]:
+    """The validation rows of a bulk rename of samples, and the sample of each row (None if not found)."""
+    uids = [item.uid.lower() for item in items]
+    new_uids = [item.new_uid.lower() for item in items]
+    by_uid = {
+        sample.uid.lower(): sample
+        for sample in session.scalars(
+            select(SequenceSample).where(SequenceSample.uid_in(workspace_id, [*uids, *new_uids]))
+        )
+    }
+    duplicated_uids = frequency_duplicates(uids)
+    duplicated_new_uids = frequency_duplicates(new_uids)
+
+    rows, samples = [], []
+    for item, uid, new_uid in zip(items, uids, new_uids):
+        sample = by_uid.get(uid)
+        other = by_uid.get(new_uid)
+        rows.append(
+            SequenceSampleBulkRenameRow(
+                uid=item.uid,
+                new_uid=item.new_uid,
+                sample_id=sample.id if sample is not None else None,
+                not_found=sample is None,
+                uid_duplicated=uid in duplicated_uids,
+                unchanged=sample is not None and sample.uid == item.new_uid,
+                new_uid_invalid=sample_uid_error(item.new_uid) is not None,
+                # A sample can change the case of its own UID
+                new_uid_exists=other is not None and other is not sample,
+                new_uid_duplicated=new_uid in duplicated_new_uids,
+            )
+        )
+        samples.append(sample)
+    return rows, samples
+
+
+@router.post('/sequence_samples/bulk_rename/validate', response_model=list[SequenceSampleBulkRenameRow])
+def validate_sequence_samples_bulk_rename(
+    ctx: Annotated[WorkspaceContext, Depends(get_viewer_workspace_ctx)],
+    items: list[SequenceSampleBulkRename],
+):
+    """Check a bulk rename of samples (rows with the current UID and the new UID), without renaming anything."""
+    _, session, workspace_id = ctx.destructure()
+    rows, _ = _sample_bulk_rename_rows(items, session, workspace_id)
+    return rows
+
+
+@router.post(
+    '/sequence_samples/bulk_rename',
+    response_model=SequenceSampleBulkRenameResult,
+    responses={409: {'model': list[SequenceSampleBulkRenameRow]}},
+)
+def post_sequence_samples_bulk_rename(
+    ctx: Annotated[WorkspaceContext, Depends(get_editor_workspace_ctx)],
+    items: list[SequenceSampleBulkRename],
+):
+    """Rename samples in bulk. Nothing is renamed if any row has an error: then the response is a 409 with the
+    validation rows."""
+    _, session, workspace_id = ctx.destructure()
+    rows, samples = _sample_bulk_rename_rows(items, session, workspace_id)
+    if any(row.has_error for row in rows):
+        return bulk_conflict_response(rows)
+    for item, sample in zip(items, samples):
+        sample.uid = item.new_uid
+    conflict = bulk_commit_or_conflict(
+        session, samples, lambda: _sample_bulk_rename_rows(items, session, workspace_id)[0]
+    )
+    if conflict is not None:
+        return conflict
+    return SequenceSampleBulkRenameResult(renamed=len(samples))
 
 
 @router.get('/sequence_samples/{uid}', response_model=SequenceSampleWithSequence)
@@ -161,7 +232,7 @@ def patch_sequence_sample(
     current_user, session, workspace_id = ctx.destructure()
     ps = get_sequence_sample_in_workspace_for_user(session, current_user, workspace_id, uid, WorkspaceRole.editor)
     if body.uid is not None and body.uid != ps.uid:
-        if body.uid.lower() != ps.uid.lower() and _uid_taken(session, workspace_id, body.uid):
+        if body.uid.lower() != ps.uid.lower() and SequenceSample.taken_uids(session, workspace_id, [body.uid]):
             raise HTTPException(status_code=409, detail=f"UID '{body.uid}' already exists")
         ps.uid = body.uid
     if body.location is not None:
@@ -253,14 +324,6 @@ def post_sequence_sample_sequencing_files(
     return [sequencing_file_ref(f) for f in created]
 
 
-def _sample_uid_error(uid: str) -> str | None:
-    try:
-        validate_sample_uid(uid)
-    except ValueError as e:
-        return str(e)
-    return None
-
-
 def _bulk_samples(
     session, ctx, sample_uids: list[str], sequence_ids: list[int | None]
 ) -> tuple[list[SequenceSample], list[str]]:
@@ -296,7 +359,7 @@ def _bulk_samples(
                 errors.append(f'Sample {uid} belongs to a template sequence')
         elif sequence_id is None:
             errors.append(f'Sample {uid} does not exist: choose a sequence to create it')
-        elif (uid_error := _sample_uid_error(uid)) is not None:
+        elif (uid_error := sample_uid_error(uid)) is not None:
             errors.append(uid_error)
         else:
             sample = SequenceSample.from_create(uid=uid, sequence=sequence_id2sequence[sequence_id], ctx=ctx)

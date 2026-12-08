@@ -56,14 +56,7 @@ def _find_base_sequence_ids_by_name_and_type(
 
 
 def _find_line_ids_by_uid(session, workspace_id: int, uid: str) -> list[int]:
-    return list(
-        session.scalars(
-            select(Line.id).where(
-                Line.workspace_id == workspace_id,
-                func.lower(Line.uid) == uid.lower(),
-            )
-        ).all()
-    )
+    return list(session.scalars(select(Line.id).where(Line.uid_in(workspace_id, [uid]))).all())
 
 
 def _line_bulk_parent_uid_flags(
@@ -113,14 +106,7 @@ def _line_bulk_rows_with_flags(
     uids = [item.uid for item in items]
     duplicate_uids = frequency_duplicates([uid.casefold() for uid in uids])
 
-    db_uid_matches = set(
-        session.scalars(
-            select(func.lower(Line.uid)).where(
-                Line.workspace_id == workspace_id,
-                func.lower(Line.uid).in_({uid.lower() for uid in uids}),
-            )
-        ).all()
-    )
+    db_uid_matches = Line.taken_uids(session, workspace_id, uids)
 
     rows: list[LineBulkRow] = []
     for item in items:
@@ -253,10 +239,7 @@ def post_line(
     """Create a new engineered strain / cell line."""
     current_user, session, workspace_id = ctx.destructure()
 
-    existing = (
-        session.query(Line).filter(func.lower(Line.uid) == body.uid.lower(), Line.workspace_id == workspace_id).first()
-    )
-    if existing:
+    if Line.taken_uids(session, workspace_id, [body.uid]):
         raise HTTPException(status_code=409, detail=f"Line UID '{body.uid}' already exists")
 
     allele_seqs = [
@@ -320,11 +303,7 @@ def post_line_copies(
     repeated = frequency_duplicates([uid.lower() for uid in body.uids])
     if repeated:
         raise HTTPException(status_code=400, detail=f"Repeated line UIDs: {', '.join(sorted(repeated))}")
-    existing = session.scalars(
-        select(Line.uid).where(
-            Line.workspace_id == workspace_id, func.lower(Line.uid).in_(uid.lower() for uid in body.uids)
-        )
-    ).all()
+    existing = session.scalars(select(Line.uid).where(Line.uid_in(workspace_id, body.uids))).all()
     if existing:
         raise HTTPException(status_code=409, detail=f"Line UIDs already exist: {', '.join(sorted(existing))}")
 
@@ -437,12 +416,7 @@ def patch_line_links(
     workspace_id = line.workspace_id
 
     if body.uid is not None and body.uid.lower() != line.uid.lower():
-        existing = (
-            session.query(Line)
-            .filter(func.lower(Line.uid) == body.uid.lower(), Line.workspace_id == workspace_id)
-            .first()
-        )
-        if existing:
+        if Line.taken_uids(session, workspace_id, [body.uid]):
             raise HTTPException(status_code=409, detail=f"Line UID '{body.uid}' already exists")
         line.uid = body.uid
 

@@ -1,5 +1,7 @@
 import { extractFilesFromZip } from '@opencloning/utils/readNwrite';
+import { rowsInfoByStatus } from '@opencloning/opencloningdb/bulkUploadUtils';
 import { SEQUENCE_TYPE_LABELS } from './query_utils';
+import { sampleUidError } from './sample_uid';
 
 export const VALID_TEMPLATE_SEQUENCE_TYPE_KEYS = Object.keys(SEQUENCE_TYPE_LABELS);
 
@@ -119,20 +121,7 @@ export function lineBulkRowStatus(row) {
 }
 
 export function getLineBulkRowsInfo(rows) {
-  const errorRows = rows.filter((row) => lineBulkRowStatus(row) === 'error');
-  const clearRows = rows.filter((row) => lineBulkRowStatus(row) === 'clear');
-  const orderedRows = [...errorRows, ...clearRows];
-  return {
-    errorRows,
-    warningRows: [],
-    clearRows,
-    orderedRows,
-    clearAndWarningRows: clearRows,
-    clearRowsCount: clearRows.length,
-    warningRowsCount: 0,
-    errorRowsCount: errorRows.length,
-    totalRowsCount: rows.length,
-  };
+  return rowsInfoByStatus(rows, lineBulkRowStatus);
 }
 
 export function formatLineBulkList(values) {
@@ -140,20 +129,7 @@ export function formatLineBulkList(values) {
 }
 
 export function getTemplateSequenceRowsInfo(rows) {
-  const errorRows = rows.filter((row) => templateSequenceRowStatus(row) === 'error');
-  const clearRows = rows.filter((row) => templateSequenceRowStatus(row) === 'clear');
-  const orderedRows = [...errorRows, ...clearRows];
-  return {
-    errorRows,
-    warningRows: [],
-    clearRows,
-    orderedRows,
-    clearAndWarningRows: clearRows,
-    clearRowsCount: clearRows.length,
-    warningRowsCount: 0,
-    errorRowsCount: errorRows.length,
-    totalRowsCount: rows.length,
-  };
+  return rowsInfoByStatus(rows, templateSequenceRowStatus);
 }
 
 export function rowIssues(row) {
@@ -189,17 +165,16 @@ export function normalizePrimerSubmission(primer) {
   };
 }
 
+export function preparePrimerRowsForValidation(rows) {
+  const items = (rows ?? []).map(normalizePrimerSubmission);
+  if (items.length < 1) {
+    throw new Error('File does not contain primer rows');
+  }
+  return items;
+}
+
 export function getPrimerRowsInfo(rows) {
-  const errorRows = rows.filter((row) => primerRowStatus(row) === 'error');
-  const warningRows = rows.filter((row) => primerRowStatus(row) === 'warning');
-  const clearRows = rows.filter((row) => primerRowStatus(row) === 'clear');
-  const orderedRows = [...errorRows, ...warningRows, ...clearRows];
-  const clearAndWarningRows = [...warningRows, ...clearRows];
-  const clearRowsCount = clearRows.length;
-  const warningRowsCount = warningRows.length;
-  const errorRowsCount = errorRows.length;
-  const totalRowsCount = rows.length;
-  return { errorRows, warningRows, clearRows, orderedRows, clearRowsCount, warningRowsCount, errorRowsCount, totalRowsCount, clearAndWarningRows };
+  return rowsInfoByStatus(rows, primerRowStatus);
 }
 
 export function sequenceRowIssues(row) {
@@ -221,26 +196,7 @@ export function sequenceRowStatus(row) {
 }
 
 export function getSequenceRowsInfo(rows) {
-  const errorRows = rows.filter((row) => sequenceRowStatus(row) === 'error');
-  const warningRows = rows.filter((row) => sequenceRowStatus(row) === 'warning');
-  const clearRows = rows.filter((row) => sequenceRowStatus(row) === 'clear');
-  const orderedRows = [...errorRows, ...warningRows, ...clearRows];
-  const clearAndWarningRows = [...warningRows, ...clearRows];
-  const clearRowsCount = clearRows.length;
-  const warningRowsCount = warningRows.length;
-  const errorRowsCount = errorRows.length;
-  const totalRowsCount = rows.length;
-  return {
-    errorRows,
-    warningRows,
-    clearRows,
-    orderedRows,
-    clearAndWarningRows,
-    clearRowsCount,
-    warningRowsCount,
-    errorRowsCount,
-    totalRowsCount,
-  };
+  return rowsInfoByStatus(rows, sequenceRowStatus);
 }
 
 const FINAL_FASTQ_SUFFIX = '.final.fastq';
@@ -393,4 +349,95 @@ export function sortLinkRows(rows) {
     .map((row, i) => ({ row, rank: rank[statuses[i].status] ?? 1 }))
     .sort((a, b) => a.rank - b.rank || a.row.sampleName.localeCompare(b.row.sampleName))
     .map(({ row }) => row);
+}
+
+const trimmed = (value) => String(value ?? '').trim();
+
+/**
+ * The rows with their values trimmed (only the given columns), leaving out the rows where they are all empty, and
+ * the file line of each row (header in line 1). Lines are counted before leaving rows out, so that they are those
+ * of the file (unless the file has blank lines, which the parser drops).
+ */
+function trimmedRowsWithLines(rows, columns) {
+  return (rows ?? [])
+    .map((row, i) => ({ line: i + 2, item: Object.fromEntries(columns.map((column) => [column, trimmed(row[column])])) }))
+    .filter(({ item }) => columns.some((column) => item[column]));
+}
+
+/** Throws if any row has no value in column, with the file lines of those rows. */
+function requireColumn(rowsWithLines, column) {
+  const lines = rowsWithLines.filter(({ item }) => !item[column]).map(({ line }) => line);
+  if (lines.length > 0) {
+    throw new Error(`Rows without ${column} (lines ${lines.join(', ')})`);
+  }
+}
+
+// --- Bulk rename of samples (columns uid, new_uid) ---
+
+export function prepareSampleRenameRowsForValidation(rows) {
+  const rowsWithLines = trimmedRowsWithLines(rows, ['uid', 'new_uid']);
+  if (rowsWithLines.length < 1) {
+    throw new Error('File does not contain samples to rename');
+  }
+  requireColumn(rowsWithLines, 'uid');
+  requireColumn(rowsWithLines, 'new_uid');
+  return rowsWithLines.map(({ item }) => item);
+}
+
+export function sampleRenameRowIssues(row) {
+  const issues = [];
+  if (row.not_found) issues.push('Sample not found');
+  if (row.uid_duplicated) issues.push('Sample renamed in several rows');
+  if (row.unchanged) issues.push('New UID is the current UID');
+  if (row.new_uid_invalid) issues.push(sampleUidError(row.new_uid) || 'Invalid new UID');
+  if (row.new_uid_exists) issues.push('New UID already used by another sample');
+  if (row.new_uid_duplicated) issues.push('New UID duplicated in uploaded file');
+  return issues;
+}
+
+export function sampleRenameRowStatus(row) {
+  return sampleRenameRowIssues(row).length > 0 ? 'error' : 'clear';
+}
+
+export function getSampleRenameRowsInfo(rows) {
+  return rowsInfoByStatus(rows, sampleRenameRowStatus);
+}
+
+// --- Bulk update of sequences (columns name, new_name, new_sample_uid) ---
+
+export function prepareSequenceUpdateRowsForValidation(rows) {
+  const rowsWithLines = trimmedRowsWithLines(rows, ['name', 'new_name', 'new_sample_uid']);
+  if (rowsWithLines.length < 1) {
+    throw new Error('File does not contain sequences to update');
+  }
+  requireColumn(rowsWithLines, 'name');
+  return rowsWithLines.map(({ item }) => item);
+}
+
+/** The errors (the row cannot be submitted) and warnings of a row. */
+export function sequenceUpdateRowIssues(row) {
+  const errors = [];
+  const warnings = [];
+  if (row.not_found) errors.push('Sequence not found');
+  if (row.ambiguous) errors.push('Several sequences with this name');
+  if (row.name_duplicated) errors.push('Sequence updated in several rows');
+  if (row.nothing_to_do) errors.push('No new name or new sample UID');
+  // Template sequence names are unique, other sequences can share a name
+  const nameIssues = row.is_template ? errors : warnings;
+  if (row.new_name_exists) nameIssues.push(row.is_template ? 'New name already used by another template sequence' : 'New name already used by another sequence');
+  if (row.new_name_duplicated) nameIssues.push('New name duplicated in uploaded file');
+  if (row.sample_uid_invalid) errors.push(sampleUidError(row.new_sample_uid) || 'Invalid sample UID');
+  if (row.sample_uid_exists) errors.push('Sample UID already exists in workspace');
+  if (row.sample_uid_duplicated) errors.push('Sample UID duplicated in uploaded file');
+  return { errors, warnings };
+}
+
+export function sequenceUpdateRowStatus(row) {
+  const { errors, warnings } = sequenceUpdateRowIssues(row);
+  if (errors.length > 0) return 'error';
+  return warnings.length > 0 ? 'warning' : 'clear';
+}
+
+export function getSequenceUpdateRowsInfo(rows) {
+  return rowsInfoByStatus(rows, sequenceUpdateRowStatus);
 }

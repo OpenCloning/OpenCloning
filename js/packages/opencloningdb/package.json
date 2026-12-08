@@ -6,7 +6,8 @@
     "main": "./src/index.js",
     "exports": {
         ".": "./src/index.js",
-        "./sequenceTypes": "./src/sequenceTypes.js"
+        "./sequenceTypes": "./src/sequenceTypes.js",
+        "./bulkUploadUtils": "./src/bulk_upload/bulk_upload_utils.js"
     },
     "repository": {
         "type": "git",

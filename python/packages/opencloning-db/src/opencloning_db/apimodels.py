@@ -97,6 +97,47 @@ class SequenceSampleReassign(ApiModel):
     sequence_id: int
 
 
+class SequenceSampleBulkRename(ApiModel):
+    """A row of a bulk rename of samples: the sample with UID uid (case-insensitive) is renamed to new_uid. The
+    new UID is checked in the validation rows, not here, so that one bad row does not reject the whole file."""
+
+    uid: StrippedStr = Field(min_length=1)
+    new_uid: StrippedStr = Field(min_length=1)
+
+
+class SequenceSampleBulkRenameRow(SequenceSampleBulkRename):
+    """Validation of a bulk rename row. Any flag set is an error: the row cannot be submitted."""
+
+    sample_id: int | None = None
+    # No sample with this UID in the workspace
+    not_found: bool
+    # The same sample is renamed in several rows
+    uid_duplicated: bool
+    # The new UID is the current UID
+    unchanged: bool
+    # The new UID cannot be used (see validate_sample_uid)
+    new_uid_invalid: bool
+    # Another sample of the workspace already has the new UID
+    new_uid_exists: bool
+    # Several rows give the same new UID
+    new_uid_duplicated: bool
+
+    @property
+    def has_error(self) -> bool:
+        return (
+            self.not_found
+            or self.uid_duplicated
+            or self.unchanged
+            or self.new_uid_invalid
+            or self.new_uid_exists
+            or self.new_uid_duplicated
+        )
+
+
+class SequenceSampleBulkRenameResult(ApiModel):
+    renamed: int
+
+
 class SequenceSampleRead(ApiModel):
     id: int
     uid: str
@@ -222,6 +263,78 @@ class TemplateSequenceCreate(ApiModel):
 class TemplateSequenceBulkRow(TemplateSequenceCreate):
     name_exists: bool
     name_duplicated: bool
+
+
+class SequenceBulkUpdate(ApiModel):
+    """A row of a bulk update of sequences: the sequence called name (case-insensitive, exact case if several
+    sequences match) is renamed to new_name, and/or gets a new sample with UID new_sample_uid. Empty values are
+    left out. The values are checked in the validation rows, so that one bad row does not reject the whole file."""
+
+    name: StrippedStr = Field(min_length=1)
+    new_name: StrippedStr | None = None
+    new_sample_uid: StrippedStr | None = None
+
+    @field_validator('new_name', 'new_sample_uid', mode='after')
+    @classmethod
+    def empty_to_none(cls, v: str | None) -> str | None:
+        return v or None
+
+    @field_validator('name', 'new_name', mode='after')
+    @classmethod
+    def no_nul_character(cls, v: str | None) -> str | None:
+        # The database cannot store it, nor look it up
+        if v is not None and '\x00' in v:
+            raise ValueError('Sequence names cannot contain a NUL character')
+        return v
+
+
+class SequenceBulkUpdateRow(SequenceBulkUpdate):
+    """Validation of a bulk update row. The row cannot be submitted if it has an error: not_found, ambiguous,
+    name_duplicated, nothing_to_do, the sample flags, or, for template sequences (whose names are unique),
+    new_name_exists or new_name_duplicated. For other sequences, these two are warnings."""
+
+    sequence_id: int | None = None
+    is_template: bool = False
+    # No sequence with this name in the workspace
+    not_found: bool
+    # Several sequences with this name in the workspace
+    ambiguous: bool
+    # The same sequence is updated in several rows
+    name_duplicated: bool
+    # Neither a new name nor a new sample
+    nothing_to_do: bool
+    # Another sequence of the workspace already has the new name (another template sequence for templates)
+    new_name_exists: bool
+    # Several rows give the same new name
+    new_name_duplicated: bool
+    # The new sample UID cannot be used (see validate_sample_uid)
+    sample_uid_invalid: bool
+    # A sample of the workspace already has the new sample UID
+    sample_uid_exists: bool
+    # Several rows give the same new sample UID
+    sample_uid_duplicated: bool
+
+    @property
+    def has_error(self) -> bool:
+        return (
+            self.not_found
+            or self.ambiguous
+            or self.name_duplicated
+            or self.nothing_to_do
+            or self.sample_uid_invalid
+            or self.sample_uid_exists
+            or self.sample_uid_duplicated
+            or (self.is_template and (self.new_name_exists or self.new_name_duplicated))
+        )
+
+    @property
+    def has_warning(self) -> bool:
+        return not self.is_template and (self.new_name_exists or self.new_name_duplicated)
+
+
+class SequenceBulkUpdateResult(ApiModel):
+    renamed: int
+    created_samples: int
 
 
 class PrimerUpdate(ApiModel):

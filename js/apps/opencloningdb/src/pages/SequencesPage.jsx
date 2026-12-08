@@ -11,7 +11,6 @@ import {
   Button,
   Switch,
   FormControlLabel,
-  ButtonGroup,
   ToggleButton,
   ToggleButtonGroup,
 } from '@mui/material';
@@ -27,15 +26,12 @@ import { UrlParamsForm, filterFieldSx } from '../components/urlParamsForm';
 import TagEntitiesButton from '../components/TagEntitiesButton';
 import TopButtonSection from '../components/TopButtonSection';
 import AddToCloningButton from '../components/AddToCloningButton';
-import BulkUploadCloningStrategiesButton from '../components/bulk_upload/BulkUploadCloningStrategiesButton';
-import BulkUploadSequencesButton from '../components/bulk_upload/BulkUploadSequencesButton';
-import BulkUploadTemplateSequencesButton from '../components/bulk_upload/BulkUploadTemplateSequencesButton';
+import BulkActionsButton from '../components/bulk_upload/BulkActionsButton';
 import PageContainer from '../components/PageContainer';
 import SequenceTable from '../components/SequenceTable';
 import SamplesTable from '../components/SamplesTable';
 import CreateTemplateSequenceButton from '../components/CreateTemplateSequenceButton';
-import CheckSequencingButton from '../components/CheckSequencingButton';
-import BulkLinkSequencingFilesButton from '../components/bulk_upload/BulkLinkSequencingFilesButton';
+import AnalyzeMenuButton from '../components/AnalyzeMenuButton';
 import useRowSelection from '../hooks/useRowSelection';
 import error2String from '@opencloning/utils/error2String';
 
@@ -175,16 +171,9 @@ function SequencesPageContent({ view }) {
         value={view}
       />
       <TopButtonSection>
-        <ButtonGroup
-          color="primary"
-        >
-          <BulkUploadSequencesButton />
-          <BulkUploadCloningStrategiesButton />
-          <BulkUploadTemplateSequencesButton />
-          <CreateTemplateSequenceButton />
-          <BulkLinkSequencingFilesButton />
-        </ButtonGroup>
-        <CheckSequencingButton />
+        <CreateTemplateSequenceButton />
+        <BulkActionsButton />
+        <AnalyzeMenuButton />
         <TagEntitiesButton
           selectedEntities={selectedSequences}
           entityType="input_entities"

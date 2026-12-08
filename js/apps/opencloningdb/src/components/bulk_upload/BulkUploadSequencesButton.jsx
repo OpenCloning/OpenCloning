@@ -3,6 +3,7 @@ import { Button, Tooltip } from '@mui/material';
 import { openCloningDBHttpClient, endpoints, BulkUploadModal } from '@opencloning/opencloningdb';
 import SequenceBulkUploadPreviewTable from './SequenceBulkUploadPreviewTable';
 import useBulkUploadFlow from './useBulkUploadFlow';
+import plural from '../../utils/plural';
 
 export default function BulkUploadSequencesButton() {
   const {
@@ -50,7 +51,7 @@ export default function BulkUploadSequencesButton() {
       });
       return data;
     },
-    getSuccessMessage: (createdSequences) => `Imported ${createdSequences.length} sequence${createdSequences.length === 1 ? '' : 's'} successfully`,
+    getSuccessMessage: (createdSequences) => `Imported ${plural(createdSequences.length, 'sequence')} successfully`,
     onSubmitSuccess: (_data, _variables, queryClient) => {
       queryClient.invalidateQueries({ queryKey: ['sequences'] });
     },
@@ -68,7 +69,7 @@ export default function BulkUploadSequencesButton() {
 
     const hasDnaFiles = uploadedFiles.some((file) => file.name.toLowerCase().endsWith('.dna'));
     if (hasDnaFiles && !window.confirm(
-      'Your upload includes SnapGene (.dna) file(s). Only the sequence will be imported. If you want to import the history, use the "Upload sequences with history" button.',
+      'Your upload includes SnapGene (.dna) file(s). Only the sequence will be imported. If you want to import the history, use "Upload sequences with history" in the bulk actions.',
     )) {
       event.target.value = null;
       return;
@@ -88,8 +89,8 @@ export default function BulkUploadSequencesButton() {
       <Tooltip
         title="Upload sequence files (.fasta, .gb, .dna, .gbk, .ape)"
       >
-        <Button onClick={handleUploadClick} data-testid="bulk-upload-sequences-button">
-          Upload Sequences
+        <Button variant="outlined" onClick={handleUploadClick} data-testid="bulk-upload-sequences-button">
+          Upload files
         </Button>
       </Tooltip>
 
@@ -99,6 +100,7 @@ export default function BulkUploadSequencesButton() {
         multiple
         ref={hiddenFileInput}
         onChange={handleFileUpload}
+        data-testid="bulk-upload-sequences-input"
       />
 
       <BulkUploadModal
