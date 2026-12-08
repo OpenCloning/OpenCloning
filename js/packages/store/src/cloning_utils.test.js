@@ -1,5 +1,5 @@
 import { it, describe } from 'vitest';
-import { pcrPrimerPositionsInInput } from './cloning_utils';
+import { getInputsWithTrimmedOverhangs, pcrPrimerPositionsInInput } from './cloning_utils';
 
 // Template sequence fwd
 const source1 = {
@@ -62,5 +62,42 @@ describe('test pcrPrimerPositionsInInput', () => {
   it('raises error if source is not a PCRSource', () => {
     const source = { type: 'dummy' };
     expect(() => pcrPrimerPositionsInInput(source, { size: 23 })).toThrow('Source is not a PCRSource');
+  });
+});
+
+describe('test getInputsWithTrimmedOverhangs', () => {
+  // Sequence 1 has a 5' overhang on one end, sequence 2 two 3' overhangs, sequence 3 is blunt
+  const makeState = (sourceType) => ({
+    cloning: {
+      sources: [{ id: 4, type: sourceType, input: [{ sequence: 1 }, { sequence: 2 }, { sequence: 3 }] }],
+      sequences: [
+        { id: 1, overhang_crick_3prime: -4, overhang_watson_3prime: 0 },
+        { id: 2, overhang_crick_3prime: 2, overhang_watson_3prime: 3 },
+        { id: 3, overhang_crick_3prime: 0, overhang_watson_3prime: 0 },
+      ],
+      teselaJsonCache: { 1: { name: 'seq1' }, 2: { name: 'seq2' }, 3: { name: 'seq3' } },
+    },
+  });
+
+  it('returns the inputs with 5\' overhangs for Gibson assembly', () => {
+    expect(getInputsWithTrimmedOverhangs(makeState('GibsonAssemblySource'), 4)).toEqual([
+      { id: 1, name: 'seq1', overhangType: "5'", nbOverhangs: 1 },
+    ]);
+  });
+  it('returns the inputs with 3\' overhangs for In-Fusion', () => {
+    expect(getInputsWithTrimmedOverhangs(makeState('InFusionSource'), 4)).toEqual([
+      { id: 2, name: 'seq2', overhangType: "3'", nbOverhangs: 2 },
+    ]);
+  });
+  it('returns nothing for assemblies that do not trim overhangs', () => {
+    ['OverlapExtensionPCRLigationSource', 'InVivoAssemblySource', 'LigationSource'].forEach((sourceType) => {
+      expect(getInputsWithTrimmedOverhangs(makeState(sourceType), 4)).toEqual([]);
+    });
+  });
+  it('ignores sequences without overhang info (e.g. templates)', () => {
+    const state = makeState('GibsonAssemblySource');
+    state.cloning.sequences = [{ id: 1, type: 'TemplateSequence' }];
+    state.cloning.sources[0].input = [{ sequence: 1 }];
+    expect(getInputsWithTrimmedOverhangs(state, 4)).toEqual([]);
   });
 });

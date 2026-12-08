@@ -1,5 +1,8 @@
 import { addSource, manuallyTypeSequence, clickMultiSelectOption, loadHistory, deleteSourceById } from '../common_functions';
 
+// 25 bp of homology between the fragments of the overhang tests
+const homology = 'ACGTTGCATGCATTCAGGCATGCAT';
+
 describe('Tests Gibson assembly functionality', () => {
   beforeEach(() => {
     cy.visit('/');
@@ -51,6 +54,46 @@ describe('Tests Gibson assembly functionality', () => {
     cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#sequence-2 li#source-2').contains('Gibson assembly');
     cy.get('li#sequence-2').contains('25 bps');
+  });
+  it('warns about the overhangs that will be trimmed', () => {
+    // Sequence 1 has a single 5' overhang, sequence 2 has 3' overhangs on both ends
+    manuallyTypeSequence(`aaaaaaaaaa${homology}GATC`, false, [0, -4]);
+    cy.get('svg[data-testid="AddCircleIcon"]', { timeout: 20000 }).last().click();
+    manuallyTypeSequence(`${homology}cccccccccc`, false, [2, 3]);
+    addSource('GibsonAssemblySource');
+    clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
+
+    // Gibson assembly chews back the 5' overhangs
+    cy.get('li#source-3 .overhang-warning').should('contain', "The 5' overhang of sequence 1 (name) will be trimmed.");
+    cy.get('li#source-3 .overhang-warning').should('not.contain', 'sequence 2');
+
+    // In-Fusion chews back the 3' overhangs instead
+    cy.get('li#source-3 .MuiInputBase-root').eq(0).click();
+    cy.get('li[data-value="InFusionSource"]').click();
+    cy.get('li#source-3 .overhang-warning').should('contain', "The 3' overhangs of sequence 2 (name) will be trimmed.");
+    cy.get('li#source-3 .overhang-warning').should('not.contain', 'sequence 1');
+
+    // Overlap extension PCR and in vivo assembly keep the overhangs
+    cy.get('li#source-3 .MuiInputBase-root').eq(0).click();
+    cy.get('li[data-value="OverlapExtensionPCRLigationSource"]').click();
+    cy.get('li#source-3 .overhang-warning').should('not.exist');
+    cy.get('li#source-3 .MuiInputBase-root').eq(0).click();
+    cy.get('li[data-value="InVivoAssemblySource"]').click();
+    cy.get('li#source-3 .overhang-warning').should('not.exist');
+  });
+  it('assembles despite the overhang warning, trimming the overhang', () => {
+    manuallyTypeSequence(`aaaaaaaaaa${homology}GATC`, false, [0, -4]);
+    cy.get('svg[data-testid="AddCircleIcon"]', { timeout: 20000 }).last().click();
+    manuallyTypeSequence(`${homology}cccccccccc`);
+    addSource('GibsonAssemblySource');
+    clickMultiSelectOption('Assembly inputs', '2', 'li#source-3');
+    cy.get('li#source-3 .overhang-warning').should('contain', "The 5' overhang of sequence 1 (name) will be trimmed.");
+    cy.get('li#source-3 button').contains('Submit').click();
+    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    // The 4 bases of the overhang are not in the product: 35 + 35 - 25 = 45
+    // The timeout goes on cy.get: an options object passed to should() is ignored
+    cy.get('li#sequence-3 li#source-3', { timeout: 20000 }).should('contain', 'Gibson assembly');
+    cy.get('li#sequence-3', { timeout: 20000 }).should('contain', '45 bps');
   });
 });
 
