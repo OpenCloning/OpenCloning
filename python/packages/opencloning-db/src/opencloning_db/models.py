@@ -792,6 +792,18 @@ class Line(Base):
     created_by_id: Mapped[int] = mapped_column(ForeignKey('user.id'), nullable=False)
 
     workspace: Mapped['Workspace'] = relationship(back_populates='lines')
+
+    @classmethod
+    def uid_in(cls, workspace_id: int, uids: list[str]):
+        """Filter for the lines of the workspace with any of the given UIDs, which are case-insensitive (as in the
+        unique index)."""
+        return and_(cls.workspace_id == workspace_id, func.lower(cls.uid).in_({uid.lower() for uid in uids}))
+
+    @classmethod
+    def taken_uids(cls, session: SASession, workspace_id: int, uids: list[str]) -> set[str]:
+        """The given UIDs that a line of the workspace already has, in lowercase."""
+        return set(session.scalars(select(func.lower(cls.uid)).where(cls.uid_in(workspace_id, uids))))
+
     created_by: Mapped['User'] = relationship(foreign_keys=[created_by_id])
 
     # Self-referential many-to-many: a line can have many parents,
