@@ -45,7 +45,7 @@ export default function CreateTemplateSequenceButton() {
 
   return (
     <>
-      <Button onClick={handleOpen} data-testid="create-template-sequence-button">
+      <Button variant="outlined" onClick={handleOpen} data-testid="create-template-sequence-button">
         Create Template Sequence
       </Button>
 

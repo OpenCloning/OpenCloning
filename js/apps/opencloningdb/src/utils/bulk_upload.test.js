@@ -4,6 +4,13 @@ import { TextReader } from '@zip.js/zip.js';
 import { getZipFileBlob } from '@opencloning/utils/readNwrite';
 import {
   finalFastqFilesFromZip,
+  getSampleRenameRowsInfo,
+  getSequenceUpdateRowsInfo,
+  prepareSampleRenameRowsForValidation,
+  prepareSequenceUpdateRowsForValidation,
+  sampleRenameRowIssues,
+  sequenceUpdateRowIssues,
+  sequenceUpdateRowStatus,
   isAlreadyLinked,
   linkEntries,
   linkRow,
@@ -267,5 +274,80 @@ describe('rows to link sequencing files', () => {
       [{ ...row, skip: true }, [pJOG684]],
     ];
     unchanged.forEach(([r, matches]) => expect(withMatches(r, matches)).toBe(r));
+  });
+});
+
+describe('prepareSampleRenameRowsForValidation', () => {
+  it('trims values and drops empty rows', () => {
+    expect(prepareSampleRenameRowsForValidation([
+      { uid: ' S1 ', new_uid: 'A1 ' },
+      { uid: '', new_uid: '  ' },
+    ])).to.deep.equal([{ uid: 'S1', new_uid: 'A1' }]);
+  });
+
+  it('throws on rows without uid or new_uid, with their line numbers', () => {
+    expect(() => prepareSampleRenameRowsForValidation([{ uid: 'S1', new_uid: 'A1' }, { uid: '', new_uid: 'A2' }]))
+      .to.throw('Rows without uid (lines 3)');
+    expect(() => prepareSampleRenameRowsForValidation([{ uid: 'S1' }, { uid: 'S2', new_uid: '' }]))
+      .to.throw('Rows without new_uid (lines 2, 3)');
+  });
+
+  it('throws when there are no rows', () => {
+    expect(() => prepareSampleRenameRowsForValidation([])).to.throw('File does not contain samples to rename');
+  });
+});
+
+describe('sample rename rows', () => {
+  const clear = { uid: 'S1', new_uid: 'A1', not_found: false, uid_duplicated: false, unchanged: false, new_uid_invalid: false, new_uid_exists: false, new_uid_duplicated: false };
+  it('reports issues and orders errors first', () => {
+    const error = { ...clear, uid: 'S2', new_uid_exists: true };
+    expect(sampleRenameRowIssues(error)).to.deep.equal(['New UID already used by another sample']);
+    const info = getSampleRenameRowsInfo([clear, error]);
+    expect(info.orderedRows).to.deep.equal([error, clear]);
+    expect(info.clearRows).to.deep.equal([clear]);
+    expect(info.errorRowsCount).to.equal(1);
+  });
+});
+
+describe('prepareSequenceUpdateRowsForValidation', () => {
+  it('trims values, keeps empty optional columns and drops empty rows', () => {
+    expect(prepareSequenceUpdateRowsForValidation([
+      { name: ' seq ', new_name: '', new_sample_uid: ' S1' },
+      { name: 'other', new_name: 'renamed' },
+      { name: ' ', new_name: '', new_sample_uid: '' },
+    ])).to.deep.equal([
+      { name: 'seq', new_name: '', new_sample_uid: 'S1' },
+      { name: 'other', new_name: 'renamed', new_sample_uid: '' },
+    ]);
+  });
+
+  it('throws on rows without name', () => {
+    expect(() => prepareSequenceUpdateRowsForValidation([{ name: '', new_name: 'x' }])).to.throw('Rows without name (lines 2)');
+  });
+});
+
+describe('sequence update rows', () => {
+  const clear = {
+    name: 'seq', new_name: 'new', new_sample_uid: null, sequence_id: 1, is_template: false, not_found: false,
+    ambiguous: false, name_duplicated: false, nothing_to_do: false, new_name_exists: false, new_name_duplicated: false,
+    sample_uid_invalid: false, sample_uid_exists: false, sample_uid_duplicated: false,
+  };
+
+  it('treats an existing new name as a warning for sequences and an error for template sequences', () => {
+    const warning = { ...clear, new_name_exists: true };
+    expect(sequenceUpdateRowStatus(warning)).to.equal('warning');
+    expect(sequenceUpdateRowIssues(warning)).to.deep.equal({ errors: [], warnings: ['New name already used by another sequence'] });
+    const template = { ...warning, is_template: true };
+    expect(sequenceUpdateRowStatus(template)).to.equal('error');
+    expect(sequenceUpdateRowIssues(template).errors).to.deep.equal(['New name already used by another template sequence']);
+  });
+
+  it('groups rows by status', () => {
+    const error = { ...clear, ambiguous: true };
+    const warning = { ...clear, new_name_duplicated: true };
+    const info = getSequenceUpdateRowsInfo([clear, warning, error]);
+    expect(info.orderedRows).to.deep.equal([error, warning, clear]);
+    expect(info.clearAndWarningRows).to.deep.equal([warning, clear]);
+    expect(sequenceUpdateRowStatus(clear)).to.equal('clear');
   });
 });

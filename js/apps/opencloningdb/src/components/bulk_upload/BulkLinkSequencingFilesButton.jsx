@@ -226,8 +226,8 @@ export default function BulkLinkSequencingFilesButton() {
   return (
     <>
       <Tooltip title="Link the .final.fastq files of a zipped sequencing run to samples">
-        <Button onClick={() => zipInput.current?.click()} disabled={readZip.isPending} data-testid="bulk-link-sequencing-files-button">
-          {readZip.isPending ? <CircularProgress size={24} /> : 'Link sequencing files'}
+        <Button variant="outlined" onClick={() => zipInput.current?.click()} disabled={readZip.isPending} data-testid="bulk-link-sequencing-files-button">
+          {readZip.isPending ? <CircularProgress size={24} /> : 'Upload zip'}
         </Button>
       </Tooltip>
       <input

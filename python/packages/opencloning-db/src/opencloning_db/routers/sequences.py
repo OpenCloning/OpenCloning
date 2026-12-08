@@ -27,6 +27,9 @@ from pydna.parsers import parse as pydna_parse, parse_snapgene as pydna_parse_sn
 
 from opencloning_db.apimodels import (
     CloningStrategyIdMapping,
+    SequenceBulkUpdate,
+    SequenceBulkUpdateResult,
+    SequenceBulkUpdateRow,
     CloningStrategyResponse,
     CloningStrategySyncResult,
     CloningStrategySyncResultFilled,
@@ -61,6 +64,7 @@ from opencloning_db.models import (
     WorkspaceRole,
     assert_template_sequence_name_available,
     require_real_sequence,
+    validate_sample_uid,
 )
 from fastapi_pagination import Page
 from fastapi_pagination.ext.sqlalchemy import paginate
@@ -581,6 +585,126 @@ def post_sequences_bulk(
     for db_sequence in db_sequences:
         session.refresh(db_sequence)
     return [sequence_ref(s) for s in db_sequences]
+
+
+def _resolve_sequence_by_name(matches: list[BaseSequence], name: str) -> BaseSequence | None:
+    """The sequence called name among the sequences whose name matches it case-insensitively: the only one, or the
+    only one with the exact case. None if there is none or it is ambiguous."""
+    if len(matches) > 1:
+        matches = [m for m in matches if m.name == name]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _sequence_bulk_update_rows(
+    items: list[SequenceBulkUpdate], session, workspace_id: int
+) -> tuple[list[SequenceBulkUpdateRow], list[BaseSequence | None]]:
+    """The validation rows of a bulk update of sequences, and the sequence of each row (None if not found or
+    ambiguous)."""
+    names = [item.name.lower() for item in items]
+    new_names = [item.new_name.lower() if item.new_name else None for item in items]
+    sample_uids = [item.new_sample_uid for item in items if item.new_sample_uid]
+
+    by_name: dict[str, list[BaseSequence]] = {}
+    for seq in session.scalars(
+        select(BaseSequence).where(
+            BaseSequence.workspace_id == workspace_id,
+            func.lower(BaseSequence.name).in_({*names, *(n for n in new_names if n)}),
+        )
+    ):
+        by_name.setdefault(seq.name.lower(), []).append(seq)
+    taken_sample_uids = set(
+        session.scalars(select(func.lower(SequenceSample.uid)).where(SequenceSample.uid_in(workspace_id, sample_uids)))
+    )
+
+    sequences = [_resolve_sequence_by_name(by_name.get(name, []), item.name) for item, name in zip(items, names)]
+    # The same sequence twice (or the same name twice, if not found)
+    keys = [seq.id if seq is not None else name for seq, name in zip(sequences, names)]
+    duplicated_keys = frequency_duplicates(keys)
+    duplicated_new_names = frequency_duplicates([n for n in new_names if n])
+    duplicated_sample_uids = frequency_duplicates([uid.lower() for uid in sample_uids])
+
+    rows = []
+    for item, name, new_name, seq, key in zip(items, names, new_names, sequences, keys):
+        is_template = isinstance(seq, TemplateSequence)
+        new_name_exists = False
+        if new_name and seq is not None:
+            # Template sequence names are unique among template sequences
+            new_name_exists = any(
+                other.id != seq.id and (not is_template or isinstance(other, TemplateSequence))
+                for other in by_name.get(new_name, [])
+            )
+        sample_uid = item.new_sample_uid
+        rows.append(
+            SequenceBulkUpdateRow(
+                name=item.name,
+                new_name=item.new_name,
+                new_sample_uid=sample_uid,
+                sequence_id=seq.id if seq is not None else None,
+                is_template=is_template,
+                not_found=name not in by_name,
+                ambiguous=name in by_name and seq is None,
+                name_duplicated=key in duplicated_keys,
+                nothing_to_do=not item.new_name and not sample_uid,
+                new_name_exists=new_name_exists,
+                new_name_duplicated=new_name is not None and new_name in duplicated_new_names,
+                sample_uid_invalid=bool(sample_uid) and not _is_valid_sample_uid(sample_uid),
+                sample_uid_exists=bool(sample_uid) and sample_uid.lower() in taken_sample_uids,
+                sample_uid_duplicated=bool(sample_uid) and sample_uid.lower() in duplicated_sample_uids,
+            )
+        )
+    return rows, sequences
+
+
+def _is_valid_sample_uid(uid: str) -> bool:
+    try:
+        validate_sample_uid(uid)
+    except ValueError:
+        return False
+    return True
+
+
+@router.post('/sequences/bulk_update/validate', response_model=list[SequenceBulkUpdateRow])
+def validate_sequences_bulk_update(
+    ctx: Annotated[WorkspaceContext, Depends(get_viewer_workspace_ctx)],
+    items: list[SequenceBulkUpdate],
+):
+    """Check a bulk update of sequences (rename them and/or create a sample for them), without changing anything."""
+    _, session, workspace_id = ctx.destructure()
+    rows, _ = _sequence_bulk_update_rows(items, session, workspace_id)
+    return rows
+
+
+@router.post(
+    '/sequences/bulk_update',
+    response_model=SequenceBulkUpdateResult,
+    responses={409: {'model': list[SequenceBulkUpdateRow]}},
+)
+def post_sequences_bulk_update(
+    ctx: Annotated[WorkspaceContext, Depends(get_editor_workspace_ctx)],
+    items: list[SequenceBulkUpdate],
+):
+    """Rename sequences and/or create a sample for them, in bulk. Each row names a sequence by its current name.
+    Nothing is changed if any row has an error: then the response is a 409 with the validation rows. Warnings
+    (e.g. a new name that another sequence already has) do not stop the update."""
+    _, session, workspace_id = ctx.destructure()
+    rows, sequences = _sequence_bulk_update_rows(items, session, workspace_id)
+    if any(row.has_error for row in rows):
+        return bulk_conflict_response(rows)
+
+    renamed = 0
+    new_samples = []
+    for item, seq in zip(items, sequences):
+        if item.new_name and item.new_name != seq.name:
+            seq.name = item.new_name
+            renamed += 1
+        if item.new_sample_uid:
+            new_samples.append(SequenceSample.from_create(uid=item.new_sample_uid, sequence=seq, ctx=ctx))
+    conflict = bulk_commit_or_conflict(
+        session, new_samples, lambda: _sequence_bulk_update_rows(items, session, workspace_id)[0]
+    )
+    if conflict is not None:
+        return conflict
+    return SequenceBulkUpdateResult(renamed=renamed, created_samples=len(new_samples))
 
 
 def _parse_snapgene_history_file(content: bytes, file_name: str) -> tuple[dict | None, list[str], list[str]]:

@@ -10,8 +10,13 @@ from opencloning.endpoints.endpoint_utils import read_upload_with_limit
 from sqlalchemy import and_, select
 from sqlalchemy.orm import selectinload
 
+from opencloning_db.bulk_validation import bulk_commit_or_conflict, bulk_conflict_response, frequency_duplicates
+
 from opencloning_db.apimodels import (
     DeletedResponse,
+    SequenceSampleBulkRename,
+    SequenceSampleBulkRenameResult,
+    SequenceSampleBulkRenameRow,
     SequenceSampleCreate,
     SequenceSampleCreated,
     SequenceSampleRead,
@@ -137,6 +142,90 @@ def post_sequence_sample(
     session.commit()
     session.refresh(ps)
     return SequenceSampleCreated(id=ps.id, uid=ps.uid)
+
+
+def _sample_bulk_rename_rows(
+    items: list[SequenceSampleBulkRename], session, workspace_id: int
+) -> tuple[list[SequenceSampleBulkRenameRow], list[SequenceSample | None]]:
+    """The validation rows of a bulk rename of samples, and the sample of each row (None if not found)."""
+    uids = [item.uid.lower() for item in items]
+    new_uids = [item.new_uid.lower() for item in items]
+    by_uid = {
+        sample.uid.lower(): sample
+        for sample in session.scalars(
+            select(SequenceSample).where(SequenceSample.uid_in(workspace_id, [*uids, *new_uids]))
+        )
+    }
+    duplicated_uids = frequency_duplicates(uids)
+    duplicated_new_uids = frequency_duplicates(new_uids)
+
+    rows, samples = [], []
+    for item, uid, new_uid in zip(items, uids, new_uids):
+        sample = by_uid.get(uid)
+        other = by_uid.get(new_uid)
+        rows.append(
+            SequenceSampleBulkRenameRow(
+                uid=item.uid,
+                new_uid=item.new_uid,
+                sample_id=sample.id if sample is not None else None,
+                not_found=sample is None,
+                uid_duplicated=uid in duplicated_uids,
+                unchanged=sample is not None and sample.uid == item.new_uid,
+                new_uid_invalid=_sample_uid_error(item.new_uid) is not None,
+                # A sample can change the case of its own UID
+                new_uid_exists=other is not None and other is not sample,
+                new_uid_duplicated=new_uid in duplicated_new_uids,
+            )
+        )
+        samples.append(sample)
+    return rows, samples
+
+
+def _sample_bulk_rename_has_error(row: SequenceSampleBulkRenameRow) -> bool:
+    return (
+        row.not_found
+        or row.uid_duplicated
+        or row.unchanged
+        or row.new_uid_invalid
+        or row.new_uid_exists
+        or row.new_uid_duplicated
+    )
+
+
+@router.post('/sequence_samples/bulk_rename/validate', response_model=list[SequenceSampleBulkRenameRow])
+def validate_sequence_samples_bulk_rename(
+    ctx: Annotated[WorkspaceContext, Depends(get_viewer_workspace_ctx)],
+    items: list[SequenceSampleBulkRename],
+):
+    """Check a bulk rename of samples (rows with the current UID and the new UID), without renaming anything."""
+    _, session, workspace_id = ctx.destructure()
+    rows, _ = _sample_bulk_rename_rows(items, session, workspace_id)
+    return rows
+
+
+@router.post(
+    '/sequence_samples/bulk_rename',
+    response_model=SequenceSampleBulkRenameResult,
+    responses={409: {'model': list[SequenceSampleBulkRenameRow]}},
+)
+def post_sequence_samples_bulk_rename(
+    ctx: Annotated[WorkspaceContext, Depends(get_editor_workspace_ctx)],
+    items: list[SequenceSampleBulkRename],
+):
+    """Rename samples in bulk. Nothing is renamed if any row has an error: then the response is a 409 with the
+    validation rows."""
+    _, session, workspace_id = ctx.destructure()
+    rows, samples = _sample_bulk_rename_rows(items, session, workspace_id)
+    if any(_sample_bulk_rename_has_error(row) for row in rows):
+        return bulk_conflict_response(rows)
+    for item, sample in zip(items, samples):
+        sample.uid = item.new_uid
+    conflict = bulk_commit_or_conflict(
+        session, samples, lambda: _sample_bulk_rename_rows(items, session, workspace_id)[0]
+    )
+    if conflict is not None:
+        return conflict
+    return SequenceSampleBulkRenameResult(renamed=len(samples))
 
 
 @router.get('/sequence_samples/{uid}', response_model=SequenceSampleWithSequence)

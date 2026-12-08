@@ -35,10 +35,12 @@ export default function BulkUploadCloningStrategiesButton() {
         onFiles={setFiles}
         accept=".json,.dna"
         multiple
+        variant="outlined"
+        inputProps={{ 'data-testid': 'bulk-upload-cloning-strategies-input' }}
         data-testid="bulk-upload-cloning-strategies-button"
         tooltip="Upload OpenCloning JSON files (cloning strategy files) or SnapGene (.dna) files"
       >
-        Upload sequences with history
+        Upload files
       </FileUploadButton>
 
       {files && (

@@ -394,3 +394,111 @@ export function sortLinkRows(rows) {
     .sort((a, b) => a.rank - b.rank || a.row.sampleName.localeCompare(b.row.sampleName))
     .map(({ row }) => row);
 }
+
+/** Rows info of a bulk preview (see BulkUploadPreviewTableWrapper), from the status of each row. */
+function rowsInfoByStatus(rows, statusOf) {
+  const errorRows = rows.filter((row) => statusOf(row) === 'error');
+  const warningRows = rows.filter((row) => statusOf(row) === 'warning');
+  const clearRows = rows.filter((row) => statusOf(row) === 'clear');
+  return {
+    errorRows,
+    warningRows,
+    clearRows,
+    orderedRows: [...errorRows, ...warningRows, ...clearRows],
+    clearAndWarningRows: [...warningRows, ...clearRows],
+    clearRowsCount: clearRows.length,
+    warningRowsCount: warningRows.length,
+    errorRowsCount: errorRows.length,
+    totalRowsCount: rows.length,
+  };
+}
+
+const trimmed = (value) => String(value ?? '').trim();
+
+/** Line numbers (as in the file, with the header in line 1) of the rows without a value in column. */
+function linesWithout(rows, column) {
+  return rows.map((row, i) => (row[column] ? null : i + 2)).filter((line) => line !== null);
+}
+
+// --- Bulk rename of samples (columns uid, new_uid) ---
+
+export function prepareSampleRenameRowsForValidation(rows) {
+  const items = (rows ?? [])
+    .map((row) => ({ uid: trimmed(row.uid), new_uid: trimmed(row.new_uid) }))
+    .filter((item) => item.uid || item.new_uid);
+  if (items.length < 1) {
+    throw new Error('File does not contain samples to rename');
+  }
+  const missingUid = linesWithout(items, 'uid');
+  if (missingUid.length > 0) {
+    throw new Error(`Rows without uid (lines ${missingUid.join(', ')})`);
+  }
+  const missingNewUid = linesWithout(items, 'new_uid');
+  if (missingNewUid.length > 0) {
+    throw new Error(`Rows without new_uid (lines ${missingNewUid.join(', ')})`);
+  }
+  return items;
+}
+
+export function sampleRenameRowIssues(row) {
+  const issues = [];
+  if (row.not_found) issues.push('Sample not found');
+  if (row.uid_duplicated) issues.push('Sample renamed in several rows');
+  if (row.unchanged) issues.push('New UID is the current UID');
+  if (row.new_uid_invalid) issues.push("Invalid new UID: it cannot be '.' or '..', or contain '/', '\\' or control characters");
+  if (row.new_uid_exists) issues.push('New UID already used by another sample');
+  if (row.new_uid_duplicated) issues.push('New UID duplicated in uploaded file');
+  return issues;
+}
+
+export function sampleRenameRowStatus(row) {
+  return sampleRenameRowIssues(row).length > 0 ? 'error' : 'clear';
+}
+
+export function getSampleRenameRowsInfo(rows) {
+  return rowsInfoByStatus(rows, sampleRenameRowStatus);
+}
+
+// --- Bulk update of sequences (columns name, new_name, new_sample_uid) ---
+
+export function prepareSequenceUpdateRowsForValidation(rows) {
+  const items = (rows ?? [])
+    .map((row) => ({ name: trimmed(row.name), new_name: trimmed(row.new_name), new_sample_uid: trimmed(row.new_sample_uid) }))
+    .filter((item) => item.name || item.new_name || item.new_sample_uid);
+  if (items.length < 1) {
+    throw new Error('File does not contain sequences to update');
+  }
+  const missingName = linesWithout(items, 'name');
+  if (missingName.length > 0) {
+    throw new Error(`Rows without name (lines ${missingName.join(', ')})`);
+  }
+  return items;
+}
+
+/** The errors (the row cannot be submitted) and warnings of a row. */
+export function sequenceUpdateRowIssues(row) {
+  const errors = [];
+  const warnings = [];
+  if (row.not_found) errors.push('Sequence not found');
+  if (row.ambiguous) errors.push('Several sequences with this name');
+  if (row.name_duplicated) errors.push('Sequence updated in several rows');
+  if (row.nothing_to_do) errors.push('No new name or new sample UID');
+  // Template sequence names are unique, other sequences can share a name
+  const nameIssues = row.is_template ? errors : warnings;
+  if (row.new_name_exists) nameIssues.push(row.is_template ? 'New name already used by another template sequence' : 'New name already used by another sequence');
+  if (row.new_name_duplicated) nameIssues.push('New name duplicated in uploaded file');
+  if (row.sample_uid_invalid) errors.push("Invalid sample UID: it cannot be '.' or '..', or contain '/', '\\' or control characters");
+  if (row.sample_uid_exists) errors.push('Sample UID already exists in workspace');
+  if (row.sample_uid_duplicated) errors.push('Sample UID duplicated in uploaded file');
+  return { errors, warnings };
+}
+
+export function sequenceUpdateRowStatus(row) {
+  const { errors, warnings } = sequenceUpdateRowIssues(row);
+  if (errors.length > 0) return 'error';
+  return warnings.length > 0 ? 'warning' : 'clear';
+}
+
+export function getSequenceUpdateRowsInfo(rows) {
+  return rowsInfoByStatus(rows, sequenceUpdateRowStatus);
+}

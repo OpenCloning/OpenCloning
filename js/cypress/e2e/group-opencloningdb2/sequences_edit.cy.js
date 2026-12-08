@@ -44,6 +44,13 @@ function selectZip(fileName, entries) {
   });
 }
 
+/** Open the bulk actions dialog and click the button of the action (e.g. 'upload-sequences'). */
+function startBulkAction(id) {
+  cy.get('[data-testid="bulk-actions-button"]').click();
+  cy.get(`[data-testid="bulk-action-${id}"] button`).click();
+  cy.get('[data-testid="bulk-actions-dialog"]').should('not.be.visible');
+}
+
 describe('Actions that can be perfomed by an edit user on the Sequences page', () => {
   afterEach(() => {
     cy.resetDB();
@@ -255,12 +262,12 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     }, {
       statusCode: 500,
     }).as('bulkUploadSequences500');
-    cy.get('input[type="file"]').eq(0).selectFile(bulkSequenceFiles, { force: true });
+    cy.get('[data-testid="bulk-upload-sequences-input"]').selectFile(bulkSequenceFiles, { force: true });
     cy.dbAlertExists('Internal server error');
     cy.closeDbAlerts();
     cy.get('[data-testid="bulk-upload-sequences-modal"]').should('not.exist');
-    cy.get('button').contains('Upload Sequences').click();
-    cy.get('input[type="file"]').eq(0).selectFile(bulkSequenceFiles, { force: true });
+    startBulkAction('upload-sequences');
+    cy.get('[data-testid="bulk-upload-sequences-input"]').selectFile(bulkSequenceFiles, { force: true });
     cy.wait('@bulkUploadSequences500');
     cy.get('[data-testid="bulk-upload-sequences-modal"]').within(() => {
       cy.get('tr').eq(1).within(() => {
@@ -310,8 +317,8 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
       cy.dbAlertExists('Imported 2 sequences successfully');
       cy.closeDbAlerts();
     });
-    cy.get('button').contains('Upload Sequences').click();
-    cy.get('input[type="file"]').eq(0).selectFile(bulkSequenceFiles.slice(2), { force: true });
+    startBulkAction('upload-sequences');
+    cy.get('[data-testid="bulk-upload-sequences-input"]').selectFile(bulkSequenceFiles.slice(2), { force: true });
     cy.get('[data-testid="bulk-upload-sequences-modal"]').within(() => {
       cy.get('tr [data-testid="CheckCircleIcon"]').should('not.exist');
       cy.get('tr [data-testid="WarningIcon"]').should('exist');
@@ -332,13 +339,13 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
   });
   it('can bulk upload template sequences', () => {
     cy.e2eLogin('/sequences', 'bootstrap+clerk_test@example.com', 'password');
-    cy.get('[data-testid="bulk-upload-template-sequences-button"]').click();
     // Can download the template
-    cy.get('div[role="presentation"] a').contains('Download template').then((link) => {
-      cy.wrap(link).invoke('attr', 'href').should('include', '/bulk_submission_templates/bulk_submit_template_sequence.tsv');
-    });
-    cy.get('[data-testid="bulk-upload-upload-file"]').click();
-    cy.get('input[type="file"]').eq(2).selectFile('cypress/test_files/bulk_template_sequences/with_conflict.tsv', { force: true });
+    cy.get('[data-testid="bulk-actions-button"]').click();
+    cy.get('[data-testid="bulk-action-upload-template-sequences-template"]')
+      .invoke('attr', 'href').should('include', '/bulk_submission_templates/bulk_submit_template_sequence.tsv');
+    cy.get('[data-testid="bulk-actions-dialog"]').contains('button', 'Close').click();
+    startBulkAction('upload-template-sequences');
+    cy.get('[data-testid="bulk-upload-template-sequences-button-input"]').selectFile('cypress/test_files/bulk_template_sequences/with_conflict.tsv', { force: true });
     cy.get('[data-testid="bulk-upload-template-sequences-modal"]').within(() => {
       cy.get('tr').eq(1).within(() => {
         cy.contains('template_sequence_allele').should('exist');
@@ -351,10 +358,10 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
       cy.get('[data-testid="bulk-upload-import-button"]').should('be.disabled');
       cy.get('button').contains('Cancel').click();
     });
-    cy.get('input[type="file"]').eq(2).selectFile('cypress/test_files/bulk_template_sequences/invalid_type.tsv', { force: true });
+    cy.get('[data-testid="bulk-upload-template-sequences-button-input"]').selectFile('cypress/test_files/bulk_template_sequences/invalid_type.tsv', { force: true });
     cy.dbAlertExists('Invalid sequence_type value(s): not_a_type');
     cy.closeDbAlerts();
-    cy.get('input[type="file"]').eq(2).selectFile('cypress/test_files/bulk_template_sequences/valid_single.tsv', { force: true });
+    cy.get('[data-testid="bulk-upload-template-sequences-button-input"]').selectFile('cypress/test_files/bulk_template_sequences/valid_single.tsv', { force: true });
     cy.get('[data-testid="bulk-upload-template-sequences-modal"]').within(() => {
       cy.get('tr').eq(1).within(() => {
         cy.contains('bulk_template_cypress_1').should('exist');
@@ -391,7 +398,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
       cy.get('button').contains('Cancel').click();
     });
 
-    cy.get('input[type="file"]').eq(2).selectFile('cypress/test_files/bulk_template_sequences/valid_single.tsv', { force: true });
+    cy.get('[data-testid="bulk-upload-template-sequences-button-input"]').selectFile('cypress/test_files/bulk_template_sequences/valid_single.tsv', { force: true });
     cy.get('[data-testid="bulk-upload-template-sequences-modal"]').within(() => {
       cy.get('tr').eq(1).within(() => {
         cy.contains('bulk_template_cypress_1').should('exist');
@@ -411,6 +418,60 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.dbAlertExists('Imported 1 template sequence successfully');
     cy.closeDbAlerts();
   });
+  it('can rename sequences and create samples in bulk', () => {
+    cy.e2eLogin('/sequences', 'bootstrap+clerk_test@example.com', 'password');
+    cy.get('[data-testid="bulk-actions-button"]').click();
+    cy.get('[data-testid="bulk-action-update-sequences-template"]')
+      .invoke('attr', 'href').should('include', '/bulk_submission_templates/bulk_update_sequences.tsv');
+    cy.get('[data-testid="bulk-actions-dialog"]').contains('button', 'Close').click();
+    startBulkAction('update-sequences');
+    const contents = Cypress.Buffer.from([
+      'name\tnew_name\tnew_sample_uid',
+      'pREP42-ase1\tpREP42-ase1-renamed\tbulk_new_sample',
+      'final_product\tambiguous_rename\t',
+      'ase1delta::hphMX6\tpREX0008\t',
+      'not_a_sequence\tx\t',
+    ].join('\n'));
+    cy.get('[data-testid="bulk-update-sequences-button-input"]').selectFile({ contents, fileName: 'update.tsv' }, { force: true });
+    cy.get('[data-testid="bulk-update-sequences-modal"]').within(() => {
+      cy.contains('tr', 'final_product').within(() => {
+        cy.get('[data-testid="CancelIcon"]').should('exist');
+        cy.contains('Several sequences with this name').should('exist');
+      });
+      cy.contains('tr', 'not_a_sequence').contains('Sequence not found').should('exist');
+      cy.contains('tr', 'ase1delta::hphMX6').within(() => {
+        cy.get('[data-testid="WarningIcon"]').should('exist');
+        cy.contains('New name already used by another sequence').should('exist');
+      });
+      cy.contains('tr', 'pREP42-ase1').find('[data-testid="CheckCircleIcon"]').should('exist');
+      cy.intercept('POST', Cypress.getDbURL(endpoints.sequencesBulkUpdate, '*')).as('bulkUpdateSequences');
+      cy.get('button').contains('Import entries with warnings too').click();
+    });
+    cy.wait('@bulkUpdateSequences').its('request.body').should('have.length', 2);
+    cy.dbAlertExists('Renamed 2 sequences and created 1 sample');
+    cy.closeDbAlerts();
+    cy.get('[data-testid="bulk-update-sequences-modal"]').should('not.exist');
+    cy.visit('/sequences?view=samples&uid=bulk_new_sample');
+    cy.get('tbody tr').should('have.length', 1).and('contain', 'pREP42-ase1-renamed');
+  });
+
+  it('can rename samples in bulk', () => {
+    cy.e2eLogin('/sequences', 'bootstrap+clerk_test@example.com', 'password');
+    startBulkAction('rename-samples');
+    const contents = Cypress.Buffer.from('uid,new_uid\ntemplateless_PCR-sample,bulk_renamed_sample\nmissing_sample,x\ngateway-sample,crispr_hdr-sample\n');
+    cy.get('[data-testid="bulk-rename-samples-button-input"]').selectFile({ contents, fileName: 'rename.csv' }, { force: true });
+    cy.get('[data-testid="bulk-rename-samples-modal"]').within(() => {
+      cy.contains('tr', 'missing_sample').contains('Sample not found').should('exist');
+      cy.contains('tr', 'gateway-sample').contains('New UID already used by another sample').should('exist');
+      cy.contains('tr', 'templateless_PCR-sample').find('[data-testid="CheckCircleIcon"]').should('exist');
+      cy.get('button').contains('Import').click();
+    });
+    cy.dbAlertExists('Renamed 1 sample successfully');
+    cy.closeDbAlerts();
+    cy.visit('/sequences?view=samples&uid=bulk_renamed_sample');
+    cy.get('tbody tr').should('have.length', 1).and('contain', 'polymerase_extended');
+  });
+
   it('can bulk link sequencing files', () => {
     const modal = '[data-testid="bulk-link-sequencing-files-modal"]';
     const submit = '[data-testid="bulk-link-sequencing-files-submit"]';
@@ -559,7 +620,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
   });
   it('can bulk upload cloning strategies', () => {
     cy.e2eLogin('/sequences', 'bootstrap+clerk_test@example.com', 'password');
-    cy.get('input[type="file"]').eq(1).selectFile([
+    cy.get('[data-testid="bulk-upload-cloning-strategies-input"]').selectFile([
       'cypress/test_files/old_and_bug_fix/crispr_hdr.json', // old format
       'cypress/test_files/bulk_cloning_strategies/linearised_pFA6a-kanMX6_wrong_database_id.json', // wrong database id
       'cypress/test_files/bulk_cloning_strategies/manually_typed.json', // new sequence
@@ -624,7 +685,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     });
     cy.get('tbody tr button').contains('manually_typed').should('exist');
     // Display error after submission
-    cy.get('input[type="file"]').eq(1).selectFile([
+    cy.get('[data-testid="bulk-upload-cloning-strategies-input"]').selectFile([
       'cypress/test_files/bulk_cloning_strategies/linearised_pFA6a-kanMX6_wrong_database_id.json', // old format
     ], { force: true });
     cy.get('[data-testid="bulk-upload-cloning-strategies-modal"]').within(() => {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button, Tooltip } from '@mui/material';
 import { openCloningDBHttpClient, endpoints, BulkUploadModal } from '@opencloning/opencloningdb';
 import { delimitedFileToJson } from '@opencloning/utils/fileParsers';
 import TemplateSequenceBulkUploadPreviewTable from './TemplateSequenceBulkUploadPreviewTable';
@@ -7,8 +8,6 @@ import {
   VALID_TEMPLATE_SEQUENCE_TYPE_KEYS,
 } from '../../utils/bulk_upload';
 import { error2String } from '@opencloning/utils';
-import BulkUploadMenuButton from './BulkUploadMenuButton';
-import { BULK_SUBMISSION_TEMPLATES } from './bulkSubmissionTemplates';
 import useBulkUploadFlow from './useBulkUploadFlow';
 
 const VALID_TYPES_HINT = VALID_TEMPLATE_SEQUENCE_TYPE_KEYS.join(', ');
@@ -89,27 +88,18 @@ export default function BulkUploadTemplateSequencesButton() {
 
   return (
     <>
-      <BulkUploadMenuButton
-        label="Bulk Upload Template Sequences"
-        dataTestId="bulk-upload-template-sequences-button"
-        onUploadClick={handleUploadClick}
-        templatePath={BULK_SUBMISSION_TEMPLATES.templateSequences}
-        tooltip={(
-          <>
-            Upload a .csv or .tsv file with headers name, sequence_type (case-insensitive).
-            {' '}
-            Valid sequence_type values:
-            {' '}
-            {VALID_TYPES_HINT}
-          </>
-        )}
-      />
+      <Tooltip title={`Valid sequence_type values: ${VALID_TYPES_HINT}`}>
+        <Button variant="outlined" onClick={handleUploadClick} data-testid="bulk-upload-template-sequences-button">
+          Upload file
+        </Button>
+      </Tooltip>
 
       <input
         hidden
         type="file"
         accept=".csv,.tsv"
         ref={hiddenFileInput}
+        data-testid="bulk-upload-template-sequences-button-input"
         onChange={handleFileUpload}
       />
 
