@@ -285,6 +285,42 @@ describe('SequencesPage', () => {
     });
   });
 
+  it('can check the sequencing files of sequences from the Analyze menu', () => {
+    const modal = '[data-testid="sequencing-check-modal"]';
+    // A view-only user can check them, since nothing is changed
+    cy.e2eLogin('/sequences', 'view-only-user@example.com', 'password');
+    cy.get('[data-testid="analyze-button"]').click();
+    cy.get('[data-testid="check-sequencing-button"]').click();
+    // The menu closes and the modal opens
+    cy.get('[data-testid="check-sequencing-button"]').should('not.exist');
+    cy.get(modal).should('be.visible');
+
+    // Pick the seeded sequences with the sequencing_check tag. The options are closed by clicking the title, since
+    // Escape would close the modal
+    cy.get(modal).contains('label', 'Tags').siblings('div').first().click();
+    cy.get('li[role="option"]', { timeout: 20000 }).contains('sequencing_check').click();
+    cy.get(modal).find('h6').first().click();
+    cy.get(modal).contains('button', 'Load sequences').click();
+
+    // The sequence names link to their page, in a new tab
+    cy.get('[data-testid="sequencing-check-sequence-name"]', { timeout: 20000 }).should('have.length', 6);
+    cy.get('[data-testid="sequencing-check-sequence-name"]').contains('a', 'seqcheck_linear_1')
+      .should('have.attr', 'target', '_blank')
+      .invoke('attr', 'href')
+      .should('match', /\/sequences\/\d+$/);
+
+    cy.get('[data-testid="sequencing-check-run-button"]').click();
+    cy.get('[data-testid="sequencing-check-progress"]', { timeout: 60000 })
+      .invoke('text')
+      .should('match', /^(\d+) \/ \1 sequencing files checked$/);
+    cy.get('[data-testid="sequencing-check-run-button"]').should('not.be.disabled');
+
+    // Escape closes the modal
+    cy.get(modal).find('h6').first().click();
+    cy.focused().type('{esc}');
+    cy.get(modal).should('not.exist');
+  });
+
   it('clicking on add to design tab button adds sequences to the design tab', () => {
     cy.intercept('GET', Cypress.getDbURL(endpoints.sequences, '*')).as('getSequences');
     cy.intercept('GET', Cypress.getDbURL(endpoints.sequenceTextFile('*'))).as('getSequenceTextFile');
