@@ -612,9 +612,7 @@ def _sequence_bulk_update_rows(
         )
     ):
         by_name.setdefault(seq.name.lower(), []).append(seq)
-    taken_sample_uids = set(
-        session.scalars(select(func.lower(SequenceSample.uid)).where(SequenceSample.uid_in(workspace_id, sample_uids)))
-    )
+    taken_sample_uids = SequenceSample.taken_uids(session, workspace_id, sample_uids)
 
     sequences = [_resolve_sequence_by_name(by_name.get(name, []), item.name) for item, name in zip(items, names)]
     # The same sequence twice (or the same name twice, if not found)

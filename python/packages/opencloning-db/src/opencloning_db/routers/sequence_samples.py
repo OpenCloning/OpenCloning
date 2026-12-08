@@ -55,13 +55,6 @@ from opencloning_db.workspace_deps import (
 router = APIRouter(tags=['sequence_samples'])
 
 
-def _uid_taken(session, workspace_id: int, uid: str) -> bool:
-    return (
-        session.scalar(select(SequenceSample.id).where(SequenceSample.uid_in(workspace_id, [uid])).limit(1))
-        is not None
-    )
-
-
 @router.get('/sequence_samples', response_model=Page[SequenceSampleWithSequence])
 def get_sequence_samples(
     ctx: Annotated[WorkspaceContext, Depends(get_viewer_workspace_ctx)],
@@ -135,7 +128,7 @@ def post_sequence_sample(
         session, current_user, workspace_id, body.sequence_id, WorkspaceRole.editor
     )
 
-    if _uid_taken(session, workspace_id, body.uid):
+    if SequenceSample.taken_uids(session, workspace_id, [body.uid]):
         raise HTTPException(status_code=409, detail=f"UID '{body.uid}' already exists")
     ps = SequenceSample.from_create(uid=body.uid, sequence=sequence, location=body.location or None, ctx=ctx)
     session.add(ps)
@@ -239,7 +232,7 @@ def patch_sequence_sample(
     current_user, session, workspace_id = ctx.destructure()
     ps = get_sequence_sample_in_workspace_for_user(session, current_user, workspace_id, uid, WorkspaceRole.editor)
     if body.uid is not None and body.uid != ps.uid:
-        if body.uid.lower() != ps.uid.lower() and _uid_taken(session, workspace_id, body.uid):
+        if body.uid.lower() != ps.uid.lower() and SequenceSample.taken_uids(session, workspace_id, [body.uid]):
             raise HTTPException(status_code=409, detail=f"UID '{body.uid}' already exists")
         ps.uid = body.uid
     if body.location is not None:
