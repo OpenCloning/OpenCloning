@@ -1,14 +1,17 @@
 import { openCloningDBHttpClient, endpoints } from '@opencloning/opencloningdb';
 import { sampleUidError } from './sample_uid';
 
-/** The sample whose UID is uid (case-insensitive), with its sequence and files, or null if there is none. */
-export async function fetchSampleByUid(uid) {
+/**
+ * The sample whose UID is uid (case-insensitive), with its sequence and files, or null if there is none.
+ * config is passed to the request (e.g. a timeout).
+ */
+export async function fetchSampleByUid(uid, config = {}) {
   // No sample can have an invalid UID, and the request would go to another route (e.g. 'S1/sequencing_files')
   if (sampleUidError(uid)) {
     return null;
   }
   try {
-    const { data } = await openCloningDBHttpClient.get(endpoints.sequenceSample(uid));
+    const { data } = await openCloningDBHttpClient.get(endpoints.sequenceSample(uid), config);
     return data;
   } catch (e) {
     if (e.response?.status === 404) {

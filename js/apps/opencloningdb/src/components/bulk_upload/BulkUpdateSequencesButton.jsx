@@ -75,6 +75,7 @@ export default function BulkUpdateSequencesButton() {
         new_sample_uid: newSampleUid,
       })}
       Preview={SequenceUpdatePreview}
+      strict
       getSuccessMessage={successMessage}
       invalidateQueryKeys={['sequences', 'sequence_samples', 'sequence']}
     />

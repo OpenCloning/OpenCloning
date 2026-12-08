@@ -21,6 +21,9 @@ import plural from '../../utils/plural';
 import SampleTargetSelect from './SampleTargetSelect';
 
 /** Samples can only be created for real sequences, not templates. */
+// A lookup that never ends would keep the UI blocked while the zip is read
+const LOOKUP_TIMEOUT_MS = 30000;
+
 const isRealSequence = (sequence) => sequence.type === 'sequence';
 
 /**
@@ -142,7 +145,7 @@ export default function BulkLinkSequencingFilesButton() {
       setMessage(`Looking up samples (0/${files.length})...`);
       // The sample whose UID is the sample name of the file, if any
       const samples = await runWithConcurrency(files, MAX_CONCURRENT_CHECKS, async (file) => {
-        const sample = await fetchSampleByUid(fastqSampleName(file));
+        const sample = await fetchSampleByUid(fastqSampleName(file), { timeout: LOOKUP_TIMEOUT_MS });
         done += 1;
         setMessage(`Looking up samples (${done}/${files.length})...`);
         return sample;

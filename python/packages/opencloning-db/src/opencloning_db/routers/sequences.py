@@ -672,13 +672,14 @@ def validate_sequences_bulk_update(
 def post_sequences_bulk_update(
     ctx: Annotated[WorkspaceContext, Depends(get_editor_workspace_ctx)],
     items: list[SequenceBulkUpdate],
+    strict: bool = Query(description='Also fail on any validation warning', default=True),
 ):
     """Rename sequences and/or create a sample for them, in bulk. Each row names a sequence by its current name.
-    Nothing is changed if any row has an error: then the response is a 409 with the validation rows. Warnings
-    (e.g. a new name that another sequence already has) do not stop the update."""
+    Nothing is changed if any row has an error, or a warning (e.g. a new name that another sequence already has)
+    with strict: then the response is a 409 with the validation rows."""
     _, session, workspace_id = ctx.destructure()
     rows, sequences = _sequence_bulk_update_rows(items, session, workspace_id)
-    if any(row.has_error for row in rows):
+    if any(row.has_error or (strict and row.has_warning) for row in rows):
         return bulk_conflict_response(rows)
 
     renamed = 0

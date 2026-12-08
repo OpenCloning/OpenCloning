@@ -212,7 +212,7 @@ def test_sequence_bulk_update_ok(bulk_client):
         {'name': 'template-1', 'new_name': 'template-renamed'},
         {'name': 'seq-b', 'new_sample_uid': 'S10'},
     ]
-    response = c['client'].post('/sequences/bulk_update', headers=_headers(c), json=items)
+    response = c['client'].post('/sequences/bulk_update?strict=false', headers=_headers(c), json=items)
     assert response.status_code == 200, response.json()
     assert response.json() == {'renamed': 2, 'created_samples': 2}
     assert _name(c['engine'], c['seq_a']) == 'seq-b'
@@ -221,6 +221,17 @@ def test_sequence_bulk_update_ok(bulk_client):
     with Session(c['engine']) as session:
         sample = session.scalar(select(SequenceSample).where(SequenceSample.uid == 'S10'))
         assert sample.sequence_id == c['seq_b']
+
+
+def test_sequence_bulk_update_strict_fails_on_warnings(bulk_client):
+    c = bulk_client
+    # A clear row and a warning (the new name is already used): strict is the default
+    items = [{'name': 'seq-b', 'new_sample_uid': 'S10'}, {'name': 'seq-a', 'new_name': 'seq-b'}]
+    response = c['client'].post('/sequences/bulk_update', headers=_headers(c), json=items)
+    assert response.status_code == 409
+    assert [row['new_name_exists'] for row in response.json()] == [False, True]
+    assert _name(c['engine'], c['seq_a']) == 'seq-a'
+    assert _sample_uids(c['engine'], c['w1']) == ['S1', 'S2', 'S3']
 
 
 def test_sequence_bulk_update_conflict_changes_nothing(bulk_client):
@@ -238,3 +249,32 @@ def test_sequence_bulk_update_viewer_forbidden(bulk_client):
         '/sequences/bulk_update', headers=_headers(c, 'viewer'), json=[{'name': 'seq-a', 'new_name': 'x'}]
     )
     assert response.status_code == 403
+
+
+# --- Values that cannot be sent to the database (a NUL character) ---
+
+
+def test_sample_bulk_rename_nul_character_is_flagged(bulk_client):
+    c = bulk_client
+    items = [{'uid': 'S1', 'new_uid': 'bad\x00uid'}, {'uid': 'bad\x00uid', 'new_uid': 'A1'}]
+    rows = c['client'].post('/sequence_samples/bulk_rename/validate', headers=_headers(c), json=items)
+    assert rows.status_code == 200
+    assert [(r['new_uid_invalid'], r['not_found']) for r in rows.json()] == [(True, False), (False, True)]
+    response = c['client'].post('/sequence_samples/bulk_rename', headers=_headers(c), json=items)
+    assert response.status_code == 409
+    assert _sample_uids(c['engine'], c['w1']) == ['S1', 'S2', 'S3']
+
+
+def test_sequence_bulk_update_nul_character_is_flagged(bulk_client):
+    c = bulk_client
+    items = [{'name': 'seq-a', 'new_name': 'x', 'new_sample_uid': 'bad\x00uid'}]
+    rows = c['client'].post('/sequences/bulk_update/validate', headers=_headers(c), json=items)
+    assert rows.status_code == 200
+    assert rows.json()[0]['sample_uid_invalid']
+    # Names have no validity flag: the request is refused
+    for name_item in ({'name': 'bad\x00name', 'new_name': 'y'}, {'name': 'seq-a', 'new_name': 'bad\x00name'}):
+        response = c['client'].post('/sequences/bulk_update/validate', headers=_headers(c), json=[name_item])
+        assert response.status_code == 422
+    response = c['client'].post('/sequences/bulk_update', headers=_headers(c), json=items)
+    assert response.status_code == 409
+    assert _name(c['engine'], c['seq_a']) == 'seq-a'

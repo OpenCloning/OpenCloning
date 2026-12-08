@@ -353,29 +353,35 @@ export function sortLinkRows(rows) {
 
 const trimmed = (value) => String(value ?? '').trim();
 
-/** Line numbers (as in the file, with the header in line 1) of the rows without a value in column. */
-function linesWithout(rows, column) {
-  return rows.map((row, i) => (row[column] ? null : i + 2)).filter((line) => line !== null);
+/**
+ * The rows with their values trimmed (only the given columns), leaving out the rows where they are all empty, and
+ * the file line of each row (header in line 1). Lines are counted before leaving rows out, so that they are those
+ * of the file (unless the file has blank lines, which the parser drops).
+ */
+function trimmedRowsWithLines(rows, columns) {
+  return (rows ?? [])
+    .map((row, i) => ({ line: i + 2, item: Object.fromEntries(columns.map((column) => [column, trimmed(row[column])])) }))
+    .filter(({ item }) => columns.some((column) => item[column]));
+}
+
+/** Throws if any row has no value in column, with the file lines of those rows. */
+function requireColumn(rowsWithLines, column) {
+  const lines = rowsWithLines.filter(({ item }) => !item[column]).map(({ line }) => line);
+  if (lines.length > 0) {
+    throw new Error(`Rows without ${column} (lines ${lines.join(', ')})`);
+  }
 }
 
 // --- Bulk rename of samples (columns uid, new_uid) ---
 
 export function prepareSampleRenameRowsForValidation(rows) {
-  const items = (rows ?? [])
-    .map((row) => ({ uid: trimmed(row.uid), new_uid: trimmed(row.new_uid) }))
-    .filter((item) => item.uid || item.new_uid);
-  if (items.length < 1) {
+  const rowsWithLines = trimmedRowsWithLines(rows, ['uid', 'new_uid']);
+  if (rowsWithLines.length < 1) {
     throw new Error('File does not contain samples to rename');
   }
-  const missingUid = linesWithout(items, 'uid');
-  if (missingUid.length > 0) {
-    throw new Error(`Rows without uid (lines ${missingUid.join(', ')})`);
-  }
-  const missingNewUid = linesWithout(items, 'new_uid');
-  if (missingNewUid.length > 0) {
-    throw new Error(`Rows without new_uid (lines ${missingNewUid.join(', ')})`);
-  }
-  return items;
+  requireColumn(rowsWithLines, 'uid');
+  requireColumn(rowsWithLines, 'new_uid');
+  return rowsWithLines.map(({ item }) => item);
 }
 
 export function sampleRenameRowIssues(row) {
@@ -400,17 +406,12 @@ export function getSampleRenameRowsInfo(rows) {
 // --- Bulk update of sequences (columns name, new_name, new_sample_uid) ---
 
 export function prepareSequenceUpdateRowsForValidation(rows) {
-  const items = (rows ?? [])
-    .map((row) => ({ name: trimmed(row.name), new_name: trimmed(row.new_name), new_sample_uid: trimmed(row.new_sample_uid) }))
-    .filter((item) => item.name || item.new_name || item.new_sample_uid);
-  if (items.length < 1) {
+  const rowsWithLines = trimmedRowsWithLines(rows, ['name', 'new_name', 'new_sample_uid']);
+  if (rowsWithLines.length < 1) {
     throw new Error('File does not contain sequences to update');
   }
-  const missingName = linesWithout(items, 'name');
-  if (missingName.length > 0) {
-    throw new Error(`Rows without name (lines ${missingName.join(', ')})`);
-  }
-  return items;
+  requireColumn(rowsWithLines, 'name');
+  return rowsWithLines.map(({ item }) => item);
 }
 
 /** The errors (the row cannot be submitted) and warnings of a row. */

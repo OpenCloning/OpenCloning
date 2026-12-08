@@ -737,8 +737,10 @@ class SequenceSample(SequenceInstance):
     @classmethod
     def uid_in(cls, workspace_id: int, uids: list[str]):
         """Filter for the samples of the workspace with any of the given UIDs, which are case-insensitive (as in
-        the unique index)."""
-        return and_(cls.uid_workspace_id == workspace_id, func.lower(cls.uid).in_({uid.lower() for uid in uids}))
+        the unique index). UIDs that no sample can have (see validate_sample_uid) are left out, as some cannot be sent
+        to the database (a NUL character)."""
+        valid_uids = {uid.lower() for uid in uids if sample_uid_error(uid) is None}
+        return and_(cls.uid_workspace_id == workspace_id, func.lower(cls.uid).in_(valid_uids))
 
     @classmethod
     def taken_uids(cls, session: SASession, workspace_id: int, uids: list[str]) -> set[str]:

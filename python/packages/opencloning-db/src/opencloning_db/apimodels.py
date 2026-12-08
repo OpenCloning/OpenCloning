@@ -279,6 +279,14 @@ class SequenceBulkUpdate(ApiModel):
     def empty_to_none(cls, v: str | None) -> str | None:
         return v or None
 
+    @field_validator('name', 'new_name', mode='after')
+    @classmethod
+    def no_nul_character(cls, v: str | None) -> str | None:
+        # The database cannot store it, nor look it up
+        if v is not None and '\x00' in v:
+            raise ValueError('Sequence names cannot contain a NUL character')
+        return v
+
 
 class SequenceBulkUpdateRow(SequenceBulkUpdate):
     """Validation of a bulk update row. The row cannot be submitted if it has an error: not_found, ambiguous,
@@ -318,6 +326,10 @@ class SequenceBulkUpdateRow(SequenceBulkUpdate):
             or self.sample_uid_duplicated
             or (self.is_template and (self.new_name_exists or self.new_name_duplicated))
         )
+
+    @property
+    def has_warning(self) -> bool:
+        return not self.is_template and (self.new_name_exists or self.new_name_duplicated)
 
 
 class SequenceBulkUpdateResult(ApiModel):

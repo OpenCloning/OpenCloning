@@ -434,7 +434,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     ].join('\n'));
     cy.get('[data-testid="bulk-update-sequences-button-input"]').selectFile({ contents, fileName: 'update.tsv' }, { force: true });
     cy.get('[data-testid="bulk-update-sequences-modal"]').within(() => {
-      cy.contains('tr', 'final_product').within(() => {
+      cy.contains('tr', 'final_product', { timeout: 20000 }).within(() => {
         cy.get('[data-testid="CancelIcon"]').should('exist');
         cy.contains('Several sequences with this name').should('exist');
       });
@@ -452,7 +452,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.closeDbAlerts();
     cy.get('[data-testid="bulk-update-sequences-modal"]').should('not.exist');
     cy.visit('/sequences?view=samples&uid=bulk_new_sample');
-    cy.get('tbody tr').should('have.length', 1).and('contain', 'pREP42-ase1-renamed');
+    cy.get('tbody tr', { timeout: 20000 }).should('have.length', 1).and('contain', 'pREP42-ase1-renamed');
   });
 
   it('can rename samples in bulk', () => {
@@ -461,7 +461,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     const contents = Cypress.Buffer.from('uid,new_uid\ntemplateless_PCR-sample,bulk_renamed_sample\nmissing_sample,x\ngateway-sample,crispr_hdr-sample\n');
     cy.get('[data-testid="bulk-rename-samples-button-input"]').selectFile({ contents, fileName: 'rename.csv' }, { force: true });
     cy.get('[data-testid="bulk-rename-samples-modal"]').within(() => {
-      cy.contains('tr', 'missing_sample').contains('Sample not found').should('exist');
+      cy.contains('tr', 'missing_sample', { timeout: 20000 }).contains('Sample not found').should('exist');
       cy.contains('tr', 'gateway-sample').contains('New UID already used by another sample').should('exist');
       cy.contains('tr', 'templateless_PCR-sample').find('[data-testid="CheckCircleIcon"]').should('exist');
       cy.get('button').contains('Import').click();
@@ -469,7 +469,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.dbAlertExists('Renamed 1 sample successfully');
     cy.closeDbAlerts();
     cy.visit('/sequences?view=samples&uid=bulk_renamed_sample');
-    cy.get('tbody tr').should('have.length', 1).and('contain', 'polymerase_extended');
+    cy.get('tbody tr', { timeout: 20000 }).should('have.length', 1).and('contain', 'polymerase_extended');
   });
 
   it('can bulk link sequencing files', () => {

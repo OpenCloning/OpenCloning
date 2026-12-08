@@ -290,6 +290,9 @@ describe('prepareSampleRenameRowsForValidation', () => {
       .to.throw('Rows without uid (lines 3)');
     expect(() => prepareSampleRenameRowsForValidation([{ uid: 'S1' }, { uid: 'S2', new_uid: '' }]))
       .to.throw('Rows without new_uid (lines 2, 3)');
+    // Lines of the file, also after leaving out empty rows
+    expect(() => prepareSampleRenameRowsForValidation([{ uid: '', new_uid: '' }, { uid: '', new_uid: 'A2' }]))
+      .to.throw('Rows without uid (lines 3)');
   });
 
   it('throws when there are no rows', () => {
