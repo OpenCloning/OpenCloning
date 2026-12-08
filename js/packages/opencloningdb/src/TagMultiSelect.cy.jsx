@@ -66,6 +66,21 @@ describe('<TagMultiSelect />', () => {
     cy.get('input').should('have.value', '');
   });
 
+  it('keeps text typed while the tag is being created', () => {
+    cy.intercept(postTagUrl, { statusCode: 201, body: { id: 3, name: 'new_tag' }, delay: 1000 }).as('postTag');
+    cy.mount(<Harness onChangeSpy={cy.spy()} />);
+    cy.wait('@getTags');
+    cy.intercept(tagsUrl, { statusCode: 200, body: [...tags, { id: 3, name: 'new_tag' }] }).as('getTagsAfterCreate');
+    cy.get('input').type('new_tag');
+    cy.contains('Create tag').click();
+    // the request is still pending
+    cy.get('input').clear();
+    cy.get('input').type('next_tag');
+    cy.wait('@postTag');
+    cy.get('.MuiChip-root').contains('new_tag').should('exist');
+    cy.get('input').should('have.value', 'next_tag');
+  });
+
   it('calls onCreateError when creating a tag fails', () => {
     const onChangeSpy = cy.spy().as('onChangeSpy');
     const onCreateErrorSpy = cy.spy().as('onCreateErrorSpy');
