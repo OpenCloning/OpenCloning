@@ -18,7 +18,7 @@ describe('Makes all examples', () => {
     clickMultiSelectOption('Forward primer', 'fwd', 'li#source-4');
     clickMultiSelectOption('Reverse primer', 'rvs', 'li#source-4');
     cy.get('button').contains('Perform PCR').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     // Load Ase1 sequence with some extra sequences on the sides
     addLane();
     addSource('GenomeCoordinatesSource', true);
@@ -62,7 +62,7 @@ describe('Makes all examples', () => {
     clickMultiSelectOption('Forward primer', 'fwd', 'li#source-4');
     clickMultiSelectOption('Reverse primer', 'rvs', 'li#source-4');
     cy.get('button').contains('Perform PCR').click();
-    cy.get('.submit-backend-api .loading-progress').should('not.exist', { timeout: 20000 });
+    cy.get('.submit-backend-api .loading-progress', { timeout: 20000 }).should('not.exist');
     cy.get('li#sequence-4', { timeout: 20000 }).should('exist');
 
     // Load addgene plasmid
