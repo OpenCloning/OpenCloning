@@ -307,6 +307,11 @@ describe('sample rename rows', () => {
     expect(info.clearRows).to.deep.equal([clear]);
     expect(info.errorRowsCount).to.equal(1);
   });
+
+  it('explains why a new UID is invalid', () => {
+    expect(sampleRenameRowIssues({ ...clear, new_uid: 'a/b', new_uid_invalid: true }))
+      .to.deep.equal(['A UID cannot be "." or "..", or contain "/", "\\" or control characters']);
+  });
 });
 
 describe('prepareSequenceUpdateRowsForValidation', () => {

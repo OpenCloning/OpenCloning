@@ -3,6 +3,7 @@ import { Button, Tooltip } from '@mui/material';
 import { openCloningDBHttpClient, endpoints, BulkUploadModal } from '@opencloning/opencloningdb';
 import SequenceBulkUploadPreviewTable from './SequenceBulkUploadPreviewTable';
 import useBulkUploadFlow from './useBulkUploadFlow';
+import plural from '../../utils/plural';
 
 export default function BulkUploadSequencesButton() {
   const {
@@ -50,7 +51,7 @@ export default function BulkUploadSequencesButton() {
       });
       return data;
     },
-    getSuccessMessage: (createdSequences) => `Imported ${createdSequences.length} sequence${createdSequences.length === 1 ? '' : 's'} successfully`,
+    getSuccessMessage: (createdSequences) => `Imported ${plural(createdSequences.length, 'sequence')} successfully`,
     onSubmitSuccess: (_data, _variables, queryClient) => {
       queryClient.invalidateQueries({ queryKey: ['sequences'] });
     },

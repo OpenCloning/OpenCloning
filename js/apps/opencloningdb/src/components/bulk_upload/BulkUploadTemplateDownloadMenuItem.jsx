@@ -1,11 +1,7 @@
 import React from 'react';
 import { ListItemIcon, MenuItem } from '@mui/material';
 import { Download as DownloadIcon } from '@mui/icons-material';
-
-function templateBasename(templatePath) {
-  const segments = templatePath.split('/');
-  return segments[segments.length - 1] || templatePath;
-}
+import { templateFilename } from './bulkSubmissionTemplates';
 
 export default function BulkUploadTemplateDownloadMenuItem({
   templatePath,
@@ -13,7 +9,7 @@ export default function BulkUploadTemplateDownloadMenuItem({
   label = 'Download template',
   onClose,
 }) {
-  const filename = downloadFilename ?? templateBasename(templatePath);
+  const filename = downloadFilename ?? templateFilename(templatePath);
 
   return (
     <MenuItem

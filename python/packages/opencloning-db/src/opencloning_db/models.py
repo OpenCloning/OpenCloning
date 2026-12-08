@@ -674,6 +674,15 @@ def validate_sample_uid(uid: str) -> str:
     return uid
 
 
+def sample_uid_error(uid: str) -> str | None:
+    """Why uid cannot be a sample UID (see validate_sample_uid), None if it can."""
+    try:
+        validate_sample_uid(uid)
+    except ValueError as e:
+        return str(e)
+    return None
+
+
 class SequenceSample(SequenceInstance):
     """
     A physical lab sample with a user-defined UID pointing to the sequence the

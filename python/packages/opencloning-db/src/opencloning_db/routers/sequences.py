@@ -64,7 +64,7 @@ from opencloning_db.models import (
     WorkspaceRole,
     assert_template_sequence_name_available,
     require_real_sequence,
-    validate_sample_uid,
+    sample_uid_error,
 )
 from fastapi_pagination import Page
 from fastapi_pagination.ext.sqlalchemy import paginate
@@ -647,20 +647,12 @@ def _sequence_bulk_update_rows(
                 nothing_to_do=not item.new_name and not sample_uid,
                 new_name_exists=new_name_exists,
                 new_name_duplicated=new_name is not None and new_name in duplicated_new_names,
-                sample_uid_invalid=bool(sample_uid) and not _is_valid_sample_uid(sample_uid),
+                sample_uid_invalid=bool(sample_uid) and sample_uid_error(sample_uid) is not None,
                 sample_uid_exists=bool(sample_uid) and sample_uid.lower() in taken_sample_uids,
                 sample_uid_duplicated=bool(sample_uid) and sample_uid.lower() in duplicated_sample_uids,
             )
         )
     return rows, sequences
-
-
-def _is_valid_sample_uid(uid: str) -> bool:
-    try:
-        validate_sample_uid(uid)
-    except ValueError:
-        return False
-    return True
 
 
 @router.post('/sequences/bulk_update/validate', response_model=list[SequenceBulkUpdateRow])

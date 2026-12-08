@@ -41,7 +41,7 @@ from opencloning_db.models import (
     User,
     WorkspaceRole,
     require_real_sequence,
-    validate_sample_uid,
+    sample_uid_error,
 )
 from opencloning_db.workspace_deps import (
     WorkspaceContext,
@@ -171,7 +171,7 @@ def _sample_bulk_rename_rows(
                 not_found=sample is None,
                 uid_duplicated=uid in duplicated_uids,
                 unchanged=sample is not None and sample.uid == item.new_uid,
-                new_uid_invalid=_sample_uid_error(item.new_uid) is not None,
+                new_uid_invalid=sample_uid_error(item.new_uid) is not None,
                 # A sample can change the case of its own UID
                 new_uid_exists=other is not None and other is not sample,
                 new_uid_duplicated=new_uid in duplicated_new_uids,
@@ -179,17 +179,6 @@ def _sample_bulk_rename_rows(
         )
         samples.append(sample)
     return rows, samples
-
-
-def _sample_bulk_rename_has_error(row: SequenceSampleBulkRenameRow) -> bool:
-    return (
-        row.not_found
-        or row.uid_duplicated
-        or row.unchanged
-        or row.new_uid_invalid
-        or row.new_uid_exists
-        or row.new_uid_duplicated
-    )
 
 
 @router.post('/sequence_samples/bulk_rename/validate', response_model=list[SequenceSampleBulkRenameRow])
@@ -216,7 +205,7 @@ def post_sequence_samples_bulk_rename(
     validation rows."""
     _, session, workspace_id = ctx.destructure()
     rows, samples = _sample_bulk_rename_rows(items, session, workspace_id)
-    if any(_sample_bulk_rename_has_error(row) for row in rows):
+    if any(row.has_error for row in rows):
         return bulk_conflict_response(rows)
     for item, sample in zip(items, samples):
         sample.uid = item.new_uid
@@ -342,14 +331,6 @@ def post_sequence_sample_sequencing_files(
     return [sequencing_file_ref(f) for f in created]
 
 
-def _sample_uid_error(uid: str) -> str | None:
-    try:
-        validate_sample_uid(uid)
-    except ValueError as e:
-        return str(e)
-    return None
-
-
 def _bulk_samples(
     session, ctx, sample_uids: list[str], sequence_ids: list[int | None]
 ) -> tuple[list[SequenceSample], list[str]]:
@@ -385,7 +366,7 @@ def _bulk_samples(
                 errors.append(f'Sample {uid} belongs to a template sequence')
         elif sequence_id is None:
             errors.append(f'Sample {uid} does not exist: choose a sequence to create it')
-        elif (uid_error := _sample_uid_error(uid)) is not None:
+        elif (uid_error := sample_uid_error(uid)) is not None:
             errors.append(uid_error)
         else:
             sample = SequenceSample.from_create(uid=uid, sequence=sequence_id2sequence[sequence_id], ctx=ctx)

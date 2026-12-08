@@ -122,6 +122,17 @@ class SequenceSampleBulkRenameRow(SequenceSampleBulkRename):
     # Several rows give the same new UID
     new_uid_duplicated: bool
 
+    @property
+    def has_error(self) -> bool:
+        return (
+            self.not_found
+            or self.uid_duplicated
+            or self.unchanged
+            or self.new_uid_invalid
+            or self.new_uid_exists
+            or self.new_uid_duplicated
+        )
+
 
 class SequenceSampleBulkRenameResult(ApiModel):
     renamed: int

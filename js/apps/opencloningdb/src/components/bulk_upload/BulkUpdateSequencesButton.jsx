@@ -7,6 +7,7 @@ import {
   sequenceUpdateRowIssues,
   sequenceUpdateRowStatus,
 } from '../../utils/bulk_upload';
+import plural from '../../utils/plural';
 import DelimitedFileBulkActionButton from './DelimitedFileBulkActionButton';
 
 const COLUMNS = [
@@ -45,8 +46,6 @@ function SequenceUpdatePreview(props) {
   );
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 function successMessage({ renamed, created_samples: createdSamples }) {
   const parts = [];
   if (renamed > 0) parts.push(`renamed ${plural(renamed, 'sequence')}`);
@@ -75,7 +74,7 @@ export default function BulkUpdateSequencesButton() {
         new_name: newName,
         new_sample_uid: newSampleUid,
       })}
-      renderPreview={(props) => <SequenceUpdatePreview {...props} />}
+      Preview={SequenceUpdatePreview}
       getSuccessMessage={successMessage}
       invalidateQueryKeys={['sequences', 'sequence_samples', 'sequence']}
     />

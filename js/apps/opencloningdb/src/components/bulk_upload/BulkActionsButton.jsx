@@ -10,9 +10,7 @@ import BulkUploadTemplateSequencesButton from './BulkUploadTemplateSequencesButt
 import BulkUpdateSequencesButton from './BulkUpdateSequencesButton';
 import BulkRenameSamplesButton from './BulkRenameSamplesButton';
 import BulkLinkSequencingFilesButton from './BulkLinkSequencingFilesButton';
-import { BULK_SUBMISSION_TEMPLATES } from './bulkSubmissionTemplates';
-
-const templateFilename = (path) => path.split('/').pop();
+import { BULK_SUBMISSION_TEMPLATES, templateFilename } from './bulkSubmissionTemplates';
 
 /**
  * The bulk actions of the sequences page, grouped by what they act on. Each action has a title, a description, the

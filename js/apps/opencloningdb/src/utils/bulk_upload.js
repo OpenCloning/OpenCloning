@@ -1,7 +1,26 @@
 import { extractFilesFromZip } from '@opencloning/utils/readNwrite';
 import { SEQUENCE_TYPE_LABELS } from './query_utils';
+import { sampleUidError } from './sample_uid';
 
 export const VALID_TEMPLATE_SEQUENCE_TYPE_KEYS = Object.keys(SEQUENCE_TYPE_LABELS);
+
+/** Rows info of a bulk preview (see BulkUploadPreviewTableWrapper), from the status of each row. */
+function rowsInfoByStatus(rows, statusOf) {
+  const errorRows = rows.filter((row) => statusOf(row) === 'error');
+  const warningRows = rows.filter((row) => statusOf(row) === 'warning');
+  const clearRows = rows.filter((row) => statusOf(row) === 'clear');
+  return {
+    errorRows,
+    warningRows,
+    clearRows,
+    orderedRows: [...errorRows, ...warningRows, ...clearRows],
+    clearAndWarningRows: [...warningRows, ...clearRows],
+    clearRowsCount: clearRows.length,
+    warningRowsCount: warningRows.length,
+    errorRowsCount: errorRows.length,
+    totalRowsCount: rows.length,
+  };
+}
 
 export function normalizeTemplateSequenceSubmission(row) {
   return {
@@ -119,20 +138,7 @@ export function lineBulkRowStatus(row) {
 }
 
 export function getLineBulkRowsInfo(rows) {
-  const errorRows = rows.filter((row) => lineBulkRowStatus(row) === 'error');
-  const clearRows = rows.filter((row) => lineBulkRowStatus(row) === 'clear');
-  const orderedRows = [...errorRows, ...clearRows];
-  return {
-    errorRows,
-    warningRows: [],
-    clearRows,
-    orderedRows,
-    clearAndWarningRows: clearRows,
-    clearRowsCount: clearRows.length,
-    warningRowsCount: 0,
-    errorRowsCount: errorRows.length,
-    totalRowsCount: rows.length,
-  };
+  return rowsInfoByStatus(rows, lineBulkRowStatus);
 }
 
 export function formatLineBulkList(values) {
@@ -140,20 +146,7 @@ export function formatLineBulkList(values) {
 }
 
 export function getTemplateSequenceRowsInfo(rows) {
-  const errorRows = rows.filter((row) => templateSequenceRowStatus(row) === 'error');
-  const clearRows = rows.filter((row) => templateSequenceRowStatus(row) === 'clear');
-  const orderedRows = [...errorRows, ...clearRows];
-  return {
-    errorRows,
-    warningRows: [],
-    clearRows,
-    orderedRows,
-    clearAndWarningRows: clearRows,
-    clearRowsCount: clearRows.length,
-    warningRowsCount: 0,
-    errorRowsCount: errorRows.length,
-    totalRowsCount: rows.length,
-  };
+  return rowsInfoByStatus(rows, templateSequenceRowStatus);
 }
 
 export function rowIssues(row) {
@@ -189,17 +182,16 @@ export function normalizePrimerSubmission(primer) {
   };
 }
 
+export function preparePrimerRowsForValidation(rows) {
+  const items = (rows ?? []).map(normalizePrimerSubmission);
+  if (items.length < 1) {
+    throw new Error('File does not contain primer rows');
+  }
+  return items;
+}
+
 export function getPrimerRowsInfo(rows) {
-  const errorRows = rows.filter((row) => primerRowStatus(row) === 'error');
-  const warningRows = rows.filter((row) => primerRowStatus(row) === 'warning');
-  const clearRows = rows.filter((row) => primerRowStatus(row) === 'clear');
-  const orderedRows = [...errorRows, ...warningRows, ...clearRows];
-  const clearAndWarningRows = [...warningRows, ...clearRows];
-  const clearRowsCount = clearRows.length;
-  const warningRowsCount = warningRows.length;
-  const errorRowsCount = errorRows.length;
-  const totalRowsCount = rows.length;
-  return { errorRows, warningRows, clearRows, orderedRows, clearRowsCount, warningRowsCount, errorRowsCount, totalRowsCount, clearAndWarningRows };
+  return rowsInfoByStatus(rows, primerRowStatus);
 }
 
 export function sequenceRowIssues(row) {
@@ -221,26 +213,7 @@ export function sequenceRowStatus(row) {
 }
 
 export function getSequenceRowsInfo(rows) {
-  const errorRows = rows.filter((row) => sequenceRowStatus(row) === 'error');
-  const warningRows = rows.filter((row) => sequenceRowStatus(row) === 'warning');
-  const clearRows = rows.filter((row) => sequenceRowStatus(row) === 'clear');
-  const orderedRows = [...errorRows, ...warningRows, ...clearRows];
-  const clearAndWarningRows = [...warningRows, ...clearRows];
-  const clearRowsCount = clearRows.length;
-  const warningRowsCount = warningRows.length;
-  const errorRowsCount = errorRows.length;
-  const totalRowsCount = rows.length;
-  return {
-    errorRows,
-    warningRows,
-    clearRows,
-    orderedRows,
-    clearAndWarningRows,
-    clearRowsCount,
-    warningRowsCount,
-    errorRowsCount,
-    totalRowsCount,
-  };
+  return rowsInfoByStatus(rows, sequenceRowStatus);
 }
 
 const FINAL_FASTQ_SUFFIX = '.final.fastq';
@@ -395,24 +368,6 @@ export function sortLinkRows(rows) {
     .map(({ row }) => row);
 }
 
-/** Rows info of a bulk preview (see BulkUploadPreviewTableWrapper), from the status of each row. */
-function rowsInfoByStatus(rows, statusOf) {
-  const errorRows = rows.filter((row) => statusOf(row) === 'error');
-  const warningRows = rows.filter((row) => statusOf(row) === 'warning');
-  const clearRows = rows.filter((row) => statusOf(row) === 'clear');
-  return {
-    errorRows,
-    warningRows,
-    clearRows,
-    orderedRows: [...errorRows, ...warningRows, ...clearRows],
-    clearAndWarningRows: [...warningRows, ...clearRows],
-    clearRowsCount: clearRows.length,
-    warningRowsCount: warningRows.length,
-    errorRowsCount: errorRows.length,
-    totalRowsCount: rows.length,
-  };
-}
-
 const trimmed = (value) => String(value ?? '').trim();
 
 /** Line numbers (as in the file, with the header in line 1) of the rows without a value in column. */
@@ -445,7 +400,7 @@ export function sampleRenameRowIssues(row) {
   if (row.not_found) issues.push('Sample not found');
   if (row.uid_duplicated) issues.push('Sample renamed in several rows');
   if (row.unchanged) issues.push('New UID is the current UID');
-  if (row.new_uid_invalid) issues.push("Invalid new UID: it cannot be '.' or '..', or contain '/', '\\' or control characters");
+  if (row.new_uid_invalid) issues.push(sampleUidError(row.new_uid) || 'Invalid new UID');
   if (row.new_uid_exists) issues.push('New UID already used by another sample');
   if (row.new_uid_duplicated) issues.push('New UID duplicated in uploaded file');
   return issues;
@@ -487,7 +442,7 @@ export function sequenceUpdateRowIssues(row) {
   const nameIssues = row.is_template ? errors : warnings;
   if (row.new_name_exists) nameIssues.push(row.is_template ? 'New name already used by another template sequence' : 'New name already used by another sequence');
   if (row.new_name_duplicated) nameIssues.push('New name duplicated in uploaded file');
-  if (row.sample_uid_invalid) errors.push("Invalid sample UID: it cannot be '.' or '..', or contain '/', '\\' or control characters");
+  if (row.sample_uid_invalid) errors.push(sampleUidError(row.new_sample_uid) || 'Invalid sample UID');
   if (row.sample_uid_exists) errors.push('Sample UID already exists in workspace');
   if (row.sample_uid_duplicated) errors.push('Sample UID duplicated in uploaded file');
   return { errors, warnings };

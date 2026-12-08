@@ -7,6 +7,7 @@ import {
   sampleRenameRowIssues,
   sampleRenameRowStatus,
 } from '../../utils/bulk_upload';
+import plural from '../../utils/plural';
 import DelimitedFileBulkActionButton from './DelimitedFileBulkActionButton';
 
 const COLUMNS = [
@@ -38,8 +39,6 @@ function SampleRenamePreview(props) {
   );
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /** Rename samples from a .csv or .tsv file with columns uid (current UID) and new_uid. */
 export default function BulkRenameSamplesButton() {
   return (
@@ -53,7 +52,7 @@ export default function BulkRenameSamplesButton() {
       validateEndpoint={endpoints.sequenceSamplesBulkRenameValidate}
       submitEndpoint={endpoints.sequenceSamplesBulkRename}
       toItem={({ uid, new_uid: newUid }) => ({ uid, new_uid: newUid })}
-      renderPreview={(props) => <SampleRenamePreview {...props} />}
+      Preview={SampleRenamePreview}
       getSuccessMessage={({ renamed }) => `Renamed ${plural(renamed, 'sample')} successfully`}
       invalidateQueryKeys={['sequences', 'sequence_samples', 'sequence_sample']}
     />

@@ -17,6 +17,7 @@ import {
   sortLinkRows, withMatches, withTarget,
 } from '../../utils/bulk_upload';
 import { fetchSampleByUid } from '../../utils/sample_queries';
+import plural from '../../utils/plural';
 import SampleTargetSelect from './SampleTargetSelect';
 
 /** Samples can only be created for real sequences, not templates. */
@@ -37,8 +38,6 @@ async function exactMatches(backendHttpClient, file) {
     return null;
   }
 }
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function RowStatus({ row, status }) {
   const chips = [];
