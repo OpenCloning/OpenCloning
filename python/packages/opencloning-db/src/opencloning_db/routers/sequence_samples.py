@@ -21,6 +21,7 @@ from opencloning_db.apimodels import (
     SequenceSampleCreated,
     SequenceSampleRead,
     SequenceSampleReassign,
+    SequenceSamplesByUidsQuery,
     SequenceSampleUpdate,
     SequenceSampleWithSequence,
     SequencingFileRef,
@@ -82,15 +83,7 @@ def get_sequence_samples(
     query = (
         select(SequenceSample)
         .join(BaseSequence, SequenceSample.sequence_id == BaseSequence.id)
-        .options(
-            selectinload(SequenceSample.sequence).options(
-                selectinload(InputEntity.tags),
-                selectinload(BaseSequence.instances),
-                selectinload(InputEntity.created_by),
-            ),
-            selectinload(SequenceSample.sequencing_files),
-            selectinload(SequenceSample.created_by),
-        )
+        .options(*_with_sequence_options())
         .where(SequenceSample.uid_workspace_id == workspace_id)
     )
     if uid is not None:
@@ -113,6 +106,38 @@ def get_sequence_samples(
     return paginate(
         session, query, transformer=lambda items: [sequence_sample_with_sequence(sample) for sample in items]
     )
+
+
+def _with_sequence_options():
+    """Loader options for sequence_sample_with_sequence, so that it makes no query per sample."""
+    return (
+        selectinload(SequenceSample.sequence).options(
+            selectinload(InputEntity.tags),
+            selectinload(BaseSequence.instances),
+            selectinload(InputEntity.created_by),
+        ),
+        selectinload(SequenceSample.sequencing_files),
+        selectinload(SequenceSample.created_by),
+    )
+
+
+@router.post('/sequence_samples/by-uids', response_model=list[SequenceSampleWithSequence])
+def get_sequence_samples_by_uids(
+    ctx: Annotated[WorkspaceContext, Depends(get_viewer_workspace_ctx)],
+    query: SequenceSamplesByUidsQuery,
+):
+    """Look up several samples by UID (case-insensitive) at once, e.g. those named as the files of a sequencing
+    run. Returns the samples that exist, with their sequence and sequencing files (without content)."""
+    _, session, workspace_id = ctx.destructure()
+    if not query.uids:
+        return []
+    stmt = (
+        select(SequenceSample)
+        .where(SequenceSample.uid_in(workspace_id, query.uids))
+        .options(*_with_sequence_options())
+        .order_by(SequenceSample.id)
+    )
+    return [sequence_sample_with_sequence(sample) for sample in session.scalars(stmt).all()]
 
 
 @router.post('/sequence_samples', response_model=SequenceSampleCreated)

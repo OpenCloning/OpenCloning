@@ -7294,6 +7294,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-redux: "npm:^9.3.1"
     react-router-dom: "npm:^7.18.7"
+    seguid: "patch:seguid@npm%3A0.2.0#~/.yarn/patches/seguid-npm-0.2.0-77bfeb023a.patch"
   languageName: unknown
   linkType: soft
 
@@ -8657,6 +8658,28 @@ __metadata:
   dependencies:
     loose-envify: "npm:^1.1.0"
   checksum: 10/e8d68b89d18d5b028223edf090092846868a765a591944760942b77ea1f69b17235f7e956696efbb62c8130ab90af7e0949bfb8eba7896335507317236966bc9
+  languageName: node
+  linkType: hard
+
+"seguid@npm:0.2.0":
+  version: 0.2.0
+  resolution: "seguid@npm:0.2.0"
+  dependencies:
+    argparse: "npm:^2.0.1"
+  bin:
+    seguid: cli.js
+  checksum: 10/779fe0ebfbfd022acc849516141e352bb751df43c4a071896c50f26fb25662e061a39ead1ce69b34529ccd8cd729c696cd8affb209303fa3d4e8b0fe9f15a470
+  languageName: node
+  linkType: hard
+
+"seguid@patch:seguid@npm%3A0.2.0#~/.yarn/patches/seguid-npm-0.2.0-77bfeb023a.patch":
+  version: 0.2.0
+  resolution: "seguid@patch:seguid@npm%3A0.2.0#~/.yarn/patches/seguid-npm-0.2.0-77bfeb023a.patch::version=0.2.0&hash=5fa858"
+  dependencies:
+    argparse: "npm:^2.0.1"
+  bin:
+    seguid: cli.js
+  checksum: 10/85760b668599d83fea6f9869cfe71dbdac58d23e8c48d0177084fea6278d1d020489ade0f17b28e115356380e74bc35bf72f2501f4c0c9d5cc741ce5fa5f395a
   languageName: node
   linkType: hard
 

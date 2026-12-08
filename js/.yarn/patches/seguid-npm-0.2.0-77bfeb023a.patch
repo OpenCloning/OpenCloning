@@ -1,0 +1,22 @@
+diff --git a/seguid.js b/seguid.js
+index 3d76a0d20bac889359a484708db31a599c2417bd..25ceafda0809c462458540af3ad54c0fd29ad770 100644
+--- a/seguid.js
++++ b/seguid.js
+@@ -161,6 +161,8 @@ const ldseguid = async (watson, crick, alphabet = "{DNA}", form = "long") => {
+     if (!check_complementary(watson, crick, alphabet)) {
+         throw new Error("Invalid sequences");
+     }
++    // Declared, as assigning an undeclared variable throws in strict mode (e.g. once bundled)
++    let spec;
+     if (watson < crick) {
+         spec = watson + ";" + crick;
+     } else {
+@@ -182,6 +184,8 @@ const cdseguid = async (watson, crick, alphabet = "{DNA}", form = "long") => {
+     if (!check_complementary(watson, crick, alphabet)) {
+         throw new Error("Invalid sequences");
+     }
++    // Declared, as assigning an undeclared variable throws in strict mode (e.g. once bundled)
++    let spec;
+     const [mwatson, idxwatson] = minRotation(watson, true);
+     const [mcrick, idxcrick] = minRotation(crick, true);
+     if (mwatson < mcrick) {

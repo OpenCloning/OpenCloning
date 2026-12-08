@@ -22,6 +22,20 @@ export async function fetchSampleByUid(uid, config = {}) {
 }
 
 /**
+ * The samples whose UID is one of uids (case-insensitive), with their sequence and files, in one request: a Map
+ * from the UID in lowercase to the sample. Invalid UIDs are not looked up, as no sample can have them.
+ * config is passed to the request (e.g. a timeout).
+ */
+export async function fetchSamplesByUids(uids, config = {}) {
+  const validUids = [...new Set(uids.filter((uid) => !sampleUidError(uid)))];
+  if (validUids.length === 0) {
+    return new Map();
+  }
+  const { data } = await openCloningDBHttpClient.post(endpoints.sequenceSamplesByUids, { uids: validUids }, config);
+  return new Map(data.map((sample) => [sample.uid.toLowerCase(), sample]));
+}
+
+/**
  * Query of the samples of the workspace whose UID contains uid (case-insensitive), with their sequence and files.
  * Only the first page of the search is returned, but the sample whose UID is exactly uid is always included if it
  * exists.

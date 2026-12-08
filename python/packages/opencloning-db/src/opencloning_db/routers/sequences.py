@@ -1,7 +1,7 @@
 """Sequence, sequencing files, and cloning strategy endpoints."""
 
 import warnings
-from typing import Annotated, List
+from typing import Annotated, Iterable, List
 from opencloning.dna_functions import read_dsrecord_from_json
 from opencloning.app_settings import settings
 from opencloning.endpoints.endpoint_utils import read_upload_with_limit
@@ -38,6 +38,7 @@ from opencloning_db.apimodels import (
     SequenceRef,
     SequenceValidationRow,
     SequenceSearchResult,
+    SequencesBySeguidsQuery,
     SequenceUpdate,
     SequenceWithTextFile,
     SequencingFileRef,
@@ -816,11 +817,41 @@ def get_sequences_by_seguid(
     Returns an empty list if none are found.
     """
     _, session, workspace_id = ctx.destructure()
-    stmt = _seguid_query(seguid, workspace_id)
+    stmt = _sequences_by_seguids_query([seguid], workspace_id, without_samples)
+    return [sequence_ref(seq) for seq in session.scalars(stmt).all()]
+
+
+@router.post('/sequences/by-seguids', response_model=dict[str, list[SequenceRef]])
+def get_sequences_by_seguids(
+    ctx: Annotated[WorkspaceContext, Depends(get_viewer_workspace_ctx)],
+    query: SequencesBySeguidsQuery,
+):
+    """
+    Look up the sequences of several SEGUIDs at once (e.g. the reads of a sequencing run).
+    Returns the sequences of each SEGUID, an empty list for those without sequences.
+    """
+    _, session, workspace_id = ctx.destructure()
+    result: dict[str, list[SequenceRef]] = {seguid: [] for seguid in query.seguids}
+    stmt = _sequences_by_seguids_query(result.keys(), workspace_id, query.without_samples)
+    for seq in session.scalars(stmt).all():
+        result[seq.seguid].append(sequence_ref(seq))
+    return result
+
+
+def _sequences_by_seguids_query(
+    seguids: Iterable[str], workspace_id: int, without_samples: bool
+) -> Select[tuple[Sequence]]:
+    """The sequences of the workspace with any of the SEGUIDs, with what sequence_ref needs (not the content)."""
+    stmt = (
+        select(Sequence)
+        .where(Sequence.workspace_id == workspace_id, Sequence.seguid.in_(list(seguids)))
+        .order_by(Sequence.id)
+        .options(selectinload(InputEntity.tags), selectinload(Sequence.instances))
+    )
     if without_samples:
         # Selecting the entity joins sequence_sample, so that other instances (e.g. in lines) are not samples
         stmt = stmt.where(~select(SequenceSample.id).where(SequenceSample.sequence_id == Sequence.id).exists())
-    return [sequence_ref(seq) for seq in session.scalars(stmt).all()]
+    return stmt
 
 
 @router.get('/sequences/{sequence_id}/text_file_sequence', response_model=opencloning_models.TextFileSequence)

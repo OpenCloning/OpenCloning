@@ -3,6 +3,7 @@
 import pytest
 from sqlalchemy.orm import Session
 
+from opencloning_db.apimodels import MAX_BULK_LOOKUP
 from opencloning_db.context import WriteContext
 from opencloning_db.models import Sequence, SequenceSample, SequenceType, Tag, TemplateSequence, User
 
@@ -182,6 +183,45 @@ def test_get_sequence_sample(seq_samples_client):
     body = response.json()
     assert body['uid'] == stored_uid
     assert body['sequence_id'] == seq_samples_client['seq_w1_id']
+
+
+@readonly_db
+def test_get_sequence_samples_by_uids(seq_samples_client):
+    """The samples that exist among the UIDs (case-insensitive), with their sequence; the others are left out."""
+    c = seq_samples_client['client']
+    headers = workspace_headers(seq_samples_client['token_owner_w1'], seq_samples_client['w1'])
+    stored_uid = seq_samples_client['sample_w1_uid']
+    response = c.post(
+        '/sequence_samples/by-uids', headers=headers, json={'uids': [stored_uid.swapcase(), stored_uid, 'MISSING-UID']}
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [sample['uid'] for sample in body] == [stored_uid]
+    assert body[0]['sequence']['id'] == seq_samples_client['seq_w1_id']
+
+    response = c.post('/sequence_samples/by-uids', headers=headers, json={'uids': []})
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+@readonly_db
+def test_get_sequence_samples_by_uids_other_workspace(seq_samples_client):
+    """The samples of other workspaces are not returned."""
+    c = seq_samples_client['client']
+    headers = workspace_headers(seq_samples_client['token_owner_w2'], seq_samples_client['w2'])
+    response = c.post(
+        '/sequence_samples/by-uids', headers=headers, json={'uids': [seq_samples_client['sample_w1_uid']]}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+
+
+@readonly_db
+def test_get_sequence_samples_by_uids_limit(seq_samples_client):
+    c = seq_samples_client['client']
+    headers = workspace_headers(seq_samples_client['token_owner_w1'], seq_samples_client['w1'])
+    uids = [f'S{i}' for i in range(MAX_BULK_LOOKUP + 1)]
+    assert c.post('/sequence_samples/by-uids', headers=headers, json={'uids': uids}).status_code == 422
 
 
 @readonly_db

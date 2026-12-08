@@ -6,9 +6,9 @@ import {
   TableRow, Tooltip, Typography,
 } from '@mui/material';
 import {
-  openCloningDBHttpClient, endpoints, BulkUploadModal, MAX_CONCURRENT_CHECKS, runWithConcurrency, SequenceSelect,
+  openCloningDBHttpClient, endpoints, BulkUploadModal, SequenceSelect,
 } from '@opencloning/opencloningdb';
-import { useBackendHttpClient, useLoadingTask } from '@opencloning/ui/hooks';
+import { useLoadingTask } from '@opencloning/ui/hooks';
 import { readSequencingFile } from '@opencloning/utils/readNwrite';
 import error2String from '@opencloning/utils/error2String';
 import useAppAlerts from '../../hooks/useAppAlerts';
@@ -16,8 +16,9 @@ import {
   fastqSampleName, finalFastqFilesFromZip, isAlreadyLinked, linkEntries, linkRow, linkRowStatuses, newSampleCount,
   sortLinkRows, withMatches, withTarget,
 } from '../../utils/bulk_upload';
-import { fetchSampleByUid } from '../../utils/sample_queries';
+import { fetchSamplesByUids } from '../../utils/sample_queries';
 import plural from '../../utils/plural';
+import circularSeguid from '../../utils/seguid';
 import SampleTargetSelect from './SampleTargetSelect';
 
 /** Samples can only be created for real sequences, not templates. */
@@ -27,15 +28,13 @@ const LOOKUP_TIMEOUT_MS = 30000;
 const isRealSequence = (sequence) => sequence.type === 'sequence';
 
 /**
- * The sequences without samples that are the read of the file circularised (whole-plasmid sequencing), or null if
- * the file cannot be read or checked (so that one file does not stop the others).
+ * The SEGUID of the read of the file circularised (whole-plasmid sequencing), or null if the file cannot be read
+ * (so that one file does not stop the others).
  */
-async function exactMatches(backendHttpClient, file) {
+async function readSeguid(file) {
   try {
     const { teselaJson } = await readSequencingFile(file);
-    const { data: seguid } = await backendHttpClient.post('seguid', { sequence: teselaJson.sequence, circular: true });
-    const { data } = await openCloningDBHttpClient.get(endpoints.sequencesBySeguid(seguid), { params: { without_samples: true } });
-    return data;
+    return await circularSeguid(teselaJson.sequence);
   } catch {
     // Reported in the summary of the matches
     return null;
@@ -125,7 +124,6 @@ export default function BulkLinkSequencingFilesButton() {
   const [run, setRun] = React.useState(null);
   const { addAlert, addErrorAlert } = useAppAlerts();
   const queryClient = useQueryClient();
-  const backendHttpClient = useBackendHttpClient();
 
   // changes: the fields to change, or a function of the current row that returns the new row
   const updateRow = (index, changes) => setRun((current) => ({
@@ -138,20 +136,15 @@ export default function BulkLinkSequencingFilesButton() {
 
   const withLoading = useLoadingTask();
   const readZip = useMutation({
-    // The UI is blocked while the zip is read, with the progress of the sample lookups
+    // The UI is blocked while the zip is read and the samples are looked up
     mutationFn: (zipFile) => withLoading(async (setMessage) => {
       const files = await finalFastqFilesFromZip(zipFile);
-      let done = 0;
-      setMessage(`Looking up samples (0/${files.length})...`);
+      setMessage(`Looking up the samples of ${plural(files.length, 'file')}...`);
       // The sample whose UID is the sample name of the file, if any
-      const samples = await runWithConcurrency(files, MAX_CONCURRENT_CHECKS, async (file) => {
-        const sample = await fetchSampleByUid(fastqSampleName(file), { timeout: LOOKUP_TIMEOUT_MS });
-        done += 1;
-        setMessage(`Looking up samples (${done}/${files.length})...`);
-        return sample;
-      });
+      const samples = await fetchSamplesByUids(files.map(fastqSampleName), { timeout: LOOKUP_TIMEOUT_MS });
+      const sampleOf = (file) => samples.get(fastqSampleName(file).toLowerCase()) ?? null;
       // Sorted only here, so that rows do not move while the user fills them in
-      const rows = sortLinkRows(files.map((file, i) => linkRow(file, samples[i])));
+      const rows = sortLinkRows(files.map((file) => linkRow(file, sampleOf(file))));
       return { zipName: zipFile.name, fileCount: rows.length, rows };
     }, `Reading ${zipFile.name}...`),
     onSuccess: (data) => (data.rows.length > 0
@@ -164,8 +157,14 @@ export default function BulkLinkSequencingFilesButton() {
     mutationFn: async () => {
       // Only the rows without sample, the user's choices are not changed
       const indexes = run.rows.map((row, i) => (!row.skip && !row.uid ? i : null)).filter((i) => i !== null);
-      const matches = await runWithConcurrency(indexes, MAX_CONCURRENT_CHECKS, (i) => exactMatches(backendHttpClient, run.rows[i].file));
-      return indexes.map((index, i) => ({ index, matches: matches[i] }));
+      // The files are read and their SEGUIDs computed here, then the sequences without samples of all of them
+      // are looked up at once
+      const seguids = await Promise.all(indexes.map((i) => readSeguid(run.rows[i].file)));
+      const { data: sequencesBySeguid } = await openCloningDBHttpClient.post(endpoints.sequencesBySeguids, {
+        seguids: [...new Set(seguids.filter((seguid) => seguid !== null))],
+        without_samples: true,
+      });
+      return indexes.map((index, i) => ({ index, matches: seguids[i] === null ? null : sequencesBySeguid[seguids[i]] }));
     },
     onSuccess: (results) => {
       const matchesByIndex = Object.fromEntries(results.map(({ index, matches }) => [index, matches]));
