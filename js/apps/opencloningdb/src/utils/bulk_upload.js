@@ -1,26 +1,9 @@
 import { extractFilesFromZip } from '@opencloning/utils/readNwrite';
+import { rowsInfoByStatus } from '@opencloning/opencloningdb/bulkUploadUtils';
 import { SEQUENCE_TYPE_LABELS } from './query_utils';
 import { sampleUidError } from './sample_uid';
 
 export const VALID_TEMPLATE_SEQUENCE_TYPE_KEYS = Object.keys(SEQUENCE_TYPE_LABELS);
-
-/** Rows info of a bulk preview (see BulkUploadPreviewTableWrapper), from the status of each row. */
-function rowsInfoByStatus(rows, statusOf) {
-  const errorRows = rows.filter((row) => statusOf(row) === 'error');
-  const warningRows = rows.filter((row) => statusOf(row) === 'warning');
-  const clearRows = rows.filter((row) => statusOf(row) === 'clear');
-  return {
-    errorRows,
-    warningRows,
-    clearRows,
-    orderedRows: [...errorRows, ...warningRows, ...clearRows],
-    clearAndWarningRows: [...warningRows, ...clearRows],
-    clearRowsCount: clearRows.length,
-    warningRowsCount: warningRows.length,
-    errorRowsCount: errorRows.length,
-    totalRowsCount: rows.length,
-  };
-}
 
 export function normalizeTemplateSequenceSubmission(row) {
   return {
