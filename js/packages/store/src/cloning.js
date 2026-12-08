@@ -372,6 +372,12 @@ const reducer = {
     state.loadingTasks.push(action.payload);
   },
 
+  updateLoadingTask(state, action) {
+    const { id, message } = action.payload;
+    const task = state.loadingTasks.find((t) => t.id === id);
+    if (task) task.message = message;
+  },
+
   stopLoadingTask(state, action) {
     state.loadingTasks = state.loadingTasks.filter((t) => t.id !== action.payload);
   },

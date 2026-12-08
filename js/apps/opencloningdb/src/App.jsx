@@ -5,6 +5,7 @@ import { AppBar, Toolbar, Typography, Tabs, Tab, Box } from '@mui/material';
 import { useSelector } from 'react-redux';
 import { ConfigProvider } from '@opencloning/ui/providers/ConfigProvider';
 import { DatabaseProvider } from '@opencloning/ui/providers/DatabaseContext';
+import { LoadingBackdrop } from '@opencloning/ui/components';
 import AppAlerts from './components/AppAlerts';
 import AppBarUserMenu from './components/AppBarUserMenu';
 import SwitchWorkspaceDialog from './components/SwitchWorkspaceDialog';
@@ -87,6 +88,8 @@ function AppLayout() {
       <Box sx={{zIndex: 9000}}>
         <AppAlerts />
       </Box>
+      {/* Blocks the UI during long tasks (useLoadingTask). The design page has its own, in <OpenCloning /> */}
+      {currentTab !== '/design' && <LoadingBackdrop />}
       <Routes>
         <Route path="/" element={<Navigate to="/sequences" replace />} />
         <Route path="/workspace" element={<WorkspacePage />} />

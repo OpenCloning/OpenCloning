@@ -8,7 +8,7 @@ import {
 import {
   openCloningDBHttpClient, endpoints, BulkUploadModal, MAX_CONCURRENT_CHECKS, runWithConcurrency, SequenceSelect,
 } from '@opencloning/opencloningdb';
-import { useBackendHttpClient } from '@opencloning/ui/hooks';
+import { useBackendHttpClient, useLoadingTask } from '@opencloning/ui/hooks';
 import { readSequencingFile } from '@opencloning/utils/readNwrite';
 import error2String from '@opencloning/utils/error2String';
 import useAppAlerts from '../../hooks/useAppAlerts';
@@ -134,15 +134,24 @@ export default function BulkLinkSequencingFilesButton() {
     }),
   }));
 
+  const withLoading = useLoadingTask();
   const readZip = useMutation({
-    mutationFn: async (zipFile) => {
+    // The UI is blocked while the zip is read, with the progress of the sample lookups
+    mutationFn: (zipFile) => withLoading(async (setMessage) => {
       const files = await finalFastqFilesFromZip(zipFile);
+      let done = 0;
+      setMessage(`Looking up samples (0/${files.length})...`);
       // The sample whose UID is the sample name of the file, if any
-      const samples = await runWithConcurrency(files, MAX_CONCURRENT_CHECKS, (file) => fetchSampleByUid(fastqSampleName(file)));
+      const samples = await runWithConcurrency(files, MAX_CONCURRENT_CHECKS, async (file) => {
+        const sample = await fetchSampleByUid(fastqSampleName(file));
+        done += 1;
+        setMessage(`Looking up samples (${done}/${files.length})...`);
+        return sample;
+      });
       // Sorted only here, so that rows do not move while the user fills them in
       const rows = sortLinkRows(files.map((file, i) => linkRow(file, samples[i])));
       return { zipName: zipFile.name, fileCount: rows.length, rows };
-    },
+    }, `Reading ${zipFile.name}...`),
     onSuccess: (data) => (data.rows.length > 0
       ? setRun(data)
       : addAlert({ message: `No .final.fastq files found in ${data.zipName}`, severity: 'error' })),

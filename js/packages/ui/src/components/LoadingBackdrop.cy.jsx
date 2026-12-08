@@ -24,6 +24,22 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
+function ProgressHarness({ steps }) {
+  const withLoading = useLoadingTask();
+  const run = () => withLoading(async (setMessage) => {
+    for (let i = 0; i < steps.length; i += 1) {
+      await steps[i];
+      setMessage(`Step ${i + 1}/${steps.length}`);
+    }
+  }, 'Starting...');
+  return (
+    <>
+      <Button onClick={run}>Run</Button>
+      <LoadingBackdrop />
+    </>
+  );
+}
+
 describe('<LoadingBackdrop /> and useLoadingTask', () => {
   it('blocks the UI while tasks run, showing the most recent message', () => {
     const outer = deferred();
@@ -49,6 +65,18 @@ describe('<LoadingBackdrop /> and useLoadingTask', () => {
     cy.contains('button', 'Run').click();
     cy.get('.loading-backdrop').should('be.visible');
     cy.then(() => outer.reject(new Error('boom')));
+    cy.get('.loading-backdrop').should('not.be.visible');
+  });
+
+  it('updates the message while the task runs', () => {
+    const steps = [deferred(), deferred()];
+    cy.mount(<ProgressHarness steps={steps.map((step) => step.promise)} />);
+
+    cy.contains('button', 'Run').click();
+    cy.get('.loading-backdrop').should('be.visible').and('contain', 'Starting...');
+    cy.then(() => steps[0].resolve());
+    cy.get('.loading-backdrop').should('contain', 'Step 1/2');
+    cy.then(() => steps[1].resolve());
     cy.get('.loading-backdrop').should('not.be.visible');
   });
 });
