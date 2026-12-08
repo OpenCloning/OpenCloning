@@ -18,7 +18,9 @@ export default function QuerySelect({
   autocompleteProps = {},
   inputProps = {},
   onClear = () => {},
-  noOptionsAction = null, // { label: string, onClick: () => void }
+  // { label: string, onClick: (inputValue) => any }. The typed text is cleared once onClick
+  // resolves, unless it resolves to false (e.g. the action failed and the user may retry).
+  noOptionsAction = null,
   ...rest
 }) {
   const queryResult = useQuery(query);
@@ -52,15 +54,22 @@ export default function QuerySelect({
 
   const autocompleteValue = effectiveValue !== undefined ? effectiveValue : (multiple ? [] : null);
 
+  const handleNoOptionsAction = React.useCallback(async () => {
+    const result = await noOptionsAction.onClick(inputValue);
+    if (result === false) return;
+    setInputValue('');
+    onClear();
+  }, [noOptionsAction, inputValue, onClear]);
+
   const noOptionsText = React.useMemo(() => {
     if (noOptionsAction) {
-      return <ListItemButton onClick={() => noOptionsAction.onClick(inputValue)}>
+      return <ListItemButton onClick={handleNoOptionsAction}>
         <AddCircleIcon color="success" />
         <Box component="em" sx={{ ml: 1 }}>{noOptionsAction.label}</Box>
       </ListItemButton>
     }
     return undefined;
-  }, [noOptionsAction, inputValue]);
+  }, [noOptionsAction, handleNoOptionsAction]);
 
   return (
     <QueryStatusWrapper renderIfLoading={autoComplete} queryResult={queryResult} loadingMessage={loadingMessage} errorMessage={errorMessage}>

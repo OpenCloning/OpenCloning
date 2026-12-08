@@ -7,8 +7,8 @@ import useCreateTagMutation from './useCreateTagMutation';
 
 /**
  * Multi-select of the workspace tags. value and onChange use arrays of tag ids.
- * If allowCreate, a tag that does not exist can be created from the options popup,
- * and it is added to the selection. onCreateError receives the error if the creation fails.
+ * If allowCreate, a tag that does not exist can be created from the options popup:
+ * it is added to the selection and the typed text is cleared. onCreateError receives the error if the creation fails.
  */
 function TagMultiSelect({ onChange, label = 'Tags', value, excludeTagIds = [], allowCreate = true, onCreateError, ...rest }) {
   const query = React.useMemo(() => ({
@@ -33,11 +33,12 @@ function TagMultiSelect({ onChange, label = 'Tags', value, excludeTagIds = [], a
     try {
       createdTag = await createTagMutation.mutateAsync(inputValue);
     } catch {
-      // Reported by onError
-      return;
+      // reported by onError; false keeps the typed name in the input so the user can fix it
+      return false;
     }
     const selectedTagIds = value || [];
     onChange(selectedTagIds.includes(createdTag.id) ? selectedTagIds : [...selectedTagIds, createdTag.id]);
+    return true;
   }, [createTagMutation, onChange, value]);
 
   return (

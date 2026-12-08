@@ -62,6 +62,8 @@ describe('<TagMultiSelect />', () => {
     cy.wait('@getTagsAfterCreate');
     cy.get('@onChangeSpy').should('have.been.calledWith', [3]);
     cy.get('.MuiChip-root').contains('new_tag').should('exist');
+    // the typed name is cleared once the tag is created
+    cy.get('input').should('have.value', '');
   });
 
   it('calls onCreateError when creating a tag fails', () => {
@@ -76,6 +78,8 @@ describe('<TagMultiSelect />', () => {
     cy.get('@onCreateErrorSpy').should('have.been.calledOnce');
     cy.get('@onCreateErrorSpy').its('lastCall.args.0.response.data.detail').should('equal', 'Tag already exists');
     cy.get('@onChangeSpy').should('not.have.been.called');
+    // the typed name is kept, so the user can fix it
+    cy.get('input').should('have.value', 'tag_three');
   });
 
   it('does not offer to create tags if allowCreate is false', () => {
