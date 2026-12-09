@@ -1143,7 +1143,7 @@ wheels = [
 
 [[package]]
 name = "opencloning"
-version = "2.2.2"
+version = "3.0.0"
 source = { editable = "packages/opencloning" }
 dependencies = [
     { name = "beautifulsoup4" },
@@ -1180,7 +1180,7 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "httpx2", specifier = ">=2.16.0" },
     { name = "networkx", specifier = ">=3.6.1" },
-    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.2" },
+    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.1" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pairwise-alignments-to-msa", specifier = ">=0.1.1" },
     { name = "pandas", specifier = ">=3.1.1,<4" },
@@ -1198,7 +1198,7 @@ requires-dist = [
 
 [[package]]
 name = "opencloning-cli"
-version = "2.2.2"
+version = "3.0.0"
 source = { editable = "packages/opencloning-cli" }
 dependencies = [
     { name = "opencloning-db" },
@@ -1213,7 +1213,7 @@ requires-dist = [
 
 [[package]]
 name = "opencloning-db"
-version = "2.2.2"
+version = "3.0.0"
 source = { editable = "packages/opencloning-db" }
 dependencies = [
     { name = "alembic" },
@@ -1237,7 +1237,7 @@ requires-dist = [
     { name = "fastapi-pagination", specifier = ">=0.16.2,<0.17" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "opencloning", editable = "packages/opencloning" },
-    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.2" },
+    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9,<4" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.14.4" },
     { name = "pydna", specifier = "==5.5.17b1" },
