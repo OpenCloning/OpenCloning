@@ -5,9 +5,8 @@ FROM manulera/opencloningfrontend:${FRONTEND_TAG} AS frontend
 
 FROM manulera/opencloningbackend:${BACKEND_TAG} AS backend
 WORKDIR /home/backend
-COPY --from=frontend /build ./frontend
-
-USER backend
+# Owned by root, like the rest of the app: the nonroot user that runs it cannot modify it
+COPY --from=frontend --chown=0:0 /build ./frontend
 
 ENV SERVE_FRONTEND=1
 ENV BACKEND_URL="/"
@@ -19,4 +18,4 @@ ENV ENABLE_ASSEMBLER=false
 ARG OPENCLONING_VERSION=""
 ENV OPENCLONING_VERSION=${OPENCLONING_VERSION}
 
-CMD ["bash", "docker_entrypoint.sh"]
+# The backend image is distroless (no shell): its user (nonroot) and CMD (gunicorn) are kept

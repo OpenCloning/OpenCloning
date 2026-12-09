@@ -3,3 +3,6 @@
 
 # Certificates
 certs/
+
+# Data of the local eLabFTW (just docker-serve-elabftw)
+integrations/elabFTW/data/

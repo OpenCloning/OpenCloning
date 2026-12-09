@@ -114,3 +114,27 @@ cypress-open *args:
 # All pre-commit checks on all files
 lint:
     pre-commit run --all-files
+
+# Build the eLabFTW images from the local repo (served under /opencloning/), all tagged :local
+[group('docker')]
+docker-build-elabftw:
+    docker build -f python/docker/opencloning.Dockerfile --build-arg APP_TARGET=cloning -t manulera/opencloningbackend:local python
+    docker build --build-arg BASE_URL=/opencloning/ -t manulera/opencloningfrontend:local js
+    docker build --build-arg BACKEND_TAG=local --build-arg FRONTEND_TAG=local -t manulera/opencloning:local .
+
+# Serve eLabFTW (https://localhost) with the :local OpenCloning image, e.g. just docker-serve-elabftw --force-recreate
+[working-directory: 'integrations/elabFTW']
+[group('docker')]
+docker-serve-elabftw *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # eLabFTW v6 runs as a non-root user, which must own the folders it mounts: run it as you,
+    # and create them as you (Docker would create them owned by root)
+    mkdir -p data/web data/exports data/cache data/mysql
+    OPENCLONING_TAG=local ELABFTW_UID=$(id -u) ELABFTW_GID=$(id -g) docker compose up {{args}}
+
+# Create resource types, templates, plasmids and primers in a local eLabFTW (asks for an API key)
+[working-directory: 'integrations/elabFTW']
+[group('docker')]
+setup-elabftw *args:
+    uv run setup_elabftw.py {{args}}
