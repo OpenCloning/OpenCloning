@@ -25,8 +25,8 @@ services:
   # No ports published: the app reaches it as http://plannotate:8000 (the db network namespace it
   # shares is on the compose network).
   plannotate:
-    # Built for amd64 and arm64 (Apple Silicon). Versions: https://github.com/OpenCloning/plannotate-api/releases
-    image: manulera/plannotate-api-v2:1.0.0
+    # Built for amd64 and arm64 (Apple Silicon): https://github.com/OpenCloning/plannotate-api
+    image: manulera/plannotate-api-v2
     restart: unless-stopped
 
   app:
