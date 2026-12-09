@@ -377,7 +377,12 @@ def find_primer_binding_sites(
     for _, start, length in primer_template_overlap(
         primer, template, limit=minimal_annealing, mismatches=allowed_mismatches
     ):
-        candidates.add((start + length, 1))
+        three_prime_end = start + length
+        # With mismatches the match can be only a few bases past the origin, while the rest of the
+        # primer anneals before it: in the repeated sequence, that is right before the second copy
+        if template.circular and three_prime_end < len(primer_seq):
+            three_prime_end += len(template_seq)
+        candidates.add((three_prime_end, 1))
     for start, _, _ in primer_template_overlap(
         template, primer.reverse_complement(), limit=minimal_annealing, mismatches=allowed_mismatches
     ):
@@ -387,10 +392,10 @@ def find_primer_binding_sites(
     for three_prime_end, strand in candidates:
         if strand == 1:
             # The primer is read right to left along the watson strand, so both the template
-            # and the primer are reversed to walk in a single direction
-            length, mismatches = _extend_binding_site(
-                search_space[:three_prime_end][::-1], primer_seq[::-1], 0, allowed_mismatches
-            )
+            # and the primer are reversed to walk in a single direction. The walk never goes
+            # further than the length of the primer
+            window = search_space[max(0, three_prime_end - len(primer_seq)) : three_prime_end]
+            length, mismatches = _extend_binding_site(window[::-1], primer_seq[::-1], 0, allowed_mismatches)
             start, end = three_prime_end - length, three_prime_end
         else:
             length, mismatches = _extend_binding_site(
@@ -403,9 +408,10 @@ def find_primer_binding_sites(
         # do not anneal, so they do not count towards it
         if length - mismatches < minimal_annealing:
             continue
-        # For circular templates the same site is found twice unless it spans the origin
+        # For circular templates a site can be found in the second copy of the sequence: it is
+        # moved to the first one, where the set merges it with the same site if found there too
         if start >= len(template_seq):
-            continue
+            start, end = start - len(template_seq), end - len(template_seq)
         sites.add((start, end, strand, mismatches))
 
     return sorted(sites)
@@ -512,8 +518,11 @@ def annotate_primer_binding_sites(
     there is nothing to decide on.
     """
     output = copy.deepcopy(template)
-    template_seq = _as_matching_string(template.seq)
+    # A site of a circular template can run past its end, hence the doubled sequence
+    doubled_template_seq = _as_matching_string(template.seq) * 2
     features = list()
+    # Sites left out by minimal_tm count as well, since they cost the same to compute
+    number_of_sites = 0
     # The same duplex is often formed more than once (e.g. a primer with two binding sites),
     # and the melting temperature calls are by far the most expensive part. Two sites of the
     # same primer can pair with different template bases, so the template is part of the key
@@ -533,14 +542,20 @@ def annotate_primer_binding_sites(
     for primer in primers:
         primer_seq = _as_matching_string(primer.seq)
         primer_tm = melting_temperature(primer_seq)
-        for start, end, strand, mismatches in find_primer_binding_sites(
-            template, primer, minimal_annealing, allowed_mismatches
-        ):
+        sites = find_primer_binding_sites(template, primer, minimal_annealing, allowed_mismatches)
+        # Checked before computing the melting temperatures, which are the expensive part
+        number_of_sites += len(sites)
+        if number_of_sites > max_sites:
+            raise HTTPException(
+                400,
+                f'Too many binding sites found (more than {max_sites}). '
+                'Try increasing the minimal annealing length or removing short primers.',
+            )
+        for start, end, strand, mismatches in sites:
             # The match is anchored on the 3' end, so that is the part of the primer that pairs
             bound_seq = primer_seq[-(end - start) :]
-            # The bases of the template the primer pairs with, read 5'->3' along the primer.
-            # A site of a circular template can run past its end, hence the doubled sequence
-            template_part = (template_seq * 2)[start:end]
+            # The bases of the template the primer pairs with, read 5'->3' along the primer
+            template_part = doubled_template_seq[start:end]
             if strand == -1:
                 template_part = reverse_complement(template_part)
             tm = melting_temperature(bound_seq, template_part)
@@ -563,13 +578,6 @@ def annotate_primer_binding_sites(
                     },
                 )
             )
-
-    if len(features) > max_sites:
-        raise HTTPException(
-            400,
-            f'Too many binding sites found ({len(features)}, maximum is {max_sites}). '
-            'Try increasing the minimal annealing length or removing short primers.',
-        )
 
     output.features = [f for f in output.features if PRIMER_MAPPING_QUALIFIER not in f.qualifiers] + features
     return output

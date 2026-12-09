@@ -110,7 +110,11 @@ function MapPrimersOptions({ numberOfPrimers, values, setValues }) {
           value={values.minimalTm}
           onChange={onChange('minimalTm')}
           helperText="Leave empty to keep every binding site"
-          slotProps={{ input: { endAdornment: <InputAdornment position="end">°C</InputAdornment> } }}
+          slotProps={{
+            input: { endAdornment: <InputAdornment position="end">°C</InputAdornment> },
+            // Otherwise the browser only accepts whole numbers
+            htmlInput: { step: 'any' },
+          }}
         />
       </Stack>
     </>

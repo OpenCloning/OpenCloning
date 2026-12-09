@@ -20,10 +20,10 @@ function openMapPrimersDialog() {
 describe('Map primers onto a sequence', () => {
   beforeEach(() => {
     cy.visit('/');
-    manuallyTypeSequence(template);
   });
 
   it('annotates the binding sites in place, and shows a summary', () => {
+    manuallyTypeSequence(template);
     addPrimer('fwd', fwd);
     addPrimer('rev', rev);
     addPrimer('other', other);
@@ -31,7 +31,7 @@ describe('Map primers onto a sequence', () => {
       openMapPrimersDialog();
       cy.get('.annotate-sequence-dialog').contains('the 3 primers of the Primers tab');
       cy.get('.annotate-sequence-dialog button').contains('Annotate').click();
-      cy.get('.MuiAlert-message').contains('Mapped 2 primer binding sites');
+      cy.get('.MuiAlert-message', { timeout: 20000 }).contains('Mapped 2 primer binding sites');
       cy.get('.annotate-sequence-dialog').should('not.exist');
 
       cy.window().its('store').invoke('getState').then((state) => {
@@ -64,16 +64,17 @@ describe('Map primers onto a sequence', () => {
   });
 
   it('allows mismatches, and replaces a previous mapping', () => {
+    manuallyTypeSequence(template);
     addPrimer('fwd_mismatch', fwdMismatch);
     openMapPrimersDialog();
     cy.get('.annotate-sequence-dialog button').contains('Annotate').click();
-    cy.get('.MuiAlert-message').contains('No primer binds this sequence');
+    cy.get('.MuiAlert-message', { timeout: 20000 }).contains('No primer binds this sequence');
     cy.get('li#source-1 .primer-mapping-summary').should('not.exist');
 
     openMapPrimersDialog();
     setInputValue('Mismatches allowed', '1', '.annotate-sequence-dialog');
     cy.get('.annotate-sequence-dialog button').contains('Annotate').click();
-    cy.get('.MuiAlert-message').contains('Mapped 1 primer binding site');
+    cy.get('.MuiAlert-message', { timeout: 20000 }).contains('Mapped 1 primer binding site');
     cy.get('li#source-1 .primer-mapping-summary button').contains('See summary').click();
     cy.get('.primer-mapping-summary-dialog tbody tr').should('have.length', 1);
     cy.get('.primer-mapping-summary-dialog tbody tr td').eq(4).should('have.text', '1');
@@ -86,10 +87,11 @@ describe('Map primers onto a sequence', () => {
     openMapPrimersDialog();
     setInputValue('Mismatches allowed', '1', '.annotate-sequence-dialog');
     cy.get('.annotate-sequence-dialog button').contains('Annotate').click();
-    cy.get('li#source-1 .primer-mapping-summary').contains('1 primer binding site mapped');
+    cy.get('li#source-1 .primer-mapping-summary', { timeout: 20000 }).contains('1 primer binding site mapped');
   });
 
   it('cannot be submitted without primers or with invalid parameters', () => {
+    manuallyTypeSequence(template);
     openMapPrimersDialog();
     cy.get('.annotate-sequence-dialog').contains('Add primers in the Primers tab');
     cy.get('.annotate-sequence-dialog button').contains('Annotate').should('be.disabled');
@@ -102,14 +104,14 @@ describe('Map primers onto a sequence', () => {
     cy.get('.annotate-sequence-dialog button').contains('Annotate').should('be.disabled');
   });
 
-  it('shows errors in the dialog', () => {
-    addPrimer('fwd', fwd);
-    cy.intercept('POST', '**/annotate/primer_binding_sites*', {
-      statusCode: 400, body: { detail: 'Too many binding sites found' },
-    }).as('annotate');
+  it('shows errors of the backend in the dialog', () => {
+    // A repetitive sequence that a short primer binds in more places than allowed
+    manuallyTypeSequence('AT'.repeat(300));
+    addPrimer('repeat', 'ATATATATATATAT');
     openMapPrimersDialog();
     cy.get('.annotate-sequence-dialog button').contains('Annotate').click();
-    cy.wait('@annotate');
-    cy.get('.annotate-sequence-dialog .MuiAlert-message').contains('Too many binding sites found');
+    cy.get('.annotate-sequence-dialog .MuiAlert-message', { timeout: 20000 }).contains('Too many binding sites found');
+    cy.window().its('store').invoke('getState').its('cloning.sequences.0.file_content')
+      .should('not.contain', 'primer_bind');
   });
 });

@@ -563,6 +563,22 @@ class PrimerBindingSitesTest(PrimerBindingSitesFixture, unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn(expected_location, response.json()['file_content'])
 
+    def test_site_with_a_mismatch_spanning_the_origin(self):
+        # With a mismatch, pydna only returns the 3 bases of the primer past the origin, and the
+        # rest of the site is before it. The same site is found wherever the origin is
+        template = Dseqrecord('CCCGTAAAAACGTTTTTGGGGGACGT', circular=True)
+        primer = [{'id': 2, 'name': 'origin_spanner', 'sequence': 'ACGTCACGT'}]
+        for shift, expected_location in ((0, 'join(23..26,1..5)'), (22, '1..9')):
+            response = self.annotate(
+                primer,
+                sequence=format_sequence_genbank(template.shifted(shift)).model_dump(),
+                minimal_annealing=8,
+                allowed_mismatches=1,
+            )
+            self.assertIn(expected_location, response.json()['file_content'])
+            (site,) = self.sites(response)
+            self.assertEqual(site['mismatches'], 1)
+
     def test_linear_sequence_does_not_wrap(self):
         template = Dseqrecord('CCCGTAAAAACGTTTTTGGGGGACGT', circular=False)
         response = self.annotate(
@@ -589,6 +605,14 @@ class PrimerBindingSitesTest(PrimerBindingSitesFixture, unittest.TestCase):
         template = Dseqrecord('AT' * 5000, circular=True)
         primers = [{'id': 2, 'name': 'short', 'sequence': 'ATATATATATATAT'}]
         response = self.annotate(primers, sequence=format_sequence_genbank(template).model_dump())
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Too many binding sites', response.json()['detail'])
+
+    def test_sites_left_out_by_minimal_tm_count_towards_the_limit(self):
+        # The limit is on the work, not on the features returned
+        template = Dseqrecord('AT' * 5000, circular=True)
+        primers = [{'id': 2, 'name': 'short', 'sequence': 'ATATATATATATAT'}]
+        response = self.annotate(primers, sequence=format_sequence_genbank(template).model_dump(), minimal_tm=90)
         self.assertEqual(response.status_code, 400)
         self.assertIn('Too many binding sites', response.json()['detail'])
 
