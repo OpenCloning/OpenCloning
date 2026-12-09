@@ -8,7 +8,7 @@ authors = [{ name = "Manuel Lera-Ramirez", email = "manulera14@gmail.com" }]
 requires-python = ">=3.12,<4"
 dependencies = [
     "opencloning",
-    "opencloning-linkml[migration]>=2.0.0",
+    "opencloning-linkml[migration]>=2.0.2",
     "biopython>=1.88",
     "fastapi>=0.165.1",
     "mcp>=2.3,<3",

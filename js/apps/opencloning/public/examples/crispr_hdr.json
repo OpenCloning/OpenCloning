@@ -147,7 +147,7 @@
   ],
   "description": "Replacing a fragment in the ase1 ORF by a 3xHA tag, using CRISPR-HDR",
   "files": null,
-  "schema_version": "2.0.1",
+  "schema_version": "2.0.2",
   "backend_version": null,
   "frontend_version": null
 }
