@@ -139,7 +139,7 @@
   "primers": [],
   "description": "",
   "files": null,
-  "schema_version": "2.0.1",
+  "schema_version": "2.0.2",
   "backend_version": "1.3.6.dev5+g7edd95ca8",
   "frontend_version": "__VERSION__"
 }

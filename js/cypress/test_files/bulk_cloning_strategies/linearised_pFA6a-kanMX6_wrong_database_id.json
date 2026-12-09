@@ -51,7 +51,7 @@
   "primers": [],
   "description": "",
   "files": null,
-  "schema_version": "2.0.1",
+  "schema_version": "2.0.2",
   "backend_version": "1.2.10.post1.dev0+ce99f69",
   "frontend_version": "__VERSION__"
 }

@@ -1180,7 +1180,7 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "httpx2", specifier = ">=2.16.0" },
     { name = "networkx", specifier = ">=3.6.1" },
-    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.1" },
+    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.2" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pairwise-alignments-to-msa", specifier = ">=0.1.1" },
     { name = "pandas", specifier = ">=3.1.1,<4" },
@@ -1237,7 +1237,7 @@ requires-dist = [
     { name = "fastapi-pagination", specifier = ">=0.16.2,<0.17" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "opencloning", editable = "packages/opencloning" },
-    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.0" },
+    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.2" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9,<4" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.14.4" },
     { name = "pydna", specifier = "==5.5.17b1" },
@@ -1248,15 +1248,15 @@ requires-dist = [
 
 [[package]]
 name = "opencloning-linkml"
-version = "2.0.1"
+version = "2.0.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dd/71/3a34fcf1835b44c2b4dd427a28ca00806efe56fe6f120dd2c1bcc59a4bb6/opencloning_linkml-2.0.1.tar.gz", hash = "sha256:9de9d680751f4c03c3f0667f777e0284ff448fe100114215a0e24aa27ff19bf9", size = 1263818, upload-time = "2026-12-02T07:17:08.78Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/04/86/c580df00359925025748192b5a7285e6e44ff89e4dc0c014cdb79a55d4e5/opencloning_linkml-2.0.2.tar.gz", hash = "sha256:dafdedc985bf29e18b7d9d327f254f3a4b620fb8f38185a5771ae083dc15e0af", size = 1264733, upload-time = "2026-12-09T13:51:14.595Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2e/8b/51856e62feb3059826ae10414f473487b7e06e0ac05435e40c0daba82cc8/opencloning_linkml-2.0.1-py3-none-any.whl", hash = "sha256:f7c55b8cc8103170451d816d30f31324f9164039fc5472e49b7e93e0091a5aa9", size = 81128, upload-time = "2026-12-02T07:17:07.26Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/9a/b63e5fc64e9c766839c0ee4499b4fd4d4aae214ec586d7c7992101439182/opencloning_linkml-2.0.2-py3-none-any.whl", hash = "sha256:f3016b74024afc356353c292bf4792de2f748abb776c9e4f6d7feb8716f7b150", size = 81321, upload-time = "2026-12-09T13:51:13.378Z" },
 ]
 
 [package.optional-dependencies]
@@ -1288,7 +1288,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.165.1" },
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "opencloning", editable = "packages/opencloning" },
-    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.0" },
+    { name = "opencloning-linkml", extras = ["migration"], specifier = ">=2.0.2" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9,<4" },
     { name = "pydantic", specifier = ">=2.7.1" },
     { name = "pydna", specifier = "==5.5.17b1" },

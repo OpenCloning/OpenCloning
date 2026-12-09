@@ -127,7 +127,7 @@
   "primers": [],
   "description": "EBIC cloning strategy",
   "files": null,
-  "schema_version": "2.0.1",
+  "schema_version": "2.0.2",
   "backend_version": null,
   "frontend_version": null
 }
