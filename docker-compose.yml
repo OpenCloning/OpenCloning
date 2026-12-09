@@ -61,7 +61,10 @@ services:
     # default value: unset
       # - ADDGENE_TOKEN=your_addgene_api_token
     # OpenCloning runs with gunicorn, by default with 2 workers that timeout after 20 seconds,
-    # you can change that with the following variables:
+    # you can change that with the following variables.
+    # A worker computing a cloning step (e.g. an assembly) cannot answer other requests, and
+    # it is restarted if the computation takes longer than GUNICORN_TIMEOUT, so this is also
+    # the time limit of a computation. Waiting for pLannotate or other services does not count.
     # default value: unset
       # - GUNICORN_WORKERS=2
       # - GUNICORN_TIMEOUT=20
