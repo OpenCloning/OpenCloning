@@ -30,7 +30,11 @@ docker exec -it elabftw bin/console db:update
 
 `setup_elabftw.py` creates, through the API, the basics to try the integration: the resource types
 (plasmid, oligo, strain, allele, locus), an empty resource template for each (`plasmid-temp`, ...),
-two plasmids with a GenBank file attached, and a few primers. It asks for an API key, which you create
+two plasmids with a GenBank file attached, and a few primers. It also stores the strategy in
+`historical_plannotate_source.json` (old schema, with an `AnnotationSource`) the way the frontend saves
+sequences (GenBank file + history JSON), to test loading histories with sources that are no longer in the model:
+`pFA6a-kanMX6-plannotate-child-only` (only the annotated sequence saved), and `pFA6a-kanMX6-plannotate-parent`
+then `pFA6a-kanMX6-plannotate-child` (the parent saved first, then the child, linked to it). It asks for an API key, which you create
 in eLabFTW in **My account > API keys** (with read/write access). Run it again at any time: whatever
 already exists is left alone.
 
