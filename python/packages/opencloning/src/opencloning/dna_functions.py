@@ -363,8 +363,10 @@ def find_primer_binding_sites(
     For circular templates, a site that spans the origin has `end` greater than the length
     of the template.
     """
-    primer_seq = _as_matching_string(primer.seq)
     template_seq = _as_matching_string(template.seq)
+    # A site is never longer than the template (on a circular one, it would pair with the same
+    # bases twice), so only that much of the 3' end of the primer can anneal
+    primer_seq = _as_matching_string(primer.seq)[-len(template_seq) :]
     # A site can span the origin of a circular template, so the sequence is repeated,
     # in the same way pydna does it to find the candidate sites
     search_space = template_seq * 2 if template.circular else template_seq
@@ -379,7 +381,8 @@ def find_primer_binding_sites(
     ):
         three_prime_end = start + length
         # With mismatches the match can be only a few bases past the origin, while the rest of the
-        # primer anneals before it: in the repeated sequence, that is right before the second copy
+        # primer anneals before it: in the repeated sequence, that is right before the second copy.
+        # An anchor already in the second copy has room before it
         if template.circular and three_prime_end < len(primer_seq):
             three_prime_end += len(template_seq)
         candidates.add((three_prime_end, 1))

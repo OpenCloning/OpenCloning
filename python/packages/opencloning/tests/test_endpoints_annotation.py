@@ -579,6 +579,21 @@ class PrimerBindingSitesTest(PrimerBindingSitesFixture, unittest.TestCase):
             (site,) = self.sites(response)
             self.assertEqual(site['mismatches'], 1)
 
+    def test_primer_longer_than_a_circular_sequence(self):
+        # The match returned by pydna already ends in the second copy of the sequence. The site
+        # covers the whole molecule, and not more: the base before it is its last one
+        template = Dseqrecord('ACGTTGCA', circular=True)
+        response = self.annotate(
+            [{'id': 2, 'name': 'long', 'sequence': 'G' * 17 + 'CAACGTTG'}],
+            sequence=format_sequence_genbank(template).model_dump(),
+            minimal_annealing=8,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('/label="long"', response.json()['file_content'])
+        sites = {(site['strand'], site['end'] - site['start']) for site in self.sites(response)}
+        self.assertIn((1, 8), sites)
+        self.assertTrue(all(length <= len(template) for _, length in sites))
+
     def test_linear_sequence_does_not_wrap(self):
         template = Dseqrecord('CCCGTAAAAACGTTTTTGGGGGACGT', circular=False)
         response = self.annotate(
