@@ -25,10 +25,8 @@ services:
   # No ports published: the app reaches it as http://plannotate:8000 (the db network namespace it
   # shares is on the compose network).
   plannotate:
-    image: manulera/plannotate-api-v2
-    # The image is only built for amd64 for now (no arm64 build of BLAST in bioconda): on Apple Silicon
-    # it runs under emulation, which is slower
-    platform: linux/amd64
+    # Built for amd64 and arm64 (Apple Silicon). Versions: https://github.com/OpenCloning/plannotate-api/releases
+    image: manulera/plannotate-api-v2:1.0.0
     restart: unless-stopped
 
   app:
@@ -56,7 +54,7 @@ services:
       # pLannotate sidecar (not in .env.dev, which is also used outside the dev container)
       PLANNOTATE_URL: http://plannotate:8000
       # Seconds the cloning API waits for an annotation (default 20). The pLannotate server itself gives up
-      # after 300 s, and emulation on Apple Silicon is slow
+      # after 300 s
       PLANNOTATE_TIMEOUT: "300"
       CLAUDE_CONFIG_DIR: /home/dev/.claude
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
