@@ -1,11 +1,19 @@
 import asyncio
+import copy
+from dataclasses import dataclass
 from fastapi import HTTPException
 from urllib.parse import quote
 import math
 from Bio.Restriction.Restriction import RestrictionBatch
-from Bio.Seq import reverse_complement
+from Bio.Seq import Seq, reverse_complement
+from Bio.SeqFeature import SeqFeature, SimpleLocation
+from Bio.SeqUtils import gc_fraction
+from Bio.SeqUtils import MeltingTemp as _melting_temp
 from pydna.dseqrecord import Dseqrecord
 from pydna.dseq import Dseq
+from pydna.primer import Primer as PydnaPrimer
+from pydna.assembly2 import primer_template_overlap
+from pydna.utils import shift_location
 from opencloning_linkml.datamodel import (
     TextFileSequence,
     SequenceFileFormat,
@@ -28,6 +36,7 @@ from pydna.parsers import parse as pydna_parse
 import io
 
 from opencloning.catalogs import iGEM2024_catalog, openDNA_collections_catalog, seva_catalog, snapgene_catalog
+from .primer3_functions import PrimerDesignSettings, primer3_calc_tm
 from . import addgene_api
 from .http_client import get_http_client
 from .ncbi_requests import get_genbank_sequence
@@ -288,6 +297,282 @@ async def get_sequence_from_euroscarf_url(plasmid_id: str) -> Dseqrecord:
         seq = seq.looped()
     seq.source = EuroscarfSource(repository_id=plasmid_id)
     return seq
+
+
+def _as_matching_string(seq) -> str:
+    """Uppercase DNA string with U replaced by T, the form used to compare primers and templates."""
+    return str(seq).upper().replace('U', 'T')
+
+
+# How many matched bases a mismatch has to be paid for by to be worth crossing. Without it
+# the walk spends its budget on the first opportunity, and a 5' tail that does not anneal
+# is pulled into the footprint by the bases that match it by chance.
+MISMATCH_PENALTY = 4
+
+
+def _extend_binding_site(
+    template_seq: str, aligned_primer: str, anchor: int, allowed_mismatches: int
+) -> tuple[int, int]:
+    """Extend a binding site from the 3' end of the primer towards its 5' end.
+
+    `aligned_primer` is the primer written 5'->3' along the watson strand of the template
+    (i.e. reverse complemented for a primer that binds the crick strand), and `anchor` is
+    the position in `template_seq` of the base that pairs with the 3' end of the primer.
+    Both are given in the direction in which the primer is read, so the walk is always
+    towards increasing indices.
+
+    A mismatch on the 3' terminal base rejects the site, whatever the mismatch budget:
+    a polymerase does not extend from an unpaired 3' end, so such a site does not prime.
+
+    Returns `(length, mismatches)` of the run that scores highest, a match being worth one
+    base and a mismatch costing `MISMATCH_PENALTY`. This is not the longest run within the
+    budget: crossing a mismatch has to pay for itself in the bases that follow it, so the
+    walk stops where the primer stops annealing instead of reaching into a 5' tail.
+    """
+    best_length = best_mismatches = best_score = 0
+    length = mismatches = score = 0
+    while length < len(aligned_primer) and anchor + length < len(template_seq):
+        if template_seq[anchor + length] != aligned_primer[length]:
+            if length == 0:
+                return 0, 0
+            if mismatches == allowed_mismatches:
+                break
+            mismatches += 1
+            score -= MISMATCH_PENALTY
+        else:
+            score += 1
+            # The score only grows on a match, so the footprint never ends on a mismatch,
+            # and a tie is resolved towards the shorter run, i.e. towards fewer mismatches
+            if score > best_score:
+                best_score, best_length, best_mismatches = score, length + 1, mismatches
+        length += 1
+    return best_length, best_mismatches
+
+
+def find_primer_binding_sites(
+    template: Dseqrecord, primer: PydnaPrimer, minimal_annealing: int, allowed_mismatches: int
+) -> list[tuple[int, int, int, int]]:
+    """Find all the sites where a primer anneals to a template.
+
+    Returns a sorted list of `(start, end, strand, mismatches)`, where the coordinates are
+    0-based half-open and the strand is 1 for the watson strand and -1 for the crick strand.
+    Matches are anchored on the 3' end of the primer and extended towards its 5' end for as
+    long as they match, so a primer with a 5' tail (e.g. a restriction site) is only
+    annotated over the part that anneals.
+
+    For circular templates, a site that spans the origin has `end` greater than the length
+    of the template.
+    """
+    primer_seq = _as_matching_string(primer.seq)
+    template_seq = _as_matching_string(template.seq)
+    # A site can span the origin of a circular template, so the sequence is repeated,
+    # in the same way pydna does it to find the candidate sites
+    search_space = template_seq * 2 if template.circular else template_seq
+
+    # `primer_template_overlap` locates the candidate sites, but the match it returns is
+    # trimmed at the first mismatch, so the footprint and the mismatch count are recomputed
+    # here. What is kept from it is the position of the 3' end of the primer, which is the
+    # right edge of a forward match and the left edge of a reverse match.
+    candidates = set()
+    for _, start, length in primer_template_overlap(
+        primer, template, limit=minimal_annealing, mismatches=allowed_mismatches
+    ):
+        candidates.add((start + length, 1))
+    for start, _, _ in primer_template_overlap(
+        template, primer.reverse_complement(), limit=minimal_annealing, mismatches=allowed_mismatches
+    ):
+        candidates.add((start, -1))
+
+    sites = set()
+    for three_prime_end, strand in candidates:
+        if strand == 1:
+            # The primer is read right to left along the watson strand, so both the template
+            # and the primer are reversed to walk in a single direction
+            length, mismatches = _extend_binding_site(
+                search_space[:three_prime_end][::-1], primer_seq[::-1], 0, allowed_mismatches
+            )
+            start, end = three_prime_end - length, three_prime_end
+        else:
+            length, mismatches = _extend_binding_site(
+                search_space, reverse_complement(primer_seq), three_prime_end, allowed_mismatches
+            )
+            start, end = three_prime_end, three_prime_end + length
+
+        # A candidate whose perfect seed was shorter than requested can fall below the
+        # minimal annealing length once the mismatches are accounted for. Mismatched bases
+        # do not anneal, so they do not count towards it
+        if length - mismatches < minimal_annealing:
+            continue
+        # For circular templates the same site is found twice unless it spans the origin
+        if start >= len(template_seq):
+            continue
+        sites.add((start, end, strand, mismatches))
+
+    return sorted(sites)
+
+
+def _mismatch_tm_delta(primer_part: str, template_part: str, settings: PrimerDesignSettings) -> float | None:
+    """How much the mismatches of a binding site lower its melting temperature.
+
+    `primer_part` is the bound stretch of the primer and `template_part` the stretch of the
+    template it pairs with, both read 5'->3' along the primer.
+
+    primer3 has no parameters for mismatched pairs, so the destabilisation is taken from
+    Biopython, as the difference between the duplex the primer actually forms and the one it
+    would form against its perfect complement. Both terms use the same tables and the same
+    salt, so the offset between the two implementations cancels and a stretch that matches
+    over its whole length gets exactly zero.
+
+    Returns `None` where the nearest-neighbour model has no parameters for the mismatches,
+    which is the case for two adjacent ones. The parameters were measured for a single
+    internal mismatch, so several of them in one duplex are an extrapolation, and the
+    result is good for ranking sites rather than as a measured temperature.
+    """
+    kwargs = dict(
+        nn_table=_melting_temp.DNA_NN3,
+        imm_table=_melting_temp.DNA_IMM1,
+        # A footprint pairs at both of its ends (`find_primer_binding_sites` rejects a
+        # mismatch on the 3' terminal base and never extends past the last match) and is as
+        # long as the stretch of template it is compared against, so neither the terminal
+        # mismatch nor the dangling end parameters can apply as things stand. They are kept
+        # so that this stays correct if those rules ever change
+        tmm_table=_melting_temp.DNA_TMM1,
+        de_table=_melting_temp.DNA_DE1,
+        Na=settings.primer_salt_monovalent,
+        K=0,
+        Tris=0,
+        Mg=settings.primer_salt_divalent,
+        # The primer is in large excess over the template, and 0.8 mM is what primer3 assumes
+        # for the dNTPs, which the settings do not expose
+        dnac1=settings.primer_dna_conc / 2,
+        dnac2=0,
+        dNTPs=0.8,
+        saltcorr=5,
+    )
+    try:
+        bound = _melting_temp.Tm_NN(primer_part, c_seq=str(Seq(template_part).complement()), **kwargs)
+        perfect = _melting_temp.Tm_NN(primer_part, c_seq=str(Seq(primer_part).complement()), **kwargs)
+    except (ValueError, KeyError):
+        return None
+    return bound - perfect
+
+
+# The qualifier of the primer_bind features added by annotate_primer_binding_sites, which holds the
+# properties of the site, e.g. "mismatches:0; tm:62.0; primer_tm:62.0; gc_content:45.8". The space after
+# the separator is where GenBank wraps the value, otherwise it would be wrapped within a key or a number,
+# and the space that readers put back where they join the lines would end up there.
+PRIMER_MAPPING_QUALIFIER = 'opencloning_primer_mapping'
+
+
+@dataclass(frozen=True)
+class PrimerBindingSite:
+    """A site where a primer anneals to a template, with the properties of the bound duplex."""
+
+    start: int
+    end: int
+    strand: int
+    mismatches: int
+    # Of the stretch that is actually bound, which is shorter than the primer wherever it
+    # does not anneal over its entire length. `None` where the mismatches of the site are
+    # outside what the nearest-neighbour model has parameters for
+    melting_temperature: float | None
+    primer_melting_temperature: float
+    gc_content: float
+
+    def mapping_qualifier(self) -> str:
+        """The value of the PRIMER_MAPPING_QUALIFIER of its feature. A melting temperature that cannot be
+        computed is left out."""
+        values = [('mismatches', str(self.mismatches))]
+        if self.melting_temperature is not None:
+            values.append(('tm', f'{self.melting_temperature:.1f}'))
+        values.append(('primer_tm', f'{self.primer_melting_temperature:.1f}'))
+        values.append(('gc_content', f'{self.gc_content * 100:.1f}'))
+        return '; '.join(f'{key}:{value}' for key, value in values)
+
+
+def annotate_primer_binding_sites(
+    template: Dseqrecord,
+    primers: list[PydnaPrimer],
+    minimal_annealing: int,
+    allowed_mismatches: int,
+    max_sites: int,
+    settings: PrimerDesignSettings,
+    minimal_tm: float | None = None,
+) -> Dseqrecord:
+    """Add a `primer_bind` feature for every site where any of the primers anneals to the template.
+
+    The properties of each site are in the PRIMER_MAPPING_QUALIFIER of its feature, and the whole
+    sequence of the primer in its /note (used by the sequence editor to show the bases that do not
+    anneal). The features of a previous mapping (those with that qualifier) are replaced, the
+    rest are kept.
+
+    Every site has two melting temperatures: that of the stretch which is actually bound, and that
+    of the whole primer. `minimal_tm` filters on the former, since that is the one that says whether
+    the site primes. A site whose melting temperature cannot be computed is never filtered out, as
+    there is nothing to decide on.
+    """
+    output = copy.deepcopy(template)
+    template_seq = _as_matching_string(template.seq)
+    features = list()
+    # The same duplex is often formed more than once (e.g. a primer with two binding sites),
+    # and the melting temperature calls are by far the most expensive part. Two sites of the
+    # same primer can pair with different template bases, so the template is part of the key
+    melting_temperature_cache = dict()
+
+    def melting_temperature(seq: str, paired_with: str | None = None) -> float | None:
+        """Melting temperature of `seq` bound to `paired_with`, or to its complement if given none."""
+        key = (seq, paired_with)
+        if key not in melting_temperature_cache:
+            tm = primer3_calc_tm(seq, settings)
+            if paired_with is not None and paired_with != seq:
+                delta = _mismatch_tm_delta(seq, paired_with, settings)
+                tm = None if delta is None else tm + delta
+            melting_temperature_cache[key] = tm
+        return melting_temperature_cache[key]
+
+    for primer in primers:
+        primer_seq = _as_matching_string(primer.seq)
+        primer_tm = melting_temperature(primer_seq)
+        for start, end, strand, mismatches in find_primer_binding_sites(
+            template, primer, minimal_annealing, allowed_mismatches
+        ):
+            # The match is anchored on the 3' end, so that is the part of the primer that pairs
+            bound_seq = primer_seq[-(end - start) :]
+            # The bases of the template the primer pairs with, read 5'->3' along the primer.
+            # A site of a circular template can run past its end, hence the doubled sequence
+            template_part = (template_seq * 2)[start:end]
+            if strand == -1:
+                template_part = reverse_complement(template_part)
+            tm = melting_temperature(bound_seq, template_part)
+            if minimal_tm is not None and tm is not None and tm < minimal_tm:
+                continue
+            # gc_fraction is only counting characters, so unlike the primer3 calls it is
+            # not worth caching
+            site = PrimerBindingSite(start, end, strand, mismatches, tm, primer_tm, gc_fraction(bound_seq))
+            # shift_location turns a site that spans the origin into a join() location,
+            # which add_feature would not do correctly
+            location = shift_location(SimpleLocation(site.start, site.end, site.strand), 0, len(template))
+            features.append(
+                SeqFeature(
+                    location,
+                    type='primer_bind',
+                    qualifiers={
+                        'label': [primer.name],
+                        'note': [f'sequence: {primer.seq}'],
+                        PRIMER_MAPPING_QUALIFIER: [site.mapping_qualifier()],
+                    },
+                )
+            )
+
+    if len(features) > max_sites:
+        raise HTTPException(
+            400,
+            f'Too many binding sites found ({len(features)}, maximum is {max_sites}). '
+            'Try increasing the minimal annealing length or removing short primers.',
+        )
+
+    output.features = [f for f in output.features if PRIMER_MAPPING_QUALIFIER not in f.qualifiers] + features
+    return output
 
 
 async def annotate_with_plannotate(file_content: str, file_name: str, url: str, timeout: int = 20) -> Dseqrecord:

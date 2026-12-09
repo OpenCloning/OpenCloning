@@ -1,62 +1,24 @@
 import React from 'react';
-import { Alert, FormControlLabel, Radio, RadioGroup, Typography } from '@mui/material';
-import { useDispatch, useStore } from 'react-redux';
+import {
+  Alert, FormControlLabel, InputAdornment, MenuItem, Radio, RadioGroup, Stack, TextField, Typography,
+} from '@mui/material';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { cloningActions } from '@opencloning/store/cloning';
 import error2String from '@opencloning/utils/error2String';
+import { getPrimerMappingSites } from '@opencloning/utils/primerMapping';
 import useBackendHttpClient from '../../hooks/useBackendHttpClient';
 import useCloningAlerts from '../../hooks/useCloningAlerts';
 import useLoadingTask from '../../hooks/useLoadingTask';
 import useStoreEditor from '../../hooks/useStoreEditor';
+import { useConfig } from '../../hooks/useConfig';
 import FormDialog from '../common/FormDialog';
 import ExternalLink from '../common/ExternalLink';
 
 const { updateSequence } = cloningActions;
 
-/** Annotate the features of a sequence with pLannotate, replacing its content (the bases do not change). */
-function AnnotateSequenceDialog({ id, dialogOpen, setDialogOpen }) {
-  const [error, setError] = React.useState(null);
-  const [loading, setLoading] = React.useState(false);
-  const [keepFeatures, setKeepFeatures] = React.useState(false);
-  const store = useStore();
-  const dispatch = useDispatch();
-  const httpClient = useBackendHttpClient();
-  const { addAlert } = useCloningAlerts();
-  const { updateStoreEditor } = useStoreEditor();
-  const withLoading = useLoadingTask();
-
-  const annotate = async () => {
-    const sequence = store.getState().cloning.sequences.find((s) => s.id === id);
-    setError(null);
-    setLoading(true);
-    try {
-      // The response replaces the sequence, so block the UI: it cannot be edited (or the selection changed) meanwhile
-      const { data: newSequence } = await withLoading(
-        () => httpClient.post('annotate/plannotate', sequence, { params: { keep_features: keepFeatures } }),
-        'Annotating with pLannotate...',
-      );
-      dispatch(updateSequence(newSequence));
-      if (store.getState().cloning.mainSequenceId === id) {
-        updateStoreEditor('mainEditor', id);
-      }
-      addAlert({ message: 'Sequence annotated with pLannotate', severity: 'success' });
-      setDialogOpen(false);
-    } catch (e) {
-      setError(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+function PlannotateOptions({ keepFeatures, setKeepFeatures }) {
   return (
-    <FormDialog
-      open={dialogOpen}
-      onClose={() => setDialogOpen(false)}
-      title="Annotate features"
-      submitLabel={loading ? 'Annotating...' : 'Annotate'}
-      submitDisabled={loading}
-      onSubmit={annotate}
-      className="annotate-sequence-dialog"
-    >
+    <>
       <Typography>
         {'Find the features of the sequence with '}
         <ExternalLink href="https://github.com/mmcguffi/pLannotate">pLannotate</ExternalLink>
@@ -94,6 +56,165 @@ function AnnotateSequenceDialog({ id, dialogOpen, setDialogOpen }) {
           )}
         />
       </RadioGroup>
+    </>
+  );
+}
+
+const isInteger = (value, min) => /^\d+$/.test(value) && Number(value) >= min;
+
+/** The parameters of the primer mapping, or null if one is not valid. minimal_tm is left out if empty. */
+function primerMappingParams({ minimalAnnealing, allowedMismatches, minimalTm }) {
+  if (!isInteger(minimalAnnealing, 1) || !isInteger(allowedMismatches, 0)) {
+    return null;
+  }
+  const params = { minimal_annealing: Number(minimalAnnealing), allowed_mismatches: Number(allowedMismatches) };
+  if (minimalTm !== '') {
+    if (Number.isNaN(Number(minimalTm))) {
+      return null;
+    }
+    params.minimal_tm = Number(minimalTm);
+  }
+  return params;
+}
+
+function MapPrimersOptions({ numberOfPrimers, values, setValues }) {
+  const onChange = (key) => (e) => setValues({ ...values, [key]: e.target.value });
+  if (numberOfPrimers === 0) {
+    return <Alert severity="info">Add primers in the Primers tab to map them onto this sequence.</Alert>;
+  }
+  return (
+    <>
+      <Typography>
+        {`Annotate the sites where the ${numberOfPrimers} primer${numberOfPrimers === 1 ? '' : 's'} of the Primers tab bind. `}
+        The melting temperatures use the primer settings of the Settings tab.
+      </Typography>
+      <Stack spacing={2} sx={{ mt: 2 }}>
+        <TextField
+          label="Minimal annealing length"
+          type="number"
+          value={values.minimalAnnealing}
+          onChange={onChange('minimalAnnealing')}
+          error={!isInteger(values.minimalAnnealing, 1)}
+          slotProps={{ input: { endAdornment: <InputAdornment position="end">bp</InputAdornment> } }}
+        />
+        <TextField
+          label="Mismatches allowed"
+          type="number"
+          value={values.allowedMismatches}
+          onChange={onChange('allowedMismatches')}
+          error={!isInteger(values.allowedMismatches, 0)}
+        />
+        <TextField
+          label="Minimal Tm"
+          type="number"
+          value={values.minimalTm}
+          onChange={onChange('minimalTm')}
+          helperText="Leave empty to keep every binding site"
+          slotProps={{ input: { endAdornment: <InputAdornment position="end">°C</InputAdornment> } }}
+        />
+      </Stack>
+    </>
+  );
+}
+
+/**
+ * Annotate a sequence, replacing its content (the bases do not change): find its features with pLannotate, or
+ * map the primers onto it.
+ */
+function AnnotateSequenceDialog({ id, dialogOpen, setDialogOpen }) {
+  const { enablePlannotate } = useConfig();
+  const [tool, setTool] = React.useState(enablePlannotate ? 'plannotate' : 'primers');
+  const [error, setError] = React.useState(null);
+  const [loading, setLoading] = React.useState(false);
+  const [keepFeatures, setKeepFeatures] = React.useState(false);
+  const [mappingValues, setMappingValues] = React.useState({ minimalAnnealing: '14', allowedMismatches: '0', minimalTm: '' });
+  const numberOfPrimers = useSelector((state) => state.cloning.primers.length);
+  const store = useStore();
+  const dispatch = useDispatch();
+  const httpClient = useBackendHttpClient();
+  const { addAlert } = useCloningAlerts();
+  const { updateStoreEditor } = useStoreEditor();
+  const withLoading = useLoadingTask();
+
+  const mappingParams = primerMappingParams(mappingValues);
+  const submitDisabled = loading || (tool === 'primers' && (numberOfPrimers === 0 || mappingParams === null));
+
+  const request = (sequence) => {
+    if (tool === 'plannotate') {
+      return withLoading(
+        () => httpClient.post('annotate/plannotate', sequence, { params: { keep_features: keepFeatures } }),
+        'Annotating with pLannotate...',
+      );
+    }
+    const { primers, globalPrimerSettings } = store.getState().cloning;
+    return withLoading(
+      () => httpClient.post(
+        'annotate/primer_binding_sites',
+        { sequence, primers, settings: globalPrimerSettings },
+        { params: mappingParams },
+      ),
+      'Mapping primers...',
+    );
+  };
+
+  const successAlert = () => {
+    if (tool === 'plannotate') {
+      return { message: 'Sequence annotated with pLannotate', severity: 'success' };
+    }
+    const numberOfSites = getPrimerMappingSites(store.getState().cloning.teselaJsonCache[id]).length;
+    if (numberOfSites === 0) {
+      return { message: 'No primer binds this sequence', severity: 'info' };
+    }
+    return { message: `Mapped ${numberOfSites} primer binding site${numberOfSites === 1 ? '' : 's'}`, severity: 'success' };
+  };
+
+  const annotate = async () => {
+    const sequence = store.getState().cloning.sequences.find((s) => s.id === id);
+    setError(null);
+    setLoading(true);
+    try {
+      // The response replaces the sequence, so block the UI: it cannot be edited (or the selection changed) meanwhile
+      const { data: newSequence } = await request(sequence);
+      dispatch(updateSequence(newSequence));
+      if (store.getState().cloning.mainSequenceId === id) {
+        updateStoreEditor('mainEditor', id);
+      }
+      addAlert(successAlert());
+      setDialogOpen(false);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <FormDialog
+      open={dialogOpen}
+      onClose={() => setDialogOpen(false)}
+      title="Annotate sequence"
+      submitLabel={loading ? 'Annotating...' : 'Annotate'}
+      submitDisabled={submitDisabled}
+      onSubmit={annotate}
+      className="annotate-sequence-dialog"
+    >
+      {enablePlannotate && (
+        <TextField
+          select
+          fullWidth
+          label="Annotation tool"
+          value={tool}
+          onChange={(e) => { setTool(e.target.value); setError(null); }}
+          sx={{ mt: 1, mb: 2 }}
+          className="annotation-tool-select"
+        >
+          <MenuItem value="plannotate">pLannotate</MenuItem>
+          <MenuItem value="primers">Map primers</MenuItem>
+        </TextField>
+      )}
+      {tool === 'plannotate'
+        ? <PlannotateOptions keepFeatures={keepFeatures} setKeepFeatures={setKeepFeatures} />
+        : <MapPrimersOptions numberOfPrimers={numberOfPrimers} values={mappingValues} setValues={setMappingValues} />}
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error2String(error)}</Alert>}
     </FormDialog>
   );

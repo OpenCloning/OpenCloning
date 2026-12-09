@@ -26,7 +26,8 @@
         "./selectedRegionUtils": "./src/utils/selectedRegionUtils.js",
         "./normalizeSyntax": "./src/utils/normalizeSyntax.js",
         "./alignmentUtils": "./src/utils/alignmentUtils.js",
-        "./plannotate": "./src/utils/plannotate.js"
+        "./plannotate": "./src/utils/plannotate.js",
+        "./primerMapping": "./src/utils/primerMapping.js"
     },
     "repository": {
         "type": "git",

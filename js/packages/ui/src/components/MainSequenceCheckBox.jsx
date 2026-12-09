@@ -13,7 +13,6 @@ import SubmitToDatabaseDialog from './form/SubmitToDatabaseDialog';
 import ExternalLink from './common/ExternalLink';
 import { getSourceDatabaseId } from '@opencloning/store/cloning_utils';
 import useDatabase from '../hooks/useDatabase';
-import { useConfig } from '../hooks/useConfig';
 
 function MainSequenceCheckBox({ id }) {
   const [downloadDialogOpen, setDownloadDialogOpen] = React.useState(false);
@@ -21,7 +20,6 @@ function MainSequenceCheckBox({ id }) {
   const [verificationDialogOpen, setVerificationDialogOpen] = React.useState(false);
   const [eLabDialogOpen, setELabDialogOpen] = React.useState(false);
   const [annotateDialogOpen, setAnnotateDialogOpen] = React.useState(false);
-  const { enablePlannotate } = useConfig();
   const dispatch = useDispatch();
   const database = useDatabase();
   const { updateStoreEditor } = useStoreEditor();
@@ -74,11 +72,10 @@ function MainSequenceCheckBox({ id }) {
       <Tooltip title="Verification files" placement="top">
         <CheckIcon onClick={() => setVerificationDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: hasVerificationFiles ? 'success.main' : 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
       </Tooltip>
-      {enablePlannotate && (
-        <Tooltip title="Annotate features" placement="top">
-          <AnnotateIcon onClick={() => setAnnotateDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
-        </Tooltip>
-      )}
+      {/* Always shown: primers can be mapped without pLannotate */}
+      <Tooltip title="Annotate sequence" placement="top">
+        <AnnotateIcon onClick={() => setAnnotateDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
+      </Tooltip>
       <Tooltip title="Change name" placement="top">
         <EditIcon onClick={() => setEditNameDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
       </Tooltip>

@@ -1,17 +1,26 @@
-from fastapi import HTTPException, Query
+from typing import Annotated
+
+from fastapi import Body, HTTPException, Query
+from pydantic import Field
+from pydna.primer import Primer as PydnaPrimer
 
 from ..get_router import get_router
-from opencloning_linkml.datamodel import TextFileSequence
+from opencloning_linkml.datamodel import TextFileSequence, Primer as PrimerModel
 from ..dna_functions import (
     read_dsrecord_from_json,
     annotate_with_plannotate as _annotate_with_plannotate,
+    annotate_primer_binding_sites as _annotate_primer_binding_sites,
     format_sequence_genbank,
 )
+from ..primer3_functions import PrimerDesignSettings
 from pydna.gateway import find_gateway_sites
 from Bio.SeqFeature import SeqFeature
 from ..app_settings import settings
 
 router = get_router()
+
+# Guard against a very short primer producing thousands of features on a large sequence
+MAX_PRIMER_BINDING_SITES = 500
 
 
 @router.post('/annotation/get_gateway_sites', response_model=dict[str, list[str]])
@@ -37,6 +46,57 @@ def merge_features(features: list[SeqFeature], new_features: list[SeqFeature]) -
     as an existing one (their qualifiers are not compared)."""
     keys = {_feature_key(f) for f in features}
     return list(features) + [f for f in new_features if _feature_key(f) not in keys]
+
+
+@router.post(
+    '/annotate/primer_binding_sites',
+    summary='Annotate the binding sites of a set of primers in a sequence',
+    response_model=TextFileSequence,
+)
+def annotate_primer_binding_sites(
+    sequence: TextFileSequence,
+    primers: Annotated[list[PrimerModel], Field(min_length=1)],
+    primer_settings: PrimerDesignSettings = Body(
+        description='Settings used to compute the melting temperatures.',
+        default_factory=PrimerDesignSettings,
+        alias='settings',
+    ),
+    minimal_annealing: int = Query(
+        14,
+        description='The minimal amount of bases that must match between the primer and the sequence, excluding mismatches.',
+        ge=1,
+    ),
+    allowed_mismatches: int = Query(0, description='The number of mismatches allowed', ge=0),
+    minimal_tm: float | None = Query(
+        None,
+        description='If set, binding sites whose melting temperature is below this value (in Celsius) are left out.',
+    ),
+):
+    """
+    Map primers onto a sequence. Returns the same sequence (same id, bases, overhangs and name) with a
+    `primer_bind` feature for every site where any of the primers anneals. The features of a previous
+    mapping are replaced, the other features are kept.
+
+    Each feature has the name of the primer in /label, its whole sequence in /note ("sequence: ...") and
+    the properties of the site in /opencloning_primer_mapping, e.g. "mismatches:0; tm:62.0; primer_tm:62.0; gc_content:45.8":
+    the number of mismatches, the melting temperature of the stretch that is bound (left out if it cannot be
+    computed) and that of the whole primer, which differ where the primer does not anneal over its entire
+    length, and the GC content of the bound stretch (%).
+    """
+    input_seqr = read_dsrecord_from_json(sequence)
+    pydna_primers = [PydnaPrimer(p.sequence, name=p.name) for p in primers]
+    seqr = _annotate_primer_binding_sites(
+        input_seqr,
+        pydna_primers,
+        minimal_annealing,
+        allowed_mismatches,
+        MAX_PRIMER_BINDING_SITES,
+        primer_settings,
+        minimal_tm,
+    )
+    annotated_sequence = format_sequence_genbank(seqr)
+    annotated_sequence.id = sequence.id
+    return annotated_sequence
 
 
 if settings.PLANNOTATE_URL is not None:
