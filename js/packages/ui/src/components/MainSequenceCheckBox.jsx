@@ -10,6 +10,7 @@ import EditSequenceNameDialog from './EditSequenceNameDialog';
 import VerificationFileDialog from './verification/VerificationFileDialog';
 import AnnotateSequenceDialog from './annotation/AnnotateSequenceDialog';
 import SubmitToDatabaseDialog from './form/SubmitToDatabaseDialog';
+import ExternalLink from './common/ExternalLink';
 import { getSourceDatabaseId } from '@opencloning/store/cloning_utils';
 import useDatabase from '../hooks/useDatabase';
 import { useConfig } from '../hooks/useConfig';
@@ -53,17 +54,22 @@ function MainSequenceCheckBox({ id }) {
       {eLabDialogOpen && <SubmitToDatabaseDialog {...{ id, dialogOpen: eLabDialogOpen, setDialogOpen: setELabDialogOpen, resourceType: 'sequence' }} />}
       {annotateDialogOpen && <AnnotateSequenceDialog {...{ id, dialogOpen: annotateDialogOpen, setDialogOpen: setAnnotateDialogOpen }} />}
       {database && (
-        <Tooltip title={hasDatabaseId ? `Stored in ${database.name}` : `Submit to ${database.name}`} placement="top">
-          <DatabaseIcon
-            onClick={() => (hasDatabaseId ? window.open(database.getSequenceLink(databaseId), '_blank') : setELabDialogOpen(true))}
-            type="button"
-            className="node-corner-icon"
-            sx={{
-              color: hasDatabaseId ? 'success.main' : 'action.active',
-              cursor: 'pointer',
-            }}
-          />
-        </Tooltip>
+        hasDatabaseId ? (
+          <Tooltip title={`Stored in ${database.name}`} placement="top">
+            <ExternalLink href={database.getSequenceLink(databaseId)} sx={{ display: 'flex' }}>
+              <DatabaseIcon className="node-corner-icon" sx={{ color: 'success.main' }} />
+            </ExternalLink>
+          </Tooltip>
+        ) : (
+          <Tooltip title={`Submit to ${database.name}`} placement="top">
+            <DatabaseIcon
+              onClick={() => setELabDialogOpen(true)}
+              type="button"
+              className="node-corner-icon"
+              sx={{ color: 'action.active', cursor: 'pointer' }}
+            />
+          </Tooltip>
+        )
       )}
       <Tooltip title="Verification files" placement="top">
         <CheckIcon onClick={() => setVerificationDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: hasVerificationFiles ? 'success.main' : 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
