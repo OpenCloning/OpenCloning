@@ -2,7 +2,7 @@ import React from 'react';
 import { AppBar, Box, Toolbar, Container, Button, Tooltip, IconButton, Menu, MenuItem } from '@mui/material';
 import { Menu as MenuIcon } from '@mui/icons-material';
 import { useDispatch } from 'react-redux';
-import ButtonWithMenu from './ButtonWithMenu';
+import ButtonWithMenu, { menuItemProps } from './ButtonWithMenu';
 import { downloadCloningStrategyAsSvg } from '@opencloning/utils/readNwrite';
 import SelectExampleDialog from './SelectExampleDialog';
 import SelectTemplateDialog from './SelectTemplateDialog';
@@ -19,6 +19,7 @@ import GithubCornerRight from './GithubCornerRight';
 const { setCurrentTab } = cloningActions;
 
 const DOCUMENTATION_URL = 'https://docs.opencloning.org';
+const GITHUB_URL = 'https://github.com/OpenCloning/OpenCloning';
 
 // rem, not em or unitless: the height of the app bar must not depend on the page's body font
 // (OpenCloning.jsx subtracts a fixed app bar height from 100vh)
@@ -87,12 +88,12 @@ function MainAppBar() {
     }
   };
 
-  // TODO: turn these into <a> elements.
+  // Items with href are rendered as links that open in a new tab
   const helpMenu = [
-    { display: 'Newsletter', onClick: () => window.open('https://eepurl.com/h9-n71') },
-    { display: 'About the project', onClick: () => window.open('https://github.com/OpenCloning/OpenCloning') },
-    { display: 'GitHub repository', onClick: () => window.open('https://github.com/OpenCloning/OpenCloning') },
-    { display: 'Demo videos', onClick: () => window.open('https://www.youtube.com/watch?v=n0hedzvpW88&list=PLpv3x-ensLZkJToD2E6ejefADmHcUPYSJ&index=1') },
+    { display: 'Newsletter', href: 'https://eepurl.com/h9-n71' },
+    { display: 'About the project', href: GITHUB_URL },
+    { display: 'GitHub repository', href: GITHUB_URL },
+    { display: 'Demo videos', href: 'https://www.youtube.com/watch?v=n0hedzvpW88&list=PLpv3x-ensLZkJToD2E6ejefADmHcUPYSJ&index=1' },
     { display: 'App version', onClick: () => setOpenVersionDialog(true) },
   ];
 
@@ -139,7 +140,9 @@ function MainAppBar() {
           <Button
             className="github-corner"
             sx={{ position: 'fixed', top: 0, right: 0, p: 0 }}
-            onClick={() => window.open('https://github.com/OpenCloning/OpenCloning')}
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             aria-label="GitHub repository"
           >
             <GithubCornerRight />
@@ -165,15 +168,9 @@ function MainAppBar() {
               onClose={handleMenuClose}
               sx={{ display: { xs: 'block', md: 'none' } }}
             >
-              {/* File menu items */}
-              {fileMenu.map((item) => (
-                <MenuItem key={item.display} onClick={() => { item.onClick(); handleMenuClose(); }}>
-                  {item.display}
-                </MenuItem>
-              ))}
-              {/* Help menu items */}
-              {helpMenu.map((item) => (
-                <MenuItem key={item.display} onClick={() => { item.onClick(); handleMenuClose(); }}>
+              {/* File and help menu items */}
+              {[...fileMenu, ...helpMenu].map((item) => (
+                <MenuItem key={item.display} {...menuItemProps(item, handleMenuClose)}>
                   {item.display}
                 </MenuItem>
               ))}

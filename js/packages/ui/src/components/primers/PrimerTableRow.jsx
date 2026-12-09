@@ -38,8 +38,9 @@ function PrimerTableRow({ primerDetails, deletePrimer, canBeDeleted, onEditClick
         <Tooltip title={isSavedToDatabase ? `Stored in ${database.name}` : 'Edit'} placement="top">
           {isSavedToDatabase ? (
             <IconButton
-              onClick={() => window.open(database.getPrimerLink(primerDetails.database_id), '_blank')}
-              sx={{ cursor: 'pointer' }}
+              href={database.getPrimerLink(primerDetails.database_id)}
+              target="_blank"
+              rel="noopener noreferrer"
             >
               <database.DatabaseIcon color="success" />
             </IconButton>

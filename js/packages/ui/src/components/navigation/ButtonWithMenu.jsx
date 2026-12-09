@@ -1,6 +1,15 @@
 import * as React from 'react';
 import { Button, Menu, MenuItem } from '@mui/material';
 
+// Props for the MenuItem of a menu entry: entries with href are links that open in a new tab,
+// the rest call their onClick. Both close the menu.
+export function menuItemProps(item, closeMenu) {
+  if (item.href) {
+    return { component: 'a', href: item.href, target: '_blank', rel: 'noopener noreferrer', onClick: closeMenu };
+  }
+  return { onClick: () => { item.onClick(); closeMenu(); } };
+}
+
 export default function ButtonWithMenu({ children, menuItems }) {
   const [anchorEl, setAnchorEl] = React.useState(null);
   const open = Boolean(anchorEl);
@@ -35,7 +44,7 @@ export default function ButtonWithMenu({ children, menuItems }) {
         }}
       >
         {menuItems.map((item) => (
-          <MenuItem key={item.display} onClick={() => { item.onClick(); handleClose(); }}>{item.display}</MenuItem>
+          <MenuItem key={item.display} {...menuItemProps(item, handleClose)}>{item.display}</MenuItem>
         ))}
       </Menu>
     </>
