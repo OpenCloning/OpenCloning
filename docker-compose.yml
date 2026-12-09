@@ -29,6 +29,11 @@ services:
     #   Set this if you want to use plannotate
     #   default value: unset
       - PLANNOTATE_URL=http://plannotate:8000
+    #   Seconds the backend waits for pLannotate before giving up. Annotating a large plasmid
+    #   can take longer than the default, especially if other requests are waiting their turn.
+    #   This is not the PLANNOTATE_TIMEOUT of the plannotate service below.
+    #   default value: 20
+      # - PLANNOTATE_TIMEOUT=20
     # Necessary if you want to run the backend in a container with a read-only filesystem
       - TMPDIR=/tmp
 
@@ -56,7 +61,10 @@ services:
     # default value: unset
       # - ADDGENE_TOKEN=your_addgene_api_token
     # OpenCloning runs with gunicorn, by default with 2 workers that timeout after 20 seconds,
-    # you can change that with the following variables:
+    # you can change that with the following variables.
+    # A worker computing a cloning step (e.g. an assembly) cannot answer other requests, and
+    # it is restarted if the computation takes longer than GUNICORN_TIMEOUT, so this is also
+    # the time limit of a computation. Waiting for pLannotate or other services does not count.
     # default value: unset
       # - GUNICORN_WORKERS=2
       # - GUNICORN_TIMEOUT=20
@@ -113,3 +121,29 @@ services:
     # pLannotate 2 API (returns the annotated GenBank file; OpenCloning needs pLannotate 2.0 or newer)
     # Built for amd64 and arm64 (Apple Silicon): https://github.com/OpenCloning/plannotate-api
     image: manulera/plannotate-api-v2
+    #  PLANNOTATE API ENVIRONMENT VARIABLES
+    #  ====================================
+    #  All are optional; the values below are the defaults. To change one, uncomment
+    #  `environment:` and that variable. More details in
+    #  https://github.com/OpenCloning/plannotate-api#settings
+    #
+    # environment:
+    #   Annotations that run at the same time; other requests wait for their turn
+      # - PLANNOTATE_WORKERS=2
+    #   Requests that may wait for their turn; further requests are refused (503)
+      # - PLANNOTATE_MAX_WAITING=10
+    #   Cores that each annotation uses
+      # - PLANNOTATE_CORES=1
+    #   Seconds an annotation may run; then it is stopped and the request fails (504).
+    #   OpenCloning stops waiting after its own PLANNOTATE_TIMEOUT (see the opencloning service)
+      # - PLANNOTATE_TIMEOUT=300
+    #   Longest sequence accepted, in bases
+      # - MAX_SEQUENCE_LENGTH=20000
+    #   Largest request accepted, in MB (413 otherwise)
+      # - MAX_REQUEST_BODY_SIZE_MB=5
+    #   gunicorn worker processes; each has its own PLANNOTATE_WORKERS and PLANNOTATE_MAX_WAITING
+      # - GUNICORN_WORKERS=1
+    #   Seconds a worker may stop answering gunicorn before it is restarted (not a limit on requests)
+      # - GUNICORN_TIMEOUT=30
+    #   debug, info, warning or error
+      # - LOG_LEVEL=info
