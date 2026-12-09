@@ -2,7 +2,7 @@
 
 Isolated development environment for OpenCloning: the app container, its own Postgres, a pLannotate server, and a firewall that only allows the hosts the project needs.
 
-The pLannotate server (`manulera/plannotate-api-v2`) is what the cloning API uses to annotate sequences: the app container has `PLANNOTATE_URL=http://plannotate:8000`, so "Annotate features" works with `just dev-api-cloning`. Its image is only built for amd64 for now; on Apple Silicon it runs under emulation, which is slower.
+The pLannotate server (`manulera/plannotate-api-v2`) is what the cloning API uses to annotate sequences: the app container has `PLANNOTATE_URL=http://plannotate:8000`, so "Annotate features" works with `just dev-api-cloning`. Its image is built for amd64 and arm64, so it runs natively on Apple Silicon.
 
 ```sh
 devcontainer up --workspace-folder .
