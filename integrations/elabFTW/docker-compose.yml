@@ -45,6 +45,16 @@ services:
     security_opt:
       - no-new-privileges:true
 
+    # v6: the container must run as a non-root user (otherwise php-fpm fails with
+    # "user has not been defined"), which must own the uploads, exports and cache folders on the host.
+    # Production uses a dedicated elabftw-worker user; `just docker-serve-elabftw` passes your own UID/GID,
+    # and creates the folders in ./data as you.
+    user: "${ELABFTW_UID:-1000}:${ELABFTW_GID:-1000}"
+    # v6: the configs are generated in /run at start, which must be a tmpfs that allows exec,
+    # owned by the same user. The official config also sets `read_only: true`.
+    tmpfs:
+      - /run:mode=755,uid=${ELABFTW_UID:-1000},gid=${ELABFTW_GID:-1000},exec,nosuid,nodev,size=64m
+
     # restrict capabilities of the root user to the strict minimum
     # see CIS Docker Benchmark v1.5 5.3
     # see ANSSI-FT-082 23/09/2020 R8
@@ -167,39 +177,16 @@ services:
       #######################
       # NGINX CONFIGURATION #
       #######################
-      # change to your server name in nginx config
-      # default value: localhost
-      # example value: elab.uni.edu
-      - SERVER_NAME=localhost
-
-      # optional: disable https, use this to have an http server listening on port 443
-      # useful if the SSL stack is handled by haproxy or something alike
+      # optional: disable https, only if a reverse proxy in front does TLS termination
       # default value: false
       - DISABLE_HTTPS=false
 
-      # set to true to use letsencrypt or other certificates
-      # note: does nothing if DISABLE_HTTPS is set to true
-      # default value: false
-      - ENABLE_LETSENCRYPT=false
-
-      # optional: enable ipv6 (make sure you have an AAAA dns record!)
-      # default value: false
-      #- ENABLE_IPV6=false
-
-      # optional: adjust the user/group that will own the uploaded files (and run the webserver)
-      # useful if your files are stored on an NFS mount point where the files ownership are imposed by the NFS server
-      # default value: nginx
-      # example value: nobody
-      #- ELABFTW_USER=nginx
-      # default value: nginx
-      # example value: nobody
-      #- ELABFTW_GROUP=nginx
-      # default value: 101
-      # example value: 65534
-      #- ELABFTW_USERID=101
-      # default value: 101
-      # example value: 65534
-      #- ELABFTW_GROUPID=101
+      # v6: with HTTPS, the certificate and key must be given (see https://doc.elabftw.net/docs/install/installation/tls)
+      # For local testing, the container generates a self-signed certificate instead (the browser will warn about it)
+      - GENERATE_TLS_CERT=true
+      # For a real certificate, remove GENERATE_TLS_CERT, mount the folder with the files (see volumes) and set:
+      #- TLS_CERT_PATH=/etc/elabftw/certs/fullchain.pem
+      #- TLS_KEY_PATH=/etc/elabftw/certs/privkey.pem
 
       # optional: enable if you want nginx to be configured with set_real_ip_from directives
       # default value: false
@@ -223,9 +210,10 @@ services:
       # this will add a response header Access-Control-Allow-Origin with content of the env var as value
       # mdn doc: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Origin
       # default: header not set (empty value)
-      # example value: app.example.org
-      # example value: *
-      - ALLOW_ORIGIN=*
+      # example value: https://app.example.org
+      # v6: must be an explicit origin, '*' is rejected (credentials are allowed)
+      # Here: the OpenCloning frontend dev server (just dev-frontend-cloning)
+      - ALLOW_ORIGIN=http://localhost:3000
 
       # optional: define methods allowed to javascript code calling the API from an external service
       # this will add a response header Access-Control-Allow-Methods with content of the env var as value
@@ -297,12 +285,6 @@ services:
       # optional: define chemistry/biology plugin services domain name + port
       # IMPORTANT: end url values with trailing slash!
       #
-      # This service is necessary for the Chemical structure editor (Ketcher)
-      - USE_INDIGO=false
-      #- INDIGO_URL=http://chem-plugin/
-      # The fingerprinter is necessary to create a fingerprint of chemical compounds so we can do sub-structure search
-      - USE_FINGERPRINTER=false
-      #- FINGERPRINTER_URL=http://chem-plugin:8000/
       # This is for the integration of the DNA Cloning tool
       - USE_OPENCLONING=true
       - OPENCLONING_URL=http://opencloning-plugin:8000/
@@ -321,32 +303,25 @@ services:
       # Another option is to use the "expose" directive instead of "ports" and let your reverse proxy figure things out.
       #
       # if you want elabftw to run on a different port, change the first number
-      # host:container
-      - "443:443"
+      # host:container (v6: the container listens on 8080, for both HTTP and HTTPS)
+      - "443:8080"
       # if you are aiming for running multiple instances of this container you can put a range like so:
-      # - "3100-3200:443"
+      # - "3100-3200:8080"
       # use redis for session storage if that is the case, or configure your load balancer with sticky sessions
     volumes:
       # this is where you will keep the uploaded files persistently
       # for Windows users it might look like this
-      # - D:\Users\Nico\elab-data\web:/elabftw/uploads
+      # - D:\Users\Nico\elab-data\web:/var/lib/elabftw/uploads
       # host:container
-      - /var/elabftw/web:/elabftw/uploads
+      # Kept in ./data (gitignored) for local testing; production uses /var/elabftw/... on the host
+      - ./data/web:/var/lib/elabftw/uploads
+      - ./data/exports:/var/lib/elabftw/exports
+      - ./data/cache:/var/cache/elabftw
       #
-      # TLS configuration
-      #
-      # Note: if your certificate is not from letsencrypt, make sure to have those two files:
-      #
-      #       /etc/letsencrypt/live/SERVER_NAME/fullchain.pem
-      #       /etc/letsencrypt/live/SERVER_NAME/privkey.pem
-      #
-      # in the folder /etc/letsencrypt (or any folder you like as long as you adapt the line below
-      # replace SERVER_NAME with the value of SERVER_NAME of course.
-      #
-      # if you have enabled letsencrypt, uncomment the line below
-      # path to the folder with TLS certificate + private key
+      # TLS configuration: folder with the certificate and key given in TLS_CERT_PATH and TLS_KEY_PATH
+      # (not needed with GENERATE_TLS_CERT=true)
       # host:container
-      #- /etc/letsencrypt:/ssl
+      #- /etc/my-certs-for-tls/elabftw:/etc/elabftw/certs:ro
       #
       # MYSQL cert path
       #- /path/to/cert/folder:/mysql-cert
@@ -404,7 +379,7 @@ services:
       # for Windows users it might look like this
       # - D:\Users\Nico\elab-data\mysql:/var/lib/mysql
       # host:container
-      - /var/elabftw/mysql:/var/lib/mysql
+      - ./data/mysql:/var/lib/mysql
       # The mysql container exposes 3306/33060. Though it does not make an operational difference,
       # make sure to document your usage here.
     expose:
@@ -420,7 +395,8 @@ services:
   #    - elabftw-net
 
   opencloning-plugin:
-    image: manulera/opencloning:prod-baseurl-opencloning
+    # OPENCLONING_TAG=local uses the images built from this repo (just docker-build-elabftw)
+    image: manulera/opencloning:${OPENCLONING_TAG:-prod-baseurl-opencloning}
     container_name: opencloning-plugin
     restart: always
     # platform: linux/amd64
@@ -431,6 +407,20 @@ services:
       - BACKEND_URL=/opencloning/
       - SHOW_APP_BAR=false
       - DATABASE=elabftw
+      # pLannotate: the URL is used by the backend, the flag shows the option in the frontend
+      - PLANNOTATE_URL=http://plannotate:8000
+      - ENABLE_PLANNOTATE=true
+
+  plannotate:
+    # pLannotate 2 API (returns the annotated GenBank file; OpenCloning needs pLannotate 2.0 or newer)
+    image: manulera/plannotate-api-v2
+    # The image is only built for amd64 for now (no arm64 build of BLAST in bioconda),
+    # so on arm64 (Apple silicon) it runs emulated, which is slow
+    platform: linux/amd64
+    container_name: plannotate
+    restart: always
+    networks:
+      - elabftw-net
 
   # example of a redis container
   # uncomment if you want to spawn a redis container to manage sessions

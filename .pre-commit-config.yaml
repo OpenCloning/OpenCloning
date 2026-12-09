@@ -35,6 +35,9 @@ repos:
     rev: 26.10.1
     hooks:
       - id: black
+        # Without this, black only finds the config for files under python/, and reformats the
+        # others with its defaults (including the quotes that double-quote-string-fixer undoes)
+        args: [--config=python/pyproject.toml]
   - repo: https://github.com/PyCQA/flake8
     rev: 7.5.0
     hooks:
