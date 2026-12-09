@@ -1,5 +1,39 @@
 # Changelog
 
+## [3.0.0](https://github.com/OpenCloning/OpenCloning/compare/v2.2.2...v3.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* /annotate/plannotate takes and returns a TextFileSequence instead of an AnnotationSource and a new sequence.
+* New sample model ([#259](https://github.com/OpenCloning/OpenCloning/issues/259))
+* drop mars for alignments + use debian-based image + require python 3.12 ([#245](https://github.com/OpenCloning/OpenCloning/issues/245))
+
+### Features
+
+* adopt opencloning-linkml 2.0.0 and annotate sequences in place ([#283](https://github.com/OpenCloning/OpenCloning/issues/283)) ([a19e5a3](https://github.com/OpenCloning/OpenCloning/commit/a19e5a3257a488983909f7877266a644c3ee965f))
+* **db:** migrate AnnotationSource out of the database ([#293](https://github.com/OpenCloning/OpenCloning/issues/293)) ([0e5f7bc](https://github.com/OpenCloning/OpenCloning/commit/0e5f7bcfe08e9855689388a35e91247615e1a57c))
+* drop mars for alignments + use debian-based image + require python 3.12 ([#245](https://github.com/OpenCloning/OpenCloning/issues/245)) ([80d0fc1](https://github.com/OpenCloning/OpenCloning/commit/80d0fc144c748dce4eed31def58b6d69d4278297))
+* New sample model ([#259](https://github.com/OpenCloning/OpenCloning/issues/259)) ([75cf46c](https://github.com/OpenCloning/OpenCloning/commit/75cf46cc4db9007c492f242e14da14ac5e100641))
+* **opencloningdb:** bulk rename of sequences and samples, and a bulk actions dialog ([#300](https://github.com/OpenCloning/OpenCloning/issues/300)) ([6f07d77](https://github.com/OpenCloning/OpenCloning/commit/6f07d775fb5f29e011b7a0dbc1cfabdcfa7e09bc))
+* Update styling to use MUI better, enable theming ([#246](https://github.com/OpenCloning/OpenCloning/issues/246)) ([859ad90](https://github.com/OpenCloning/OpenCloning/commit/859ad90f68d024ea54b3c5d9c4d36d487a4d6e51))
+* warn about input overhangs that will be trimmed in assemblies ([#295](https://github.com/OpenCloning/OpenCloning/issues/295)) ([b9b21ee](https://github.com/OpenCloning/OpenCloning/commit/b9b21eeb25cce43b9d3169fc3777c79401180993))
+
+
+### Bug Fixes
+
+* centralize loading and exporting + better handling of file loading errors ([#249](https://github.com/OpenCloning/OpenCloning/issues/249)) ([a4ab635](https://github.com/OpenCloning/OpenCloning/commit/a4ab6356260f6517501f2b181b9a47124371eb85))
+* clear the autocomplete input after creating a tag ([#302](https://github.com/OpenCloning/OpenCloning/issues/302)) ([f8df14f](https://github.com/OpenCloning/OpenCloning/commit/f8df14f20370eff63ece7d46544f6f9dcccd1c09))
+* fix recreate schema (drop all tables, not just existing models) ([#119](https://github.com/OpenCloning/OpenCloning/issues/119)) ([bf01e01](https://github.com/OpenCloning/OpenCloning/commit/bf01e01e1036a8ad1e7e92169883f36b499940f8))
+* handle origin-spanning parts in syntaxes ([#244](https://github.com/OpenCloning/OpenCloning/issues/244)) ([106466b](https://github.com/OpenCloning/OpenCloning/commit/106466ba3b3b0d51a94be69095d5b516dcbbf51d))
+* improve async handling in the UI with waiting components ([#248](https://github.com/OpenCloning/OpenCloning/issues/248)) ([c1b4939](https://github.com/OpenCloning/OpenCloning/commit/c1b49391c332d48c1949934022138cc2ca93bc53))
+* improve svg rendering ([#267](https://github.com/OpenCloning/OpenCloning/issues/267)) ([044ecf7](https://github.com/OpenCloning/OpenCloning/commit/044ecf715f8fac83460ab419a3d91818cfe981f9))
+* prevent 500 error when manually input sequences names contained spaces (API only / did not affect frontend) [#90](https://github.com/OpenCloning/OpenCloning/issues/90) ([#230](https://github.com/OpenCloning/OpenCloning/issues/230)) ([dc028f9](https://github.com/OpenCloning/OpenCloning/commit/dc028f9731002415351ee514746f077451c7752d))
+* small issue fixes ([#135](https://github.com/OpenCloning/OpenCloning/issues/135) [#126](https://github.com/OpenCloning/OpenCloning/issues/126) [#200](https://github.com/OpenCloning/OpenCloning/issues/200)) ([#232](https://github.com/OpenCloning/OpenCloning/issues/232)) ([ae4adc7](https://github.com/OpenCloning/OpenCloning/commit/ae4adc7e2e4be4ea47c4aee844a936ac8386e2b1))
+* speed up sequencing linking ([#303](https://github.com/OpenCloning/OpenCloning/issues/303)) ([543529b](https://github.com/OpenCloning/OpenCloning/commit/543529bff629d50c71624d42957106e39e0fa2e7))
+* use builtin FastAPI middleware to limit request size ([#266](https://github.com/OpenCloning/OpenCloning/issues/266)) ([8dea960](https://github.com/OpenCloning/OpenCloning/commit/8dea96003853cff93d7fdc3b7f55cdd1e3ab10bb))
+* Use href not window open ([#310](https://github.com/OpenCloning/OpenCloning/issues/310)) ([e55b09b](https://github.com/OpenCloning/OpenCloning/commit/e55b09b2e6097d0cce60cab0d5d0b669f5473966))
+
 ## [2.2.2](https://github.com/OpenCloning/OpenCloning/compare/v2.2.1...v2.2.2) (2026-11-13)
 
 
