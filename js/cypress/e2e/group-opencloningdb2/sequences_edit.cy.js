@@ -495,17 +495,18 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.closeDbAlerts();
     cy.get(modal).should('not.exist');
 
-    // The UI is blocked while the zip is read, with the progress of the sample lookups (slowed down to see it)
-    cy.intercept({ method: 'GET', url: Cypress.getDbURL(endpoints.sequenceSamples, '/*'), times: 10 }, (req) => {
-      req.on('response', (res) => res.setDelay(300));
-    });
+    // The UI is blocked while the zip is read and the samples are looked up, all at once (slowed down to see it)
+    cy.intercept({ method: 'POST', url: Cypress.getDbURL(endpoints.sequenceSamplesByUids), times: 1 }, (req) => {
+      req.on('response', (res) => res.setDelay(1000));
+    }).as('samplesByUids');
     // Only the .final.fastq files are read (not the .stats or the __MACOSX copies). The files whose sample name is
     // the UID of a sample (case-insensitive) go to that sample
     readSequencingRun().then((entries) => selectZip('seed_sequencing_run.zip', {
       ...entries,
       '__MACOSX/seed_sequencing_run/empty_well/._empty_well.final.fastq': 'not a fastq',
     }));
-    cy.get('.loading-backdrop').should('be.visible').and('contain', 'Looking up samples (').and('contain', '/10)...');
+    cy.get('.loading-backdrop').should('be.visible').and('contain', 'Looking up the samples of 10 files...');
+    cy.wait('@samplesByUids');
     cy.get('[data-testid="bulk-link-sequencing-files-count"]', { timeout: 20000 })
       .should('have.text', '10 .final.fastq files in seed_sequencing_run.zip (3 with an existing sample of the same name).');
     cy.get('.loading-backdrop').should('not.be.visible');

@@ -650,6 +650,19 @@ class SequenceSearchResult(ApiModel):
     reverse_complemented: bool = False
 
 
+# Maximum number of keys (e.g. SEGUIDs, sample UIDs) that can be looked up in one request
+MAX_BULK_LOOKUP = 1000
+
+
+class SequenceSamplesByUidsQuery(ApiModel):
+    uids: list[str] = Field(max_length=MAX_BULK_LOOKUP)
+
+
+class SequencesBySeguidsQuery(ApiModel):
+    seguids: list[str] = Field(max_length=MAX_BULK_LOOKUP)
+    without_samples: bool = Field(default=False, description='Only the sequences that have no samples')
+
+
 class SequenceWithTextFile(ApiModel):
     sequence_ref: SequenceRef
     sequence: opencloning_models.TextFileSequence

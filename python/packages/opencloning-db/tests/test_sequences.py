@@ -49,6 +49,7 @@ from .helpers import (
     workspace_headers,
 )
 from opencloning_db.routers.sequences import _search_rotation
+from opencloning_db.apimodels import MAX_BULK_LOOKUP
 
 from pathlib import Path
 
@@ -1007,6 +1008,76 @@ def test_get_sequences_by_seguid_unknown_empty(sequences_client):
     )
     assert r.status_code == 200
     assert r.json() == []
+
+
+def _post_by_seguids(sequences_client, token: str, workspace_id: int, body: dict):
+    return sequences_client['client'].post(
+        '/sequences/by-seguids', headers=workspace_headers(token, workspace_id), json=body
+    )
+
+
+@readonly_db
+def test_get_sequences_by_seguids(sequences_client):
+    """Every SEGUID asked is in the response, those without sequences with an empty list."""
+    seguid = sequences_client['pcr_product_seguid']
+    r = _post_by_seguids(
+        sequences_client,
+        sequences_client['token_owner_w1'],
+        sequences_client['w1'],
+        {'seguids': [seguid, 'zzzznonexistentseguiddummy', seguid]},
+    )
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert set(data) == {seguid, 'zzzznonexistentseguiddummy'}
+    assert sequences_client['pcr_product_id'] in {item['id'] for item in data[seguid]}
+    assert all(item['seguid'] == seguid for item in data[seguid])
+    assert data['zzzznonexistentseguiddummy'] == []
+
+
+@readonly_db
+def test_get_sequences_by_seguids_other_workspace(sequences_client):
+    """The sequences of other workspaces are not returned."""
+    seguid = sequences_client['pcr_product_seguid']
+    r = _post_by_seguids(
+        sequences_client, sequences_client['token_owner_w2'], sequences_client['w2'], {'seguids': [seguid]}
+    )
+    assert r.status_code == 200, r.text
+    assert sequences_client['pcr_product_id'] not in {item['id'] for item in r.json()[seguid]}
+
+
+def test_get_sequences_by_seguids_without_samples(sequences_client):
+    headers = workspace_headers(sequences_client['token_owner_w1'], sequences_client['w1'])
+    seq_id = sequences_client['seq_patch_linear_id']
+    with Session(sequences_client['engine']) as session:
+        seguid = session.get(Sequence, seq_id).seguid
+
+    def ids(without_samples):
+        r = _post_by_seguids(
+            sequences_client,
+            sequences_client['token_owner_w1'],
+            sequences_client['w1'],
+            {'seguids': [seguid], 'without_samples': without_samples},
+        )
+        assert r.status_code == 200, r.text
+        return {item['id'] for item in r.json()[seguid]}
+
+    assert seq_id in ids(True)
+    r = sequences_client['client'].post(
+        '/sequence_samples', headers=headers, json={'uid': 'BY-SEGUIDS-SAMPLE', 'sequence_id': seq_id}
+    )
+    assert r.status_code == 200, r.text
+    assert seq_id in ids(False)
+    assert seq_id not in ids(True)
+
+
+@readonly_db
+def test_get_sequences_by_seguids_limits(sequences_client):
+    token, w1 = sequences_client['token_owner_w1'], sequences_client['w1']
+    r = _post_by_seguids(sequences_client, token, w1, {'seguids': []})
+    assert r.status_code == 200
+    assert r.json() == {}
+    r = _post_by_seguids(sequences_client, token, w1, {'seguids': [f's{i}' for i in range(MAX_BULK_LOOKUP + 1)]})
+    assert r.status_code == 422
 
 
 def _post_validate_upload_sequences(client, token: str, workspace_id: int, files: list[tuple[str, bytes]]):
