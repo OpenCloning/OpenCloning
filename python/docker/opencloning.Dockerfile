@@ -16,7 +16,10 @@
 ARG APP_TARGET="cloning"
 
 # BUILDER — shared setup
-FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS base-setup
+# Plain Debian, not a python image: Python comes from uv (see UV_PYTHON below), so the Python
+# in a python:* image would be unused, and Dependabot would open pull requests to bump it.
+# Keep the Debian release in step with the distroless runtime (debian12 = bookworm).
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS base-setup
 
 # Build toolchain for deps without prebuilt wheels on some platforms
 # (e.g. edlib and primer3-py on linux/aarch64, which need gcc/g++/make).
@@ -40,9 +43,10 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e
 
 # Python itself comes from uv (python-build-standalone), installed under /home/backend/python,
 # so that the production stage can copy the interpreter together with the venv (its
-# bin/python is a symlink to it). It only needs glibc, unlike the one in /usr/local.
+# bin/python is a symlink to it). It only needs glibc, which distroless/cc has.
 ENV UV_PYTHON_INSTALL_DIR="/home/backend/python"
 ENV UV_PYTHON_PREFERENCE=only-managed
+# The Python version of the images
 ENV UV_PYTHON=3.12
 
 # The standalone interpreter ships pip (and ensurepip's bundled wheel), which are not needed
