@@ -43,7 +43,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e
 
 # Python itself comes from uv (python-build-standalone), installed under /home/backend/python,
 # so that the production stage can copy the interpreter together with the venv (its
-# bin/python is a symlink to it). It only needs glibc, unlike the one in /usr/local.
+# bin/python is a symlink to it). It only needs glibc, which distroless/cc has.
 ENV UV_PYTHON_INSTALL_DIR="/home/backend/python"
 ENV UV_PYTHON_PREFERENCE=only-managed
 # The Python version of the images
