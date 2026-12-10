@@ -1,4 +1,5 @@
 import { findVisible, runTour } from './runTour';
+import { openCloningTab, saveAsJsonSteps, selectValue, sequenceBox, startingSource } from './commonSteps';
 
 // Tour of the Cloning and Primers tabs: import a plasmid from Euroscarf, look at it in the sequence editor,
 // add two primers, amplify a gene from the plasmid by PCR, and save the PCR product with its history.
@@ -14,18 +15,6 @@ const PCR_PRODUCT_NAME = 'eGFP-PCR';
 
 const primerRowsSelector = '[data-tour="primer-table"] tbody tr';
 const primerFormSelector = '[data-tour="primer-form"]';
-const fileFormatSelector = '[data-tour="sequence-file-format"]';
-
-// The value of an MUI select, from the hidden input that it renders
-const selectValue = (formControl) => formControl.querySelector('input').value;
-
-// The source select of a source that starts a lane (it does not take a sequence as input) and has no type
-// yet: the "Import a sequence" box. Returns its source node (li#source-N).
-function findEmptyStartingSource() {
-  return Array.from(document.querySelectorAll('[data-tour="source-type-select"]'))
-    .filter((select) => !select.closest('.sequence-node') && selectValue(select) === '')
-    .map((select) => select.closest('.source-node'))[0] ?? null;
-}
 
 // `name`, or `name_2`, `name_3`... if a primer has that name already (primer names must be unique)
 function uniquePrimerName(name) {
@@ -36,9 +25,6 @@ function uniquePrimerName(name) {
   }
   return unique;
 }
-
-// Selector of the box of a sequence in the cloning history (its icons are inside, not the source below it)
-const sequenceBox = (id) => `#sequence-${id} > :first-child`;
 
 // The button of a tab of the app, and whether it is the selected tab
 const tabButton = (index) => findVisible(`#tab-${index}`);
@@ -73,24 +59,14 @@ function addPrimerSteps({ buttonPopover, formPopover, name, sequence }) {
 }
 
 export function startFirstStepsTour() {
-  // The id of the source that imports the plasmid (also the id of the plasmid, see #sequence-N)
-  let sourceId = null;
+  // The source that imports the plasmid
+  const source = startingSource();
   // The id of the PCR source (also the id of the PCR product)
   let pcrSourceId = null;
   const forwardPrimerName = uniquePrimerName('fwd');
   const reversePrimerName = uniquePrimerName('rvs');
 
-  const sourceTypeSelect = () => {
-    if (sourceId === null) {
-      const sourceNode = findEmptyStartingSource();
-      if (!sourceNode || !findVisible(`#${sourceNode.id}`)) {
-        return null;
-      }
-      sourceId = sourceNode.id.replace('source-', '');
-    }
-    return findVisible(`#source-${sourceId} [data-tour="source-type-select"]`);
-  };
-  const repositorySelect = () => findVisible(`#source-${sourceId} [data-tour="repository-select"]`);
+  const repositorySelect = () => findVisible(`#source-${source.id()} [data-tour="repository-select"]`);
   const euroscarfChosen = () => {
     const select = repositorySelect();
     return Boolean(select) && selectValue(select) === 'EuroscarfSource';
@@ -100,7 +76,7 @@ export function startFirstStepsTour() {
   // inside it in the tree
   const pcrSourceTypeSelect = () => {
     if (pcrSourceId === null) {
-      const sourceNode = document.getElementById(`sequence-${sourceId}`)?.parentElement.closest('.source-node');
+      const sourceNode = document.getElementById(`sequence-${source.id()}`)?.parentElement.closest('.source-node');
       if (!sourceNode) {
         return null;
       }
@@ -112,7 +88,6 @@ export function startFirstStepsTour() {
   // Dialogs are forms (see FormDialog)
   const renameDialog = () => findVisible('#sequence_rename')?.closest('form') ?? null;
   const pcrProductRenamed = () => Boolean(findVisible(sequenceBox(pcrSourceId))?.textContent.includes(PCR_PRODUCT_NAME));
-  const downloadDialog = () => findVisible(fileFormatSelector)?.closest('form') ?? null;
 
   const editorTabs = () => findVisible('.main-editor-tab-pannel .ve-draggable-tabs');
 
@@ -124,15 +99,7 @@ export function startFirstStepsTour() {
           You will import a plasmid from a repository, look at it in the sequence editor, add two primers, amplify a gene from the plasmid by PCR, and save the result to a file.`,
         nextBtnText: 'Start',
       },
-      data: {
-        beforeNext: () => {
-          document.querySelector('#tab-0').click();
-          // Add an "Import a sequence" box if there is none
-          if (!findEmptyStartingSource()) {
-            document.querySelector('[data-tour="add-source"]').click();
-          }
-        },
-      },
+      data: { beforeNext: openCloningTab },
     },
     {
       element: () => tabButton(0),
@@ -142,7 +109,7 @@ export function startFirstStepsTour() {
       },
     },
     {
-      element: sourceTypeSelect,
+      element: source.typeSelect,
       popover: {
         title: 'Import a sequence',
         description: 'Every cloning strategy starts with one or more sequences, that you can import from a file, a repository, a genome... Open this menu and choose <b>Repository</b>.',
@@ -165,35 +132,35 @@ export function startFirstStepsTour() {
       data: { advanceWhen: euroscarfChosen },
     },
     {
-      element: () => findVisible(`#source-${sourceId} form`),
+      element: () => findVisible(`#source-${source.id()} form`),
       popover: {
         title: 'Import pKT128',
         description: `We typed <b>${EUROSCARF_ID}</b> for you: the Euroscarf ID of pKT128, a plasmid that contains yEGFP, a GFP optimised for yeast. Click <b>Submit</b>.`,
         showButtons: ['close'],
       },
       data: {
-        autoType: (form) => [[form.querySelector(`#repository-id-${sourceId}`), EUROSCARF_ID]],
-        advanceWhen: () => Boolean(document.getElementById(`sequence-${sourceId}`)),
+        autoType: (form) => [[form.querySelector(`#repository-id-${source.id()}`), EUROSCARF_ID]],
+        advanceWhen: () => Boolean(document.getElementById(`sequence-${source.id()}`)),
         // The user chose another repository
         backWhen: () => !euroscarfChosen(),
       },
     },
     {
-      element: () => findVisible(`#source-${sourceId} .select-source`),
+      element: () => findVisible(`#source-${source.id()} .select-source`),
       popover: {
         title: 'Its source',
         description: 'In OpenCloning, every sequence comes from a source: a file, a repository, or a step like a PCR or a restriction digest, that makes it from other sequences. This box is the source of pKT128: it was imported from Euroscarf.',
       },
     },
     {
-      element: () => findVisible(sequenceBox(sourceId)),
+      element: () => findVisible(sequenceBox(source.id())),
       popover: {
         title: 'Your plasmid',
         description: 'This is pKT128, below its source. The icons at the top let you rename it, annotate it, download it...',
       },
     },
     {
-      element: () => findVisible(`${sequenceBox(sourceId)} [data-tour="view-sequence"]`),
+      element: () => findVisible(`${sequenceBox(source.id())} [data-tour="view-sequence"]`),
       advanceOn: 'click',
       popover: {
         title: 'See the sequence',
@@ -284,7 +251,7 @@ export function startFirstStepsTour() {
       data: { advanceWhen: () => tabSelected(0) },
     },
     {
-      element: () => findVisible(`${sequenceBox(sourceId)} [data-tour="use-sequence"]`),
+      element: () => findVisible(`${sequenceBox(source.id())} [data-tour="use-sequence"]`),
       advanceOn: 'click',
       popover: {
         title: 'Use the plasmid',
@@ -355,43 +322,10 @@ export function startFirstStepsTour() {
         backWhen: () => !renameDialog() && !pcrProductRenamed(),
       },
     },
-    {
-      element: () => findVisible(`${sequenceBox(pcrSourceId)} [data-tour="download-sequence"]`),
-      advanceOn: 'click',
-      popover: {
-        title: 'Save your work',
-        description: 'Click the download icon to save the PCR product to a file.',
-        showButtons: ['close'],
-      },
-    },
-    {
-      element: downloadDialog,
-      // From the form, not with findVisible: when this runs, the dialog may be unmounted already (it closes
-      // on submit), but the form keeps the state of its inputs
-      advanceOn: { event: 'submit', when: (form) => Boolean(form.querySelector('input[value=".json"]')?.checked) },
-      popover: {
-        title: 'File formats',
-        description: `<ul>
-            <li><b>genbank</b> and <b>fasta</b>: the sequence, to use in other programs.</li>
-            <li><b>svg</b>: an image of the cloning history.</li>
-            <li><b>json</b>: the sequence and its history, to continue working on it in OpenCloning.</li>
-          </ul>
-          Choose <b>json</b> and click <b>Save file</b>.`,
-        showButtons: ['close'],
-        side: 'right',
-        align: 'start',
-      },
-      // The user closed the dialog without saving the json file
-      data: { backWhen: () => !downloadDialog() },
-    },
-    {
-      popover: {
-        title: 'Load it back',
-        description: `The file has everything you did: the plasmid, the primers and the PCR.
-          To try it, reload the page, which starts an empty cloning strategy, and drag and drop the file onto the <b>Cloning</b> tab: you will see your cloning strategy again, ready to continue.
-          You can also open it from <b>File</b> &gt; <b>Load cloning history from file</b>.`,
-        doneBtnText: 'Finish',
-      },
-    },
+    ...saveAsJsonSteps({
+      sequenceId: () => pcrSourceId,
+      saveDescription: 'Click the download icon to save the PCR product to a file.',
+      contents: 'the plasmid, the primers and the PCR',
+    }),
   ]);
 }

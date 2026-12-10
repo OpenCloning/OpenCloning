@@ -33,11 +33,15 @@ export function findVisible(selector, root = document) {
   return Array.from(root.querySelectorAll(selector)).find(isVisible) ?? null;
 }
 
-// Calls `onChange` on the next frame, and then (at most once per frame) whenever the DOM changes, until
-// the returned function is called
+// Calls `onChange` on the next frame, and then (at most once per frame) whenever the DOM changes, or when
+// `schedule` is called, until `stop` is called
 function watchDom(onChange) {
   let frame;
+  let stopped = false;
   const schedule = () => {
+    if (stopped) {
+      return;
+    }
     frame ??= window.requestAnimationFrame(() => {
       frame = undefined;
       onChange();
@@ -47,12 +51,29 @@ function watchDom(onChange) {
   observer.observe(document.body, { childList: true, subtree: true, attributes: true });
   // The condition may hold already (e.g. the user did what the step asks before it started)
   schedule();
-  return () => {
-    observer.disconnect();
-    if (frame !== undefined) {
-      window.cancelAnimationFrame(frame);
-    }
+  return {
+    schedule,
+    stop: () => {
+      stopped = true;
+      observer.disconnect();
+      if (frame !== undefined) {
+        window.cancelAnimationFrame(frame);
+      }
+    },
   };
+}
+
+// The event types of a driver.js `advanceOn` option ('click', ['click', ...] or { event, when })
+function advanceOnEvents(advanceOn) {
+  if (!advanceOn) {
+    return [];
+  }
+  return [typeof advanceOn === 'object' && !Array.isArray(advanceOn) ? advanceOn.event : advanceOn].flat();
+}
+
+// Runs `callback` after the timeouts that are already scheduled, and after those that they schedule
+function afterPendingTimeouts(callback) {
+  window.setTimeout(() => { window.setTimeout(callback); });
 }
 
 // Replaces the value of `input` with `text`, typed one character at a time, until `signal` aborts.
@@ -114,15 +135,33 @@ export function runTour(steps, config = {}) {
       if (element) {
         resizeObserver.observe(element);
       }
-      const stopWatchingDom = (advanceWhen || backWhen) ? watchDom(() => {
+      // driver.js advances on an advanceOn event in a timeout, after checking its `when`. Meanwhile, the event
+      // may have changed the page, e.g. the dialog closes on submit, and backWhen ("the dialog is gone")
+      // would go back first: don't check backWhen until driver.js has advanced, or decided not to.
+      let advancing = false;
+      const listening = new AbortController();
+      const domWatcher = (advanceWhen || backWhen) ? watchDom(() => {
         if (advanceWhen?.()) {
           stopWatching();
           tour.moveNext();
-        } else if (backWhen?.()) {
+        } else if (!advancing && backWhen?.()) {
           stopWatching();
           tour.movePrevious();
         }
-      }) : () => {};
+      }) : null;
+      if (element && backWhen) {
+        advanceOnEvents(step.advanceOn).forEach((type) => {
+          window.addEventListener(type, (event) => {
+            if (element.contains(event.target)) {
+              advancing = true;
+              afterPendingTimeouts(() => {
+                advancing = false;
+                domWatcher.schedule();
+              });
+            }
+          }, { capture: true, signal: listening.signal });
+        });
+      }
       const typing = new AbortController();
       if (autoType && element) {
         (async () => {
@@ -137,7 +176,8 @@ export function runTour(steps, config = {}) {
         step,
         stop: () => {
           resizeObserver.disconnect();
-          stopWatchingDom();
+          domWatcher?.stop();
+          listening.abort();
           typing.abort();
         },
       };

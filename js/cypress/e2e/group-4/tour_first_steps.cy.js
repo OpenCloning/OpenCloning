@@ -1,8 +1,8 @@
 import { addPrimer, manuallyTypeSequence } from '../common_functions';
 
-function startTour() {
+function startTour(menuItem = 'Guided tour') {
   cy.get('.MuiToolbar-root button').contains('About').click();
-  cy.get('li').contains('Guided tour').click();
+  cy.get('li').contains(menuItem).click();
 }
 
 function overlaps(a, b) {
@@ -35,8 +35,8 @@ function clickIconWithTooltip(selector) {
   cy.get(selector).trigger('mouseout', { force: true });
 }
 
-function openDownloadDialog() {
-  clickIconWithTooltip('#sequence-5 > :first-child [data-tour="download-sequence"]');
+function openDownloadDialog(sequenceId) {
+  clickIconWithTooltip(`#sequence-${sequenceId} > :first-child [data-tour="download-sequence"]`);
 }
 
 function clickNext() {
@@ -156,11 +156,11 @@ describe('Guided tour: getting started', () => {
     cy.get('#sequence-5 > :first-child').contains('eGFP-PCR');
 
     // Closing the download dialog without saving goes back to the download icon
-    openDownloadDialog();
+    openDownloadDialog(5);
     checkStep('File formats');
     cy.get('.MuiDialog-root button').contains('Cancel').click();
     checkStep('Save your work');
-    openDownloadDialog();
+    openDownloadDialog(5);
     checkStep('File formats');
     cy.get('[data-tour="sequence-file-format"] input[value=".json"]').check();
     // The file is named after the sequence
@@ -205,5 +205,36 @@ describe('Guided tour: getting started', () => {
     // The page can be used again
     cy.get('#source-1 [data-tour="source-type-select"] .MuiInputBase-root').click();
     cy.get('li[data-value="ManuallyTypedSource"]').should('exist');
+  });
+});
+
+// The test tour of the steps that save a sequence to a json file (in the About menu while we work on the tours)
+describe('Test tour: download', () => {
+  it('types a sequence and saves it to a json file', { scrollBehavior: 'nearest', viewportWidth: 1366, viewportHeight: 768 }, () => {
+    cy.visit('/');
+    startTour('Test tour: download');
+    checkStep('Download test');
+    clickNext();
+    checkStep('Type a sequence');
+    cy.get('#source-1 [data-tour="source-type-select"] .MuiInputBase-root').click();
+    cy.get('li[data-value="ManuallyTypedSource"]').click();
+    checkStep('The sequence');
+    cy.get('#source-1 #sequence').should('have.value', 'ATGTCTAAAGGTGAAGAATTATTCA');
+    cy.get('#source-1 button').contains('Submit').click();
+    checkStep('Save your work');
+    openDownloadDialog(1);
+    checkStep('File formats');
+    cy.get('[data-tour="sequence-file-format"] input[value=".json"]').check();
+    // In browsers where the next frame comes before the timeouts (as in Chrome, not in Cypress's Electron),
+    // the tour saw the dialog close before driver.js advanced, and went back to "Save your work": delay the
+    // timeouts, so that the frame comes first here too
+    cy.window().then((win) => {
+      const { setTimeout } = win;
+      cy.stub(win, 'setTimeout').callsFake((callback, delay = 0, ...args) => setTimeout(callback, delay + 100, ...args));
+    });
+    cy.get('.MuiDialog-root button').contains('Save file').click();
+    checkStep('Load it back');
+    cy.get('.driver-popover-next-btn').should('have.text', 'Finish').click();
+    cy.get('.driver-popover').should('not.exist');
   });
 });

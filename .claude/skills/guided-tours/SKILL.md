@@ -6,7 +6,10 @@ description: How the guided tours (driver.js, js/packages/ui/src/tours) work, ho
 # Guided tours
 
 Tours are built on driver.js: `runTour.js` wraps it, `firstStepsTour.js` is the "Guided tour" in the
-About menu (loaded on demand from `MainAppBar`). Tours only look at the DOM, click on it and type in it,
+About menu (loaded on demand from `MainAppBar`), and `commonSteps.js` has the helpers and steps that
+several tours use (the "Import a sequence" box, saving a sequence to json): put shared steps there, don't
+copy them. `downloadTestTour.js` ("Test tour: download" in the About menu) runs only the save steps, to
+try them quickly by hand: remove it when the tours are done. Tours only look at the DOM, click on it and type in it,
 like a user: they never read or change the Redux store. Elements they point to have a `data-tour`
 attribute.
 
@@ -31,6 +34,12 @@ driver.js `advanceOn` works too: `'click'` for buttons and icons, `{ event: 'sub
 - **A step is over when it moves on, even if driver.js waits for the next element.** `onNextClick`
   (also called by `advanceOn`) stops the step's watcher. Without that, a form step whose next element
   appears only after the form closes ran its `backWhen` ("form gone") and went back.
+- **driver.js advances on an `advanceOn` event in a `setTimeout`, but `backWhen` runs on the next frame.**
+  In Chrome the frame often comes first: a dialog that closes on submit made the step go back ("dialog
+  gone") instead of on. `runTour` pauses `backWhen` from the event until the pending timeouts have run.
+  Cypress's Electron runs the timeout first, so it didn't show the bug: see "Timing" below.
+- A stopped DOM watcher must ignore `schedule()`: a re-check that was already queued when the step ended
+  sent the tour back from the next step (and left driver.js with a disabled Next button).
 - **Don't detect a saved primer by counting table rows.** With primers in the table already,
   `PrimerList` shows the old rows until `primer_details` returns. Use `advanceOn: { event: 'submit',
   when: valid }` and `backWhen: form gone`.
@@ -83,6 +92,11 @@ Pitfalls in specs:
 - An alias of a query (`invoke('val').as('x')`) is re-run when read, maybe after the element is gone.
   Assert known values instead.
 - Steps with `showButtons: ['close']` have a hidden Next button: assert `not.be.visible`.
+- **Timing: Electron is not Chrome.** Something that works in Cypress can fail in the user's browser
+  because timeouts and frames come in another order. To reproduce "frame before timeout", stub the
+  page's `setTimeout` to add 100 ms before the action (see the "Test tour: download" test). Check that the
+  test fails without the fix. There is no browser in the dev container (no Chrome, Playwright or
+  Puppeteer): ask the user to try it, e.g. with the test tour.
 
 Debugging tricks that worked:
 - To see which steps the tour went through, push to `window.__tourLog` in `onHighlighted`,
