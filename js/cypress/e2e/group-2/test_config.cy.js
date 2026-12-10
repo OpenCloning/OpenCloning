@@ -4,7 +4,7 @@ import defaultConfig from '../../../apps/opencloning/public/config.dev.json';
 
 describe('test that configuration works', () => {
 
-  it('Annotation is not available if enablePlannotate is false', () => {
+  it('pLannotate is not available if enablePlannotate is false', () => {
     // Intercept config.json request and modify enablePlannotate to false
     cy.intercept('GET', '**/config.json', (req) => {
       req.reply({ statusCode: 200, body: {...defaultConfig, enablePlannotate: false}});
@@ -15,13 +15,17 @@ describe('test that configuration works', () => {
 
     manuallyTypeSequence('atata');
     cy.get('.sequence-node svg[data-testid="EditIcon"]').should('exist');
-    cy.get('.sequence-node svg[data-testid="AutoFixHighIcon"]').should('not.exist');
+    // Primers can still be mapped, but there is no choice of tool
+    cy.get('.sequence-node svg[data-testid="AutoFixHighIcon"]').click();
+    cy.get('.annotate-sequence-dialog').contains('Add primers in the Primers tab');
+    cy.get('.annotate-sequence-dialog .annotation-tool-select').should('not.exist');
+    cy.get('.annotate-sequence-dialog button').contains('Cancel').click();
     cy.get('svg[data-testid="AddCircleIcon"]', { timeout: 20000 }).first().click();
     cy.get('li#source-2 .MuiInputBase-root').click();
     cy.get('li[data-value="AnnotationMoved"]').should('not.exist');
     cy.get('li[data-value="RestrictionEnzymeDigestionSource"]').should('exist');
   });
-  it('Annotation is available if enablePlannotate is true', () => {
+  it('pLannotate is available if enablePlannotate is true', () => {
     // Intercept config.json request and modify enablePlannotate to true
     cy.intercept('GET', '**/config.json', (req) => {
       req.reply({ statusCode: 200, body: {...defaultConfig, enablePlannotate: true}});

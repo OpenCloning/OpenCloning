@@ -1,3 +1,4 @@
+import { getRangeLength } from '@opencloning/tg-oss-range-utils';
 
 export function featureToGenbankLocationString(feat) {
   const [ inclusive1BasedStart, inclusive1BasedEnd ] = [false, false];
@@ -20,3 +21,7 @@ export function featureToGenbankLocationString(feat) {
   }
   return locStr;
 }
+
+/** Length of a feature in bases: of all its parts if it is a join, across the origin if it wraps. */
+export const featureLength = (feature, sequenceLength) => (feature.locations?.length > 1 ? feature.locations : [feature])
+  .reduce((total, location) => total + getRangeLength(location, sequenceLength), 0);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
-import { Box, Button, FormControl, InputAdornment, TextField } from '@mui/material';
+import { Box, Button, FormControl } from '@mui/material';
 
 import { doesSourceHaveOutput, getInputSequencesFromSourceId, getPcrTemplateSequenceId } from '@opencloning/store/cloning_utils';
 import SubmitButtonBackendAPI from '../form/SubmitButtonBackendAPI';
@@ -10,6 +10,7 @@ import { cloningActions } from '@opencloning/store/cloning';
 import useStoreEditor from '../../hooks/useStoreEditor';
 import LabelWithTooltip from '../form/LabelWithTooltip';
 import CheckboxField from '../form/CheckboxField';
+import { AllowedMismatchesField, MinimalAnnealingField } from '../form/AnnealingFields';
 
 function SourcePCRorHybridization({ source, requestStatus, sendSourceRequest }) {
   // Represents a PCR if inputs != [], else is a oligo hybridization
@@ -116,32 +117,19 @@ function SourcePCRorHybridization({ source, requestStatus, sendSourceRequest }) 
           onChangeReverse={setReversePrimerId}
         />
         <FormControl fullWidth>
-          <TextField
-            label="Minimal annealing length"
+          <MinimalAnnealingField
             inputRef={minimalAnnealingRef}
-            type="number"
             defaultValue={12}
-            slotProps={{
-              input: {
-                endAdornment: <InputAdornment position="end">bp</InputAdornment>,
-                sx: { '& input': { textAlign: 'center' } },
-              }
-            }}
+            slotProps={{ input: { sx: { '& input': { textAlign: 'center' } } } }}
           />
         </FormControl>
         {isPcr && (
           <>
             <FormControl fullWidth>
-              <TextField
-                label="Mismatches allowed"
+              <AllowedMismatchesField
                 inputRef={allowedMismatchesRef}
-                type="number"
                 defaultValue={0}
-                slotProps={{
-                  input: {
-                    sx: { '& input': { textAlign: 'center' } },
-                  }
-                }}
+                slotProps={{ input: { sx: { '& input': { textAlign: 'center' } } } }}
               />
             </FormControl>
             <CheckboxField
