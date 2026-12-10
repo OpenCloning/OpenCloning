@@ -1,0 +1,147 @@
+LOCUS       LEU2_cassette           1701 bp    DNA     linear   CON 10-JUL-2026
+DEFINITION  Saccharomyces cerevisiae S288C chromosome III, complete sequence.
+ACCESSION   NC_001135
+VERSION     NC_001135.5
+DBLINK      BioProject: PRJNA128
+            Assembly: GCF_000146045.2
+KEYWORDS    RefSeq.
+SOURCE      Saccharomyces cerevisiae S288C
+  ORGANISM  Saccharomyces cerevisiae S288C
+            Eukaryota; Fungi; Dikarya; Ascomycota; Saccharomycotina;
+            Saccharomycetes; Saccharomycetales; Saccharomycetaceae;
+            Saccharomyces.
+REFERENCE   1  (bases 1 to 3501)
+  AUTHORS   Engel,S.R., Wong,E.D., Nash,R.S., Aleksander,S., Alexander,M.,
+            Douglass,E., Karra,K., Miyasato,S.R., Simison,M., Skrzypek,M.S.,
+            Weng,S. and Cherry,J.M.
+  TITLE     New data and collaborations at the Saccharomyces Genome Database:
+            updated reference genome, alleles, and the Alliance of Genome
+            Resources
+  JOURNAL   Genetics 220 (4) (2022)
+   PUBMED   34897464
+REFERENCE   2  (bases 1 to 3501)
+  AUTHORS   Goffeau,A., Barrell,B.G., Bussey,H., Davis,R.W., Dujon,B.,
+            Feldmann,H., Galibert,F., Hoheisel,J.D., Jacq,C., Johnston,M.,
+            Louis,E.J., Mewes,H.W., Murakami,Y., Philippsen,P., Tettelin,H. and
+            Oliver,S.G.
+  TITLE     Life with 6000 genes
+  JOURNAL   Science 274 (5287), 546 (1996)
+   PUBMED   8849441
+REFERENCE   3  (bases 1 to 3501)
+  AUTHORS   Oliver,S.G., van der Aart,Q.J., Agostoni-Carbone,M.L., Aigle,M.,
+            Alberghina,L., Alexandraki,D., Antoine,G., Anwar,R., Ballesta,J.P.,
+            Benit,P. et al.
+  TITLE     The complete DNA sequence of yeast chromosome III
+  JOURNAL   Nature 357 (6373), 38-46 (1992)
+   PUBMED   1574125
+REFERENCE   4  (bases 1 to 3501)
+  CONSRTM   NCBI Genome Project
+  TITLE     Direct Submission
+  JOURNAL   Submitted (10-JUL-2026) National Center for Biotechnology
+            Information, NIH, Bethesda, MD 20894, USA
+REFERENCE   5  (bases 1 to 3501)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (16-JAN-2015) Department of Genetics, Stanford University,
+            Stanford, CA 94305-5120, USA
+  REMARK    Protein update by submitter
+REFERENCE   6  (bases 1 to 3501)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (12-APR-2011) Department of Genetics, Stanford University,
+            Stanford, CA 94305-5120, USA
+  REMARK    Sequence update by submitter
+REFERENCE   7  (bases 1 to 3501)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (27-MAY-2010) Department of Genetics, Stanford University,
+            Stanford, CA 94305-5120, USA
+  REMARK    Protein update by submitter
+REFERENCE   8  (bases 1 to 3501)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (21-MAY-2010) Department of Genetics, Stanford University,
+            Stanford, CA 94305-5120, USA
+  REMARK    Protein update by submitter
+REFERENCE   9  (bases 1 to 3501)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (11-DEC-2009) Department of Genetics, Stanford University,
+            Stanford, CA 94305-5120, USA
+COMMENT     ##Genome-Annotation-Data-START##
+            Annotation Provider :: SGD
+            Annotation Status   :: Full Annotation
+            Annotation Version  :: R64-5-1
+            URL                 :: http://www.yeastgenome.org/
+            ##Genome-Annotation-Data-END##
+            REVIEWED REFSEQ: This record has been curated by SGD. The reference
+            sequence is identical to BK006937.
+            On Apr 26, 2011 this sequence version replaced NC_001135.4.
+            Structural annotation is propagated from INSDC submissions or other
+            annotation providers and processed to follow RefSeq standards.
+            Functional annotation is provided by RefSeq, and is derived from
+            model organism databases, orthologous species, curation, domain
+            architecture analysis, and submitted information.
+            COMPLETENESS: full length.
+FEATURES             Location/Qualifiers
+     CDS             326..1420
+                     /gene="LEU2"
+                     /locus_tag="YCL018W"
+                     /EC_number="1.1.1.85"
+                     /experiment="EXISTENCE:direct assay:GO:0003862
+                     3-isopropylmalate dehydrogenase activity [PMID:3071718]"
+                     /experiment="EXISTENCE:direct assay:GO:0005829 cytosol
+                     [PMID:4355481]"
+                     /experiment="EXISTENCE:mutant phenotype:GO:0003862
+                     3-isopropylmalate dehydrogenase activity [PMID:6297759]"
+                     /experiment="EXISTENCE:mutant phenotype:GO:0006097
+                     glyoxylate cycle [PMID:23642236]"
+                     /experiment="EXISTENCE:mutant phenotype:GO:0009098
+                     L-leucine biosynthetic process [PMID:6297759]"
+                     /note="Beta-isopropylmalate dehydrogenase (IMDH); catalyzes
+                     the third step in the leucine biosynthesis pathway; can
+                     additionally catalyze the conversion of beta-ethylmalate
+                     into alpha-ketovalerate"
+                     /codon_start=1
+                     /product="3-isopropylmalate dehydrogenase"
+                     /protein_id="NP_009911.2"
+                     /db_xref="GeneID:850342"
+                     /db_xref="SGD:S000000523"
+                     /translation="MSAPKKIVVLPGDHVGQEITAEAIKVLKAISDVRSNVKFDFENHL
+                     IGGAAIDATGVPLPDEALEASKKADAVLLGAVGGPKWGTGSVRPEQGLLKIRKELQLYA
+                     NLRPCNFASDSLLDLSPIKPQFAKGTDFVVVRELVGGIYFGKRKEDDGDGVAWDSEQYT
+                     VPEVQRITRMAAFMALQHEPPLPIWSLDKANVLASSRLWRKTVEETIKNEFPTLKVQHQ
+                     LIDSAAMILVKNPTHLNGIIITSNMFGDIISDEASVIPGSLGLLPSASLASLPDKNTAF
+                     GLYEPCHGSAPDLPKNKVNPIATILSAAMMLKLSLNLPEEGKAIEDAVKKVLDAGIRTG
+                     DLGGSNSTTEVGDAVAEEVKKILA"
+ORIGIN
+        1 acacacaggg gcgctatcgc acagaatcaa attcgatgac tggaaatttt ttgttaattt
+       61 cagaggtcgc ctgacgcata tacctttttc aactgaaaaa ttgggagaaa aaggaaaggt
+      121 gagagcgccg gaaccggctt ttcatataga atagagaagc gttcatgact aaatgcttgc
+      181 atcacaatac ttgaagttga caatattatt taaggaccta ttgttttttc caataggtgg
+      241 ttagcaatcg tcttactttc taacttttct taccttttac atttcagcaa tatatatata
+      301 tatatttcaa ggatatacca ttctaatgtc tgcccctaag aagatcgtcg ttttgccagg
+      361 tgaccacgtt ggtcaagaaa tcacagccga agccattaag gttcttaaag ctatttctga
+      421 tgttcgttcc aatgtcaagt tcgatttcga aaatcattta attggtggtg ctgctatcga
+      481 tgctacaggt gttccacttc cagatgaggc gctggaagcc tccaagaagg ctgatgccgt
+      541 tttgttaggt gctgtgggtg gtcctaaatg gggtaccggt agtgttagac ctgaacaagg
+      601 tttactaaaa atccgtaaag aacttcaatt gtacgccaac ttaagaccat gtaactttgc
+      661 atccgactct cttttagact tatctccaat caagccacaa tttgctaaag gtactgactt
+      721 cgttgttgtc agagaattag tgggaggtat ttactttggt aagagaaagg aagacgatgg
+      781 tgatggtgtc gcttgggata gtgaacaata caccgttcca gaagtgcaaa gaatcacaag
+      841 aatggccgct ttcatggccc tacaacatga gccaccattg cctatttggt ccttggataa
+      901 agctaatgtt ttggcctctt caagattatg gagaaaaact gtggaggaaa ccatcaagaa
+      961 cgaattccct acattgaagg ttcaacatca attgattgat tctgccgcca tgatcctagt
+     1021 taagaaccca acccacctaa atggtattat aatcaccagc aacatgtttg gtgatatcat
+     1081 ctccgatgaa gcctccgtta tcccaggttc cttgggtttg ttgccatctg cgtccttggc
+     1141 ctctttgcca gacaagaaca ccgcatttgg tttgtacgaa ccatgccacg gttctgctcc
+     1201 agatttgcca aagaataagg tcaaccctat cgccactatc ttgtctgctg caatgatgtt
+     1261 gaaattgtca ttgaacttgc ctgaagaagg taaggccatt gaagatgcag ttaaaaaggt
+     1321 tttggatgca ggtatcagaa ctggtgattt aggtggttcc aacagtacca ccgaagtcgg
+     1381 tgatgctgtc gccgaagaag ttaagaaaat ccttgcttaa aaagattctc tttttttatg
+     1441 atatttgtac ataaacttta taaatgaaat tcataataga aacgacacga aattacaaaa
+     1501 tggaatatgt tcatagggta gacgaaacta tatacgcaat ctacatacat ttatcaagaa
+     1561 ggagaaaaag gaggatgtaa aggaatacag gtaagcaaat tgatactaat ggctcaacgt
+     1621 gataaggaaa aagaattgca ctttaacatt aatattgaca aggaggaggg caccacacaa
+     1681 aaagttaggt gtaacagaaa a
+//
