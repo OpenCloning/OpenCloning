@@ -18,7 +18,7 @@ From the root of the repository (the dependencies are a [uv](https://docs.astral
 just docs-serve
 ```
 
-Go to http://localhost:8001/ and you should see the page; it updates as you edit. `just docs-build` builds the
+Go to http://localhost:8002/ and you should see the page; it updates as you edit. `just docs-build` builds the
 site in strict mode, as CI does, which fails on broken links and missing images.
 
 ## Versions and deployment

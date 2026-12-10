@@ -1,0 +1,2 @@
+# Only the root Dockerfile uses this context, and it copies nothing from it (js/ and python/ have their own)
+docs/

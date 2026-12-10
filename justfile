@@ -5,10 +5,15 @@
 default:
     @just --list
 
-# Install Python and JS dependencies
+# uv for the docs site (docs/), in its own docs/.venv: the dev container points UV_PROJECT_ENVIRONMENT
+# at the backend's /opt/venv, and syncing the docs into it would uninstall the backend's packages
+docs_uv := "UV_PROJECT_ENVIRONMENT=.venv uv"
+
+# Install Python, JS and docs dependencies
 install:
     cd python && uv sync --frozen
     cd js && yarn install --immutable
+    cd docs && {{docs_uv}} sync --frozen
 
 # Cloning API only (8000)
 [working-directory: 'python']
@@ -110,6 +115,18 @@ cypress-open *args:
         exit 1
     fi
     yarn cypress open {{args}}
+
+# Docs site dev server (8002), reloads as you edit
+[working-directory: 'docs']
+[group('docs')]
+docs-serve *args:
+    {{docs_uv}} run --frozen mkdocs serve -a localhost:8002 {{args}}
+
+# Build the docs site in strict mode, as CI does (fails on broken links and missing images)
+[working-directory: 'docs']
+[group('docs')]
+docs-build *args:
+    {{docs_uv}} run --frozen mkdocs build --strict {{args}}
 
 # All pre-commit checks on all files
 lint:
