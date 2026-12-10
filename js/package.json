@@ -13,7 +13,8 @@
         "@opencloning/opencloningdb": "workspace:*",
         "@opencloning/store": "workspace:*",
         "@opencloning/ui": "workspace:*",
-        "@opencloning/utils": "workspace:*"
+        "@opencloning/utils": "workspace:*",
+        "glob": "^14.0.6"
     },
     "scripts": {
         "start": "yarn workspace opencloning start",
