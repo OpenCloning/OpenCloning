@@ -4,8 +4,7 @@
 // "mismatches:0; tm:62.0; primer_tm:62.0; gc_content:45.8". tm (of the stretch that is bound) is left out
 // where it cannot be computed. The value can be wrapped in the GenBank file, so whitespace is not reliable.
 
-import { getRangeLength } from '@opencloning/tg-oss-range-utils';
-import { featureToGenbankLocationString } from './dnaUtils';
+import { featureLength, featureToGenbankLocationString } from './dnaUtils';
 
 export const PRIMER_MAPPING_QUALIFIER = 'opencloning_primer_mapping';
 
@@ -25,10 +24,6 @@ export function parsePrimerMapping(value) {
 }
 
 const isPrimerMappingFeature = (feature) => Boolean(feature.notes?.[PRIMER_MAPPING_QUALIFIER]?.length);
-
-/** Length of a feature in bases: of all its parts if it is a join, across the origin if it wraps. */
-const featureLength = (feature, sequenceLength) => (feature.locations?.length > 1 ? feature.locations : [feature])
-  .reduce((total, location) => total + getRangeLength(location, sequenceLength), 0);
 
 /** The binding sites of a sequence (teselaJson) found by mapping primers, sorted by position. */
 export function getPrimerMappingSites(teselaJson) {

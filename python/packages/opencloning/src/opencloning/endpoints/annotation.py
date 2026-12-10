@@ -2,7 +2,6 @@ from typing import Annotated
 
 from fastapi import Body, HTTPException, Query
 from pydantic import Field
-from pydna.primer import Primer as PydnaPrimer
 
 from ..get_router import get_router
 from opencloning_linkml.datamodel import TextFileSequence, Primer as PrimerModel
@@ -13,6 +12,7 @@ from ..dna_functions import (
     format_sequence_genbank,
 )
 from ..primer3_functions import PrimerDesignSettings
+from ..temp_functions import primer_model_to_pydna_primer
 from pydna.gateway import find_gateway_sites
 from Bio.SeqFeature import SeqFeature
 from ..app_settings import settings
@@ -84,7 +84,7 @@ def annotate_primer_binding_sites(
     length, and the GC content of the bound stretch (%).
     """
     input_seqr = read_dsrecord_from_json(sequence)
-    pydna_primers = [PydnaPrimer(p.sequence, name=p.name) for p in primers]
+    pydna_primers = [primer_model_to_pydna_primer(p) for p in primers]
     seqr = _annotate_primer_binding_sites(
         input_seqr,
         pydna_primers,

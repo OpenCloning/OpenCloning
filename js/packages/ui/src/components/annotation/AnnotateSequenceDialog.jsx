@@ -13,6 +13,7 @@ import useStoreEditor from '../../hooks/useStoreEditor';
 import { useConfig } from '../../hooks/useConfig';
 import FormDialog from '../common/FormDialog';
 import ExternalLink from '../common/ExternalLink';
+import { AllowedMismatchesField, MinimalAnnealingField } from '../form/AnnealingFields';
 
 const { updateSequence } = cloningActions;
 
@@ -89,17 +90,12 @@ function MapPrimersOptions({ numberOfPrimers, values, setValues }) {
         The melting temperatures use the primer settings of the Settings tab.
       </Typography>
       <Stack spacing={2} sx={{ mt: 2 }}>
-        <TextField
-          label="Minimal annealing length"
-          type="number"
+        <MinimalAnnealingField
           value={values.minimalAnnealing}
           onChange={onChange('minimalAnnealing')}
           error={!isInteger(values.minimalAnnealing, 1)}
-          slotProps={{ input: { endAdornment: <InputAdornment position="end">bp</InputAdornment> } }}
         />
-        <TextField
-          label="Mismatches allowed"
-          type="number"
+        <AllowedMismatchesField
           value={values.allowedMismatches}
           onChange={onChange('allowedMismatches')}
           error={!isInteger(values.allowedMismatches, 0)}

@@ -1,11 +1,8 @@
 import React from 'react';
-import {
-  Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Table, TableBody, TableCell, TableHead, TableRow,
-  Tooltip, Typography,
-} from '@mui/material';
-import { AutoFixHigh as AutoFixHighIcon } from '@mui/icons-material';
+import { Box, Table, TableBody, TableCell, TableHead, TableRow, Tooltip } from '@mui/material';
 import { useSelector } from 'react-redux';
 import { getPrimerMappingSites } from '@opencloning/utils/primerMapping';
+import AnnotationSummary, { AnnotationSummaryDialog } from './AnnotationSummary';
 
 const formatNumber = (value) => (value === null ? '—' : value.toFixed(1));
 
@@ -26,72 +23,60 @@ function BoundMeltingTemperature({ site }) {
   );
 }
 
-export function PrimerMappingSummaryDialog({ sequenceId, open, onClose }) {
+function PrimerMappingSummaryDialog({ sequenceId, open, onClose }) {
   const sequence = useSelector((state) => state.cloning.teselaJsonCache[sequenceId]);
   const sites = React.useMemo(() => getPrimerMappingSites(sequence), [sequence]);
   return (
-    <Dialog fullWidth maxWidth="lg" open={open} onClose={onClose} className="primer-mapping-summary-dialog">
-      <DialogTitle>Primer binding sites</DialogTitle>
-      <DialogContent>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Primer</TableCell>
-              <TableCell>Location</TableCell>
-              <TableCell>Strand</TableCell>
-              <TableCell align="right">Annealing length</TableCell>
-              <TableCell align="right">Mismatches</TableCell>
-              {/* The two only differ where the primer does not anneal over its full length */}
-              <TableCell align="right">Tm bound (°C)</TableCell>
-              <TableCell align="right">Tm primer (°C)</TableCell>
-              {/* Of the bound stretch as well, so it goes with Tm bound */}
-              <TableCell align="right">GC (%)</TableCell>
+    <AnnotationSummaryDialog title="Primer binding sites" open={open} onClose={onClose} className="primer-mapping-summary-dialog">
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell>Primer</TableCell>
+            <TableCell>Location</TableCell>
+            <TableCell>Strand</TableCell>
+            <TableCell align="right">Annealing length</TableCell>
+            <TableCell align="right">Mismatches</TableCell>
+            {/* The two only differ where the primer does not anneal over its full length */}
+            <TableCell align="right">Tm bound (°C)</TableCell>
+            <TableCell align="right">Tm primer (°C)</TableCell>
+            {/* Of the bound stretch as well, so it goes with Tm bound */}
+            <TableCell align="right">GC (%)</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {sites.map((site) => (
+            <TableRow key={site.id}>
+              <TableCell>{site.name}</TableCell>
+              <TableCell>{site.location}</TableCell>
+              <TableCell>{site.forward ? 'forward' : 'reverse'}</TableCell>
+              <TableCell align="right">
+                {site.primerLength === null ? `${site.annealingLength} bp` : `${site.annealingLength} / ${site.primerLength} bp`}
+              </TableCell>
+              <TableCell align="right">{site.mismatches}</TableCell>
+              <TableCell align="right"><BoundMeltingTemperature site={site} /></TableCell>
+              <TableCell align="right">{formatNumber(site.primerTm)}</TableCell>
+              <TableCell align="right">{formatNumber(site.gcContent)}</TableCell>
             </TableRow>
-          </TableHead>
-          <TableBody>
-            {sites.map((site) => (
-              <TableRow key={site.id}>
-                <TableCell>{site.name}</TableCell>
-                <TableCell>{site.location}</TableCell>
-                <TableCell>{site.forward ? 'forward' : 'reverse'}</TableCell>
-                <TableCell align="right">
-                  {site.primerLength === null ? `${site.annealingLength} bp` : `${site.annealingLength} / ${site.primerLength} bp`}
-                </TableCell>
-                <TableCell align="right">{site.mismatches}</TableCell>
-                <TableCell align="right"><BoundMeltingTemperature site={site} /></TableCell>
-                <TableCell align="right">{formatNumber(site.primerTm)}</TableCell>
-                <TableCell align="right">{formatNumber(site.gcContent)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Close</Button>
-      </DialogActions>
-    </Dialog>
+          ))}
+        </TableBody>
+      </Table>
+    </AnnotationSummaryDialog>
   );
 }
 
-/**
- * For sequences with primers mapped onto them, a button to see the binding sites. Shown as a tinted footer of
- * the source, like the summary of pLannotate.
- */
+/** For sequences with primers mapped onto them, a button to see the binding sites. */
 function PrimerMappingSummary({ sequenceId }) {
-  const [dialogOpen, setDialogOpen] = React.useState(false);
   const numberOfSites = useSelector((state) => getPrimerMappingSites(state.cloning.teselaJsonCache[sequenceId]).length);
   if (numberOfSites === 0) {
     return null;
   }
   return (
-    <Box className="primer-mapping-summary" sx={{ mt: 1, px: 1, py: 0.5, borderRadius: 1, bgcolor: 'action.hover' }}>
-      <Typography variant="body2" color="text.secondary">
-        <AutoFixHighIcon fontSize="inherit" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
-        {`${numberOfSites} primer binding site${numberOfSites === 1 ? '' : 's'} mapped`}
-      </Typography>
-      <Button size="small" onClick={() => setDialogOpen(true)}>See summary</Button>
-      {dialogOpen && <PrimerMappingSummaryDialog sequenceId={sequenceId} open={dialogOpen} onClose={() => setDialogOpen(false)} />}
-    </Box>
+    <AnnotationSummary
+      className="primer-mapping-summary"
+      renderDialog={(dialogProps) => <PrimerMappingSummaryDialog sequenceId={sequenceId} {...dialogProps} />}
+    >
+      {`${numberOfSites} primer binding site${numberOfSites === 1 ? '' : 's'} mapped`}
+    </AnnotationSummary>
   );
 }
 

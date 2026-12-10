@@ -12,7 +12,7 @@ from Bio.SeqUtils import MeltingTemp as _melting_temp
 from pydna.dseqrecord import Dseqrecord
 from pydna.dseq import Dseq
 from pydna.primer import Primer as PydnaPrimer
-from pydna.assembly2 import primer_template_overlap
+from pydna.assembly2 import primer_template_overlap, seqrecord2_uppercase_DNA_string
 from pydna.utils import shift_location
 from opencloning_linkml.datamodel import (
     TextFileSequence,
@@ -299,11 +299,6 @@ async def get_sequence_from_euroscarf_url(plasmid_id: str) -> Dseqrecord:
     return seq
 
 
-def _as_matching_string(seq) -> str:
-    """Uppercase DNA string with U replaced by T, the form used to compare primers and templates."""
-    return str(seq).upper().replace('U', 'T')
-
-
 # How many matched bases a mismatch has to be paid for by to be worth crossing. Without it
 # the walk spends its budget on the first opportunity, and a 5' tail that does not anneal
 # is pulled into the footprint by the bases that match it by chance.
@@ -363,13 +358,13 @@ def find_primer_binding_sites(
     For circular templates, a site that spans the origin has `end` greater than the length
     of the template.
     """
-    template_seq = _as_matching_string(template.seq)
+    template_length = len(template)
     # A site is never longer than the template (on a circular one, it would pair with the same
     # bases twice), so only that much of the 3' end of the primer can anneal
-    primer_seq = _as_matching_string(primer.seq)[-len(template_seq) :]
-    # A site can span the origin of a circular template, so the sequence is repeated,
-    # in the same way pydna does it to find the candidate sites
-    search_space = template_seq * 2 if template.circular else template_seq
+    primer_seq = seqrecord2_uppercase_DNA_string(primer)[-template_length:]
+    # A site can span the origin of a circular template, so pydna repeats the sequence of
+    # circular templates, the same as it does to find the candidate sites
+    search_space = seqrecord2_uppercase_DNA_string(template)
 
     # `primer_template_overlap` locates the candidate sites, but the match it returns is
     # trimmed at the first mismatch, so the footprint and the mismatch count are recomputed
@@ -384,7 +379,7 @@ def find_primer_binding_sites(
         # primer anneals before it: in the repeated sequence, that is right before the second copy.
         # An anchor already in the second copy has room before it
         if template.circular and three_prime_end < len(primer_seq):
-            three_prime_end += len(template_seq)
+            three_prime_end += template_length
         candidates.add((three_prime_end, 1))
     for start, _, _ in primer_template_overlap(
         template, primer.reverse_complement(), limit=minimal_annealing, mismatches=allowed_mismatches
@@ -413,8 +408,8 @@ def find_primer_binding_sites(
             continue
         # For circular templates a site can be found in the second copy of the sequence: it is
         # moved to the first one, where the set merges it with the same site if found there too
-        if start >= len(template_seq):
-            start, end = start - len(template_seq), end - len(template_seq)
+        if start >= template_length:
+            start, end = start - template_length, end - template_length
         sites.add((start, end, strand, mismatches))
 
     return sorted(sites)
@@ -521,8 +516,8 @@ def annotate_primer_binding_sites(
     there is nothing to decide on.
     """
     output = copy.deepcopy(template)
-    # A site of a circular template can run past its end, hence the doubled sequence
-    doubled_template_seq = _as_matching_string(template.seq) * 2
+    # Repeated if the template is circular, since a site can then run past its end
+    template_seq = seqrecord2_uppercase_DNA_string(template)
     features = list()
     # Sites left out by minimal_tm count as well, since they cost the same to compute
     number_of_sites = 0
@@ -543,7 +538,7 @@ def annotate_primer_binding_sites(
         return melting_temperature_cache[key]
 
     for primer in primers:
-        primer_seq = _as_matching_string(primer.seq)
+        primer_seq = seqrecord2_uppercase_DNA_string(primer)
         primer_tm = melting_temperature(primer_seq)
         sites = find_primer_binding_sites(template, primer, minimal_annealing, allowed_mismatches)
         # Checked before computing the melting temperatures, which are the expensive part
@@ -558,7 +553,7 @@ def annotate_primer_binding_sites(
             # The match is anchored on the 3' end, so that is the part of the primer that pairs
             bound_seq = primer_seq[-(end - start) :]
             # The bases of the template the primer pairs with, read 5'->3' along the primer
-            template_part = doubled_template_seq[start:end]
+            template_part = template_seq[start:end]
             if strand == -1:
                 template_part = reverse_complement(template_part)
             tm = melting_temperature(bound_seq, template_part)
