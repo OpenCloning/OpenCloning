@@ -2,6 +2,9 @@ name: Set up Python (uv)
 description: Installs uv and Python, and optionally the mafft binary the cloning API shells out to.
 
 inputs:
+  uv-lock:
+    description: The uv.lock that keys the uv cache (python/uv.lock, or docs/uv.lock for the docs site)
+    default: python/uv.lock
   alignment-tools:
     description: Install mafft
     default: 'false'
@@ -16,7 +19,7 @@ runs:
         version: 0.13.7
         python-version: '3.12'
         enable-cache: true
-        cache-dependency-glob: python/uv.lock
+        cache-dependency-glob: ${{ inputs.uv-lock }}
 
     - name: Install mafft
       if: inputs.alignment-tools == 'true'
