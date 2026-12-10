@@ -17,10 +17,10 @@ export function AnnotationSummaryDialog({ title, open, onClose, className, child
 
 /**
  * A tinted footer of a source, to set the annotation of its output apart from the text that says how the
- * sequence was made: a line that describes it (children) and a button to see its summary. renderDialog gets
- * { open, onClose } and is only called while the dialog is open.
+ * sequence was made: a line that describes it (children), a button to see its summary and any other actions.
+ * renderDialog gets { open, onClose } and is only called while the dialog is open.
  */
-function AnnotationSummary({ className, renderDialog, children }) {
+function AnnotationSummary({ className, renderDialog, actions = null, children }) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   return (
     <Box className={className} sx={{ mt: 1, px: 1, py: 0.5, borderRadius: 1, bgcolor: 'action.hover' }}>
@@ -29,6 +29,7 @@ function AnnotationSummary({ className, renderDialog, children }) {
         {children}
       </Typography>
       <Button size="small" onClick={() => setDialogOpen(true)}>See summary</Button>
+      {actions}
       {dialogOpen && renderDialog({ open: dialogOpen, onClose: () => setDialogOpen(false) })}
     </Box>
   );

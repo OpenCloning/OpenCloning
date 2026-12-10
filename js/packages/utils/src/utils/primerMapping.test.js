@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { convertToTeselaJson } from './readNwrite';
-import { getPrimerMappingSites } from './primerMapping';
+import { jsonToGenbank } from '@opencloning/tg-oss-bio-parsers';
+import { getPrimerMappingSites, removePrimerMappingFeatures } from './primerMapping';
 
 const genbankSequence = (features) => convertToTeselaJson({
   id: 1,
@@ -69,5 +70,26 @@ describe('getPrimerMappingSites', () => {
                      /label="other"
 `))).toEqual([]);
     expect(getPrimerMappingSites(undefined)).toEqual([]);
+  });
+});
+
+describe('removePrimerMappingFeatures', () => {
+  const names = (teselaJson) => [...Object.values(teselaJson.primers), ...Object.values(teselaJson.features)]
+    .map((f) => f.name).sort();
+
+  it('removes only the features added by the primer mapping', () => {
+    const output = removePrimerMappingFeatures(mappedSequence);
+    expect(getPrimerMappingSites(output)).toEqual([]);
+    expect(names(output)).toEqual(['not_mapped', 'other']);
+    expect(output.sequence).toBe(mappedSequence.sequence);
+  });
+  it('keeps the rest of the sequence when written back to GenBank', () => {
+    const fileContent = jsonToGenbank(removePrimerMappingFeatures(mappedSequence));
+    const output = convertToTeselaJson({ id: 1, sequence_file_format: 'genbank', file_content: fileContent });
+    expect(names(output)).toEqual(['not_mapped', 'other']);
+    expect(output.sequence).toBe(mappedSequence.sequence);
+    expect(output.circular).toBe(true);
+    expect(fileContent).not.toContain('OpenCloning primer mapping');
+    expect(fileContent).toContain('/annotator="pLannotate"');
   });
 });

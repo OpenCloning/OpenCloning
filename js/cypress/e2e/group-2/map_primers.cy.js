@@ -1,4 +1,4 @@
-import { addPrimer, manuallyTypeSequence, setInputValue } from '../common_functions';
+import { addPrimer, addSource, manuallyTypeSequence, setInputValue } from '../common_functions';
 
 const template = 'ATGCAAACAGTAATGATGGATGACATTCATGTGAACATTTAG';
 // Binds at 1..19, with a 5' tail that does not anneal
@@ -113,5 +113,33 @@ describe('Map primers onto a sequence', () => {
     cy.get('.annotate-sequence-dialog .MuiAlert-message', { timeout: 20000 }).contains('Too many binding sites found');
     cy.window().its('store').invoke('getState').its('cloning.sequences.0.file_content')
       .should('not.contain', 'primer_bind');
+  });
+
+  it('removes the binding sites, and keeps the other features', () => {
+    addSource('UploadedFileSource', true);
+    cy.get('li#source-1 form.submit-sequence-file input').last()
+      .selectFile('apps/opencloning/public/examples/ase1.gb', { force: true });
+    cy.get('li#sequence-1', { timeout: 20000 }).contains('CU329670');
+    // Binds at 1..20
+    addPrimer('ase1_start', 'ATCATCAGACGTGTATTTCA');
+    openMapPrimersDialog();
+    cy.get('.annotate-sequence-dialog button').contains('Annotate').click();
+    cy.get('.MuiAlert-message', { timeout: 20000 }).contains('Mapped 1 primer binding site');
+    cy.window().its('store').invoke('getState').its('cloning.sequences.0.file_content')
+      .should('contain', '/annotator="OpenCloning primer mapping"');
+
+    cy.get('li#source-1 .primer-mapping-summary button').contains('Remove').click();
+    cy.get('.MuiAlert-message').contains('Primer binding sites removed');
+    cy.get('li#source-1 .primer-mapping-summary').should('not.exist');
+    cy.window().its('store').invoke('getState').then((state) => {
+      const { file_content: fileContent } = state.cloning.sequences[0];
+      expect(fileContent).not.to.contain('primer_bind');
+      expect(fileContent).not.to.contain('OpenCloning primer mapping');
+      // The features of the file are still there
+      expect(fileContent).to.match(/^ {5}CDS {13}/m);
+      expect(fileContent.match(/^ {5}3'UTR/gm)).to.have.length(3);
+      // The primer is not removed, only its binding site
+      expect(state.cloning.primers.map((p) => p.name)).to.include('ase1_start');
+    });
   });
 });

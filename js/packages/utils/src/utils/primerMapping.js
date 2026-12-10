@@ -42,3 +42,16 @@ export function getPrimerMappingSites(teselaJson) {
     })
     .sort((a, b) => a.start - b.start);
 }
+
+const withoutPrimerMappingFeatures = (features) => Object.fromEntries(
+  Object.entries(features || {}).filter(([, feature]) => !isPrimerMappingFeature(feature)),
+);
+
+/** The sequence (teselaJson) without the features added by mapping primers. The other features are kept. */
+export function removePrimerMappingFeatures(teselaJson) {
+  return {
+    ...teselaJson,
+    primers: withoutPrimerMappingFeatures(teselaJson.primers),
+    features: withoutPrimerMappingFeatures(teselaJson.features),
+  };
+}
