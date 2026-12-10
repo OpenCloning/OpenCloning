@@ -1,4 +1,13 @@
-"""Shared helpers for bulk upload / validate endpoints."""
+"""Shared helpers for bulk upload / validate endpoints.
+
+A bulk action has a validate endpoint and a submit endpoint, and both build their rows with the same
+function (e.g. `_primer_bulk_rows_with_flags`), so they check the same things. Each row is the submitted
+item plus one flag per check. The validate endpoint writes nothing. The submit endpoint validates again,
+and if any row has an error it writes nothing and answers 409 with the rows (`bulk_conflict_response`).
+
+Query the database once per kind of check for the whole file, not once per row. The lines router still
+queries per row: don't copy it.
+"""
 
 from collections import Counter
 from collections.abc import Callable, Sequence
