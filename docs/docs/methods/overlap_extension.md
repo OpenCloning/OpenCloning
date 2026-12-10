@@ -28,4 +28,3 @@ Like any other cloning method, click on the plus icon below a sequence in the `C
 
 
 If you want to design primers for Overlap Extension PCR, see [Primer design](../primer_design.md#primer-design-for-overlap-extension-pcr).
-

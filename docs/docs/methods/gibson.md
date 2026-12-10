@@ -33,4 +33,3 @@ To simulate Gibson Assembly, click on the plus icon below a sequence in the `Clo
 You can use Gibson Assembly to circularize a single fragment. To do so, don't select any other sequence in the `Assembly inputs` field. And click on `Submit`.
 
 You can also [design primers for this](../primer_design.md#designing-primers-to-circularize-a-single-fragment-using-gibson-assembly).
-

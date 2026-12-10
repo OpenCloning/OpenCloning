@@ -58,6 +58,3 @@ Coming soon
     <iframe src="https://www.youtube.com/embed/-wjOY4i6mjg" frameborder="0" allowfullscreen></iframe>
     </div>
 </div>
-
-
-

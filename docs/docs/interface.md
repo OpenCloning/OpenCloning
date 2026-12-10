@@ -66,6 +66,3 @@ When you are using many sequences, the `Cloning` tab can get crowded. You can hi
 <div markdown style="max-width: 400px" class="img-container">
 ![Animation showing how to hide and show ancestor sequences using the eye icon in OpenCloning](assets/interface_hide_ancestors.gif)
 </div>
-
-
-

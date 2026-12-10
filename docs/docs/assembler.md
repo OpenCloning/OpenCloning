@@ -115,4 +115,3 @@ If you click on `Import Valid Plasmids`, those plasmids will be added to the Ass
 You can create your own syntaxes in the [Syntax Builder](https://syntax.opencloning.org/). See the [documentation](./syntax_builder.md) for more information.
 
 Once you have created your own syntax, you can load it in the Assembler by clicking on `Load Syntax` and selecting `Upload syntax from JSON file` at the bottom of the dialog.
-

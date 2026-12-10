@@ -99,8 +99,8 @@ On `Source type`, select `Enter manually`, and you will be able to add a sequenc
 Would produce the sequence below. For full documentation on the meaning of overhangs, check the meaning of `crick_ovhg` and `watson_ovhg` in the [pydna documentation](https://pydna-group.github.io/pydna/modules/pydna_all.html#pydna.all.Dseq.from_full_sequence_and_overhangs).
 
 ```
-  ttttcat   
-  |||||||   
+  ttttcat  
+  |||||||  
 tcaaaagtatag
 ```
 

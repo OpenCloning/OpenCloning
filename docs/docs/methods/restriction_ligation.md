@@ -66,4 +66,3 @@ If you intentionally want to model the product resulting from partial digestion,
 ## Extra info
 
 If you want to design primers with restriction sites, see the [primer design](../primer_design.md) page.
-

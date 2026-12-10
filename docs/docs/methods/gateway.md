@@ -68,5 +68,3 @@ Think of the BP reaction as a domestication step, similar to the one for [Golden
 <div markdown style="max-width: 500px" class="img-container">
 ![Screenshot of Gateway cloning interface in OpenCloning showing assembly inputs selection](../assets/methods/gateway_capture.png)
 </div>
-
-

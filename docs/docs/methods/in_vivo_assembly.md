@@ -34,4 +34,3 @@ If you need to add overlaps to your fragments by PCR before IVA, see [Primer des
 - If you get too many assemblies, increase the minimum required overlap length to reduce spurious joins.
 - If you get no assemblies, decrease the minimum overlap length or verify that your chosen fragments actually share terminal homology in the intended orientations.
 - For genome integration via homology, use [Homologous recombination](./homologous_recombination.md) or [CRISPR‑HDR](./crispr_hdr.md) instead.
-
