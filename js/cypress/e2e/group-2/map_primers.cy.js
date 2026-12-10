@@ -100,8 +100,22 @@ describe('Map primers onto a sequence', () => {
     addPrimer('fwd', fwd);
     openMapPrimersDialog();
     cy.get('.annotate-sequence-dialog button').contains('Annotate').should('not.be.disabled');
+    const annotateButton = () => cy.get('.annotate-sequence-dialog button').contains('Annotate');
     setInputValue('Minimal annealing length', '0', '.annotate-sequence-dialog');
-    cy.get('.annotate-sequence-dialog button').contains('Annotate').should('be.disabled');
+    annotateButton().should('be.disabled');
+    setInputValue('Minimal annealing length', '12.5', '.annotate-sequence-dialog');
+    annotateButton().should('be.disabled');
+    setInputValue('Minimal annealing length', '12', '.annotate-sequence-dialog');
+    annotateButton().should('not.be.disabled');
+    cy.get('.annotate-sequence-dialog').contains('Minimal annealing length').siblings('div').first()
+      .children('input')
+      .clear();
+    annotateButton().should('be.disabled');
+    setInputValue('Minimal annealing length', '12', '.annotate-sequence-dialog');
+    setInputValue('Mismatches allowed', '-1', '.annotate-sequence-dialog');
+    annotateButton().should('be.disabled');
+    setInputValue('Mismatches allowed', '1', '.annotate-sequence-dialog');
+    annotateButton().should('not.be.disabled');
   });
 
   it('shows errors of the backend in the dialog', () => {

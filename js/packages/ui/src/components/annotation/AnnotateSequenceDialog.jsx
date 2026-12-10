@@ -61,25 +61,27 @@ function PlannotateOptions({ keepFeatures, setKeepFeatures }) {
   );
 }
 
-const isInteger = (value, min) => /^\d+$/.test(value) && Number(value) >= min;
+// Each field is { value, valid }, where valid comes from the constraints of its input (required, min, step)
+const initialMappingFields = {
+  minimalAnnealing: { value: '14', valid: true },
+  allowedMismatches: { value: '0', valid: true },
+  minimalTm: { value: '', valid: true },
+};
 
 /** The parameters of the primer mapping, or null if one is not valid. minimal_tm is left out if empty. */
 function primerMappingParams({ minimalAnnealing, allowedMismatches, minimalTm }) {
-  if (!isInteger(minimalAnnealing, 1) || !isInteger(allowedMismatches, 0)) {
+  if (![minimalAnnealing, allowedMismatches, minimalTm].every((field) => field.valid)) {
     return null;
   }
-  const params = { minimal_annealing: Number(minimalAnnealing), allowed_mismatches: Number(allowedMismatches) };
-  if (minimalTm !== '') {
-    if (Number.isNaN(Number(minimalTm))) {
-      return null;
-    }
-    params.minimal_tm = Number(minimalTm);
+  const params = { minimal_annealing: Number(minimalAnnealing.value), allowed_mismatches: Number(allowedMismatches.value) };
+  if (minimalTm.value !== '') {
+    params.minimal_tm = Number(minimalTm.value);
   }
   return params;
 }
 
 function MapPrimersOptions({ numberOfPrimers, values, setValues }) {
-  const onChange = (key) => (e) => setValues({ ...values, [key]: e.target.value });
+  const onChange = (key) => (e) => setValues({ ...values, [key]: { value: e.target.value, valid: e.target.validity.valid } });
   if (numberOfPrimers === 0) {
     return <Alert severity="info">Add primers in the Primers tab to map them onto this sequence.</Alert>;
   }
@@ -91,20 +93,23 @@ function MapPrimersOptions({ numberOfPrimers, values, setValues }) {
       </Typography>
       <Stack spacing={2} sx={{ mt: 2 }}>
         <MinimalAnnealingField
-          value={values.minimalAnnealing}
+          required
+          value={values.minimalAnnealing.value}
           onChange={onChange('minimalAnnealing')}
-          error={!isInteger(values.minimalAnnealing, 1)}
+          error={!values.minimalAnnealing.valid}
         />
         <AllowedMismatchesField
-          value={values.allowedMismatches}
+          required
+          value={values.allowedMismatches.value}
           onChange={onChange('allowedMismatches')}
-          error={!isInteger(values.allowedMismatches, 0)}
+          error={!values.allowedMismatches.valid}
         />
         <TextField
           label="Minimal Tm"
           type="number"
-          value={values.minimalTm}
+          value={values.minimalTm.value}
           onChange={onChange('minimalTm')}
+          error={!values.minimalTm.valid}
           helperText="Leave empty to keep every binding site"
           slotProps={{
             input: { endAdornment: <InputAdornment position="end">°C</InputAdornment> },
@@ -127,7 +132,7 @@ function AnnotateSequenceDialog({ id, dialogOpen, setDialogOpen }) {
   const [error, setError] = React.useState(null);
   const [loading, setLoading] = React.useState(false);
   const [keepFeatures, setKeepFeatures] = React.useState(false);
-  const [mappingValues, setMappingValues] = React.useState({ minimalAnnealing: '14', allowedMismatches: '0', minimalTm: '' });
+  const [mappingValues, setMappingValues] = React.useState(initialMappingFields);
   const numberOfPrimers = useSelector((state) => state.cloning.primers.length);
   const store = useStore();
   const dispatch = useDispatch();
