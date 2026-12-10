@@ -289,6 +289,15 @@ FEATURES             Location/Qualifiers
                      KRKLTNSALGHCLGLDFLTDPSESEHEYRCMFQTVQDIPSLSQLILFNSMPNVPVRLKL
                      HTIGININFGCKRSLISNGGDQDTEMSEAVSYIQPLLEESSRMYRNLNYWKLLKIARNN
                      KKDEPLDQSTRIKSQVKLLLSQLATNRITSPSVTDHGGHNWLIFTRRRL"
+     misc_difference 6359
+                     /label="G>A"
+                     /note="recoded G>A to remove a AarI site"
+     misc_difference 7585
+                     /label="A>C"
+                     /note="recoded A>C to remove a AarI site"
+     misc_difference 11908
+                     /label="G>A"
+                     /note="recoded G>A to remove a AarI site"
      gene            <13194..>13955
                      /gene="EMC3"
                      /locus_tag="YKL207W"

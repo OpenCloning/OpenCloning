@@ -130,6 +130,15 @@ FEATURES             Location/Qualifiers
                      KRKLTNSALGHCLGLDFLTDPSESEHEYRCMFQTVQDIPSLSQLILFNSMPNVPVRLKL
                      HTIGININFGCKRSLISNGGDQDTEMSEAVSYIQPLLEESSRMYRNLNYWKLLKIARNN
                      KKDEPLDQSTRIKSQVKLLLSQLATNRITSPSVTDHGGHNWLIFTRRRL"
+     misc_difference 1376
+                     /label="G>A"
+                     /note="recoded G>A to remove a AarI site"
+     misc_difference 2602
+                     /label="A>C"
+                     /note="recoded A>C to remove a AarI site"
+     misc_difference 6925
+                     /label="G>A"
+                     /note="recoded G>A to remove a AarI site"
 ORIGIN
         1 atatatcacc tgcaaaattt cggattttgc taaatttgac agagctgctc aattgcattt
        61 gggatttcag gctttacatc agtttgccgt tagacataat ggtgaactgc caagaacaat

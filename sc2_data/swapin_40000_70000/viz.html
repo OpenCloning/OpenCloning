@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chunks to megachunk to chromosome</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; max-width: 1240px; }
+  svg { width: 100%; border: 1px solid #ddd; background: #fff; }
+  .step { transition: opacity 0.5s; }
+  .hidden { opacity: 0; pointer-events: none; }
+  .label { font-size: 12px; fill: #333; }
+  .title { font-size: 14px; font-weight: bold; fill: #111; }
+  .small { font-size: 10px; fill: #555; }
+  button { font-size: 14px; padding: 4px 14px; margin-right: 6px; }
+  #caption { margin: 10px 0; min-height: 3em; }
+</style>
+</head>
+<body>
+<h2>From synthesised chunks to the chromosome</h2>
+<div>
+  <button id="back">&larr; Back</button><button id="next">Next &rarr;</button>
+  <span id="stepno"></span>
+</div>
+<div id="caption"></div>
+<svg id="svg" viewBox="0 0 1240 570"></svg>
+<script>
+// Everything is read from strategy.json (serve this folder, e.g. `python -m http.server`)
+const NS = 'http://www.w3.org/2000/svg'
+const COLORS = { recoded: '#d62728', native: '#9aa5b1', synthetic: '#f0a04b', marker: '#2e9e5b', markerDark: '#145a32', cds: '#2b3a55', homology: 'rgba(250, 220, 60, 0.45)' }
+const CHUNK_COLORS = ['#f0a04b', '#e8863a', '#f3b46a', '#dd7a2e']
+const L = 50 // left margin in px
+const W = 1140 // drawing width in px
+
+function el(parent, tag, attrs = {}, text = null) {
+  const e = document.createElementNS(NS, tag)
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
+  if (text !== null) e.textContent = text
+  parent.appendChild(e)
+  return e
+}
+
+// Name, length and CDS features of a sequence, from its GenBank text
+function parseSequence(s) {
+  const lines = s.file_content.split('\n')
+  const [, name, length] = lines[0].match(/^LOCUS\s+(\S+)\s+(\d+) bp/)
+  const features = []
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^ {5}(CDS|misc_difference)\s+(.*)$/)
+    if (!m) continue
+    const type = m[1]
+    const numbers = m[2].match(/\d+/g).map(Number)
+    let gene = null
+    for (let j = i + 1; j < lines.length && !/^ {5}\S/.test(lines[j]) && !/^ORIGIN/.test(lines[j]); j++) {
+      const q = lines[j].match(/\/(gene|locus_tag|label)="([^"]+)"/)
+      if (q && (gene === null || q[1] === 'gene')) gene = q[2]
+    }
+    features.push({ type, start: Math.min(...numbers) - 1, end: Math.max(...numbers), reverse: m[2].startsWith('complement'), gene })
+  }
+  return { id: s.id, name, length: Number(length), features }
+}
+
+const range = (loc) => loc.split('..').map(Number) // '5001..6358' -> [5001, 6358]
+
+async function main() {
+  const strategy = await (await fetch('strategy.json')).json()
+  const seqs = Object.fromEntries(strategy.sequences.map((s) => [s.id, parseSequence(s)]))
+  const sources = Object.fromEntries(strategy.sources.map((s) => [s.id, s]))
+
+  // The integration: genome (twice, the homology on each side) and the megachunk
+  const hr = strategy.sources.find((s) => s.type === 'HomologousRecombinationSource')
+  const [gLeft, ins, gRight] = hr.input
+  const genome = seqs[gLeft.sequence]
+  const mega = seqs[ins.sequence]
+  const integrant = seqs[hr.id]
+  const [gl0, gl1] = range(gLeft.right_location) // homology on the genome, left
+  const [ml0] = range(ins.left_location) // and where it is in the megachunk
+  const [gr0, gr1] = range(gRight.left_location) // homology on the genome, right
+  const [mr0, mr1] = range(ins.right_location)
+  const offset = gl0 - ml0 // position of the megachunk start in the genome region (0-based)
+  const bitLength = gr0 - gl0 // the part of the megachunk that replaces native sequence, before the marker
+  const markerStart = bitLength // 0-based in the megachunk, the marker follows the synthesised bit
+  const markerEnd = mr0 - 1 // 0-based end, the right homology follows the marker
+  const markerGene = mega.features.find((f) => f.start >= markerStart && f.end <= markerEnd).gene
+
+  // The chunks that were ligated into the megachunk, with their position in it
+  const lig = strategy.sources.find((s) => s.id === ins.sequence)
+  let pos = 0
+  const chunks = lig.input.map((frag) => {
+    const seq = seqs[frag.sequence]
+    const chunk = { name: seq.name, length: seq.length, start: pos, features: seq.features }
+    const overlap = frag.right_location ? range(frag.right_location)[1] - range(frag.right_location)[0] + 1 : 0
+    pos += seq.length - overlap
+    chunk.overlap = overlap
+    return chunk
+  })
+
+  const S = W / integrant.length // px per bp, same for every row
+  const x = (bp) => L + bp * S
+  const svg = document.getElementById('svg')
+  const fmt = (n) => n.toLocaleString('en')
+
+  const bar = (g, y, bp0, bp1, color, h = 22) => el(g, 'rect', { x: x(bp0), y, width: (bp1 - bp0) * S, height: h, fill: color, stroke: '#333', 'stroke-width': 0.6 })
+  // Genes as arrows with their name inside (if it fits, else only in the tooltip), recoded bases as red marks
+  const cdsArrows = (g, y, features, shift) => {
+    for (const f of features.filter((f) => f.type === 'CDS')) {
+      const a = x(f.start + shift), b = x(f.end + shift), t = Math.min(6, (b - a) / 2)
+      const pts = f.reverse
+        ? `${a},${y + 11} ${a + t},${y + 1} ${b},${y + 1} ${b},${y + 21} ${a + t},${y + 21}`
+        : `${a},${y + 1} ${b - t},${y + 1} ${b},${y + 11} ${b - t},${y + 21} ${a},${y + 21}`
+      const poly = el(g, 'polygon', { points: pts, fill: f.gene === markerGene ? COLORS.markerDark : COLORS.cds, opacity: 0.9 })
+      el(poly, 'title', {}, `${f.gene} (${fmt(f.end - f.start)} bp)`)
+      if (f.gene && b - a - 2 * t > f.gene.length * 6.2) {
+        el(g, 'text', { x: (a + b) / 2, y: y + 15, 'text-anchor': 'middle', fill: '#fff', 'font-size': 10, 'pointer-events': 'none' }, f.gene)
+      }
+    }
+    for (const f of features.filter((f) => f.type === 'misc_difference')) {
+      const px = x(f.start + shift + 0.5)
+      el(g, 'line', { x1: px, y1: y - 5, x2: px, y2: y + 27, stroke: COLORS.recoded, 'stroke-width': 2 })
+      const dot = el(g, 'circle', { cx: px, cy: y - 7, r: 3.5, fill: COLORS.recoded })
+      el(dot, 'title', {}, `recoded base ${f.gene} at ${fmt(f.start + 1)}`)
+    }
+  }
+  // A flag on a stick above the bar: the marker
+  const markerGlyph = (g, y, bp0, bp1, label) => {
+    const cx = x((bp0 + bp1) / 2)
+    el(g, 'line', { x1: cx, y1: y, x2: cx, y2: y - 26, stroke: COLORS.marker, 'stroke-width': 2 })
+    el(g, 'polygon', { points: `${cx},${y - 26} ${cx + 30},${y - 20} ${cx},${y - 14}`, fill: COLORS.marker })
+    el(g, 'text', { x: cx + 34, y: y - 15, class: 'label', fill: COLORS.marker, style: 'font-weight:bold' }, label)
+  }
+
+  const row = (step) => el(svg, 'g', { class: 'step hidden', 'data-step': step })
+  const rowY = { chunks: 60, mega: 175, genome: 295, result: 430 }
+
+  // Step 1: the chunks, as released from their plasmids, placed where they end up
+  const g1 = row(1)
+  el(g1, 'text', { x: L, y: rowY.chunks - 22, class: 'title' }, `1. Chunks released from their plasmids (${chunks.length}), ligated through their 4 nt overhangs`)
+  chunks.forEach((c, i) => {
+    const r = bar(g1, rowY.chunks, offset + c.start, offset + c.start + c.length, CHUNK_COLORS[i % CHUNK_COLORS.length])
+    el(r, 'title', {}, `${c.name}, ${fmt(c.length)} bp`)
+    cdsArrows(g1, rowY.chunks, c.features, offset + c.start)
+    el(g1, 'text', { x: x(offset + c.start + c.length / 2), y: rowY.chunks + 40, class: 'label', 'text-anchor': 'middle' }, `${c.name.replace('_released', '')}  ${fmt(c.length)} bp`)
+    if (i > 0) el(g1, 'text', { x: x(offset + c.start), y: rowY.chunks + 54, class: 'small', 'text-anchor': 'middle' }, '4 nt overhang')
+  })
+
+  // Step 2: the megachunk
+  const g2 = row(2)
+  el(g2, 'text', { x: L, y: rowY.mega - 60, class: 'title' }, `2. Megachunk (${fmt(mega.length)} bp): the chunks joined, with the ${markerGene} marker and a native right arm`)
+  bar(g2, rowY.mega, offset, offset + markerStart, COLORS.synthetic)
+  bar(g2, rowY.mega, offset + markerStart, offset + markerEnd, COLORS.marker)
+  bar(g2, rowY.mega, offset + markerEnd, offset + mega.length, COLORS.native)
+  cdsArrows(g2, rowY.mega, mega.features, offset)
+  markerGlyph(g2, rowY.mega, offset + markerStart, offset + markerEnd, `${markerGene} marker (${fmt(markerEnd - markerStart)} bp)`)
+  chunks.slice(1).forEach((c) => el(g2, 'line', { x1: x(offset + c.start), y1: rowY.mega, x2: x(offset + c.start), y2: rowY.mega + 22, stroke: '#fff', 'stroke-width': 1.5, 'stroke-dasharray': '2 2' }))
+  // From each chunk to its place in the megachunk
+  chunks.forEach((c, i) => el(g2, 'path', { d: `M${x(offset + c.start + c.length / 2)},${rowY.chunks + 60} L${x(offset + c.start + c.length / 2)},${rowY.mega - 30}`, stroke: '#bbb', 'stroke-dasharray': '3 3', fill: 'none' }))
+
+  // Step 3: the chromosome, and the homology between it and the ends of the megachunk
+  const g3 = row(3)
+  el(g3, 'text', { x: L, y: rowY.genome - 28, class: 'title' }, `3. Native chromosome region (${fmt(genome.length)} bp): homologous recombination at both ends of the megachunk`)
+  const band = (g, mx0, mx1, gx0, gx1) =>
+    el(g, 'polygon', { points: `${x(mx0)},${rowY.mega + 22} ${x(mx1)},${rowY.mega + 22} ${x(gx1)},${rowY.genome} ${x(gx0)},${rowY.genome}`, fill: COLORS.homology, stroke: '#c9a800', 'stroke-width': 0.8 })
+  band(g3, offset + ml0 - 1, offset + range(ins.left_location)[1], gl0 - 1, gl1)
+  band(g3, offset + mr0 - 1, offset + mr1, gr0 - 1, gr1)
+  el(g3, 'text', { x: x(gl0 - 1), y: rowY.mega + 52, class: 'small' }, `left homology ${fmt(gl1 - gl0 + 1)} bp`)
+  el(g3, 'text', { x: x(gr1) + 6, y: rowY.mega + 52, class: 'small' }, `right homology ${fmt(gr1 - gr0 + 1)} bp`)
+  bar(g3, rowY.genome, 0, genome.length, COLORS.native)
+  cdsArrows(g3, rowY.genome, genome.features, 0)
+  const replaced = el(g3, 'rect', { x: x(gl0 - 1), y: rowY.genome - 4, width: (gr1 - gl0 + 1) * S, height: 30, fill: 'none', stroke: '#c0392b', 'stroke-width': 1.5, 'stroke-dasharray': '5 3' })
+  el(replaced, 'title', {}, 'Native sequence between the crossovers, replaced by the megachunk')
+  el(g3, 'text', { x: x((gl0 + gr1) / 2), y: rowY.genome + 46, class: 'label', 'text-anchor': 'middle', fill: '#c0392b' }, `replaced: ${fmt(gr1 - gl0 + 1)} bp of native sequence (no marker here)`)
+
+  // Step 4: the integrated chromosome. The marker is now part of it
+  const g4 = row(4)
+  el(g4, 'text', { x: L, y: rowY.result - 40, class: 'title' }, `4. Chromosome after integration (${fmt(integrant.length)} bp)`)
+  bar(g4, rowY.result, 0, offset, COLORS.native)
+  bar(g4, rowY.result, offset, offset + markerStart, COLORS.synthetic)
+  bar(g4, rowY.result, offset + markerStart, offset + markerEnd, COLORS.marker)
+  bar(g4, rowY.result, offset + markerEnd, integrant.length, COLORS.native)
+  cdsArrows(g4, rowY.result, integrant.features, 0)
+  markerGlyph(g4, rowY.result, offset + markerStart, offset + markerEnd, `${markerGene} marker stays in the chromosome`)
+  el(g4, 'text', { x: x(offset + markerStart / 2), y: rowY.result + 40, class: 'label', 'text-anchor': 'middle' }, 'synthetic (recoded) sequence')
+  el(g4, 'text', { x: x(offset / 2), y: rowY.result + 40, class: 'label', 'text-anchor': 'middle' }, 'native')
+  el(g4, 'text', { x: x((offset + markerEnd + integrant.length) / 2), y: rowY.result + 40, class: 'label', 'text-anchor': 'middle' }, 'native (right arm, then the rest of the region)')
+
+  // Legend
+  const lg = el(svg, 'g')
+  ;[['native', COLORS.native], ['synthetic', COLORS.synthetic], ['marker', COLORS.marker], ['homology', COLORS.homology], ['recoded base', COLORS.recoded]].forEach(([n, c], i) => {
+    el(lg, 'rect', { x: L + i * 110, y: 530, width: 14, height: 14, fill: c, stroke: '#333', 'stroke-width': 0.5 })
+    el(lg, 'text', { x: L + i * 110 + 20, y: 542, class: 'label' }, n)
+  })
+  el(lg, 'text', { x: L + 640, y: 542, class: 'label' }, `Scale: ${fmt(Math.round(100 / S))} bp = 100 px, all rows`)
+
+  const captions = [
+    '',
+    'Each chunk was cloned into a plasmid (as ordered from the vendor) and released with the type IIS enzyme. Their ends carry unique 4 nt overhangs. Red marks are the bases changed to remove enzyme sites.',
+    'The overhangs pair up, so ligation joins the chunks in the right order. The megachunk ends with the marker and then native chromosome sequence.',
+    'The megachunk is aligned to the chromosome. Its two ends are homologous to the native sequence (yellow). The recoded bases split the left homology, but the crossovers happen at the outermost stretches.',
+    'After crossing over, the native sequence between the homologies is gone, replaced by the synthetic one plus the marker. The chromosome is longer by the size of the marker.',
+  ]
+  let step = 1
+  const show = () => {
+    document.querySelectorAll('.step').forEach((g) => g.classList.toggle('hidden', Number(g.dataset.step) > step))
+    document.getElementById('caption').textContent = captions[step]
+    document.getElementById('stepno').textContent = `step ${step} / 4`
+  }
+  document.getElementById('next').onclick = () => { step = Math.min(4, step + 1); show() }
+  document.getElementById('back').onclick = () => { step = Math.max(1, step - 1); show() }
+  show()
+}
+main()
+</script>
+</body>
+</html>

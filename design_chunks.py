@@ -27,6 +27,7 @@ import sys
 
 from Bio.Restriction import AarI, BbsI, BsaI, BsmBI, BtgZI, SmaI
 from Bio.Seq import Seq, reverse_complement
+from Bio.SeqFeature import SeqFeature, SimpleLocation
 from pydna.assembly2 import homologous_recombination_integration, ligation_assembly
 from pydna.dseqrecord import Dseqrecord
 from opencloning.ncbi_requests import get_genbank_sequence
@@ -94,6 +95,18 @@ print(
 
 designed = Dseqrecord(seq)
 designed.features = target.features  # Substitutions only, so the coordinates are the same
+# Mark the recoded bases, so they show in the annotation of every sequence made from the designed one
+designed.features += [
+    SeqFeature(
+        SimpleLocation(i, i + 1, 1),
+        type='misc_difference',
+        qualifiers={
+            'label': f'{native[i]}>{seq[i]}',
+            'note': f'recoded {native[i]}>{seq[i]} to remove a {enzyme} site',
+        },
+    )
+    for i in edits
+]
 
 # Junctions: positions closest to evenly spaced ones, away from the CDS, with distinct overhangs
 blocked = [False] * len(seq)  # Positions within PADDING of a CDS (whole span, so introns too)
