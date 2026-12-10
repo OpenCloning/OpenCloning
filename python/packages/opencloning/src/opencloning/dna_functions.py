@@ -305,16 +305,13 @@ async def get_sequence_from_euroscarf_url(plasmid_id: str) -> Dseqrecord:
 MISMATCH_PENALTY = 4
 
 
-def _extend_binding_site(
-    template_seq: str, aligned_primer: str, anchor: int, allowed_mismatches: int
-) -> tuple[int, int]:
+def _extend_binding_site(template: str, primer: str, allowed_mismatches: int) -> tuple[int, int]:
     """Extend a binding site from the 3' end of the primer towards its 5' end.
 
-    `aligned_primer` is the primer written 5'->3' along the watson strand of the template
-    (i.e. reverse complemented for a primer that binds the crick strand), and `anchor` is
-    the position in `template_seq` of the base that pairs with the 3' end of the primer.
-    Both are given in the direction in which the primer is read, so the walk is always
-    towards increasing indices.
+    `primer` is the primer written along the watson strand of the template (i.e. reverse
+    complemented for a primer that binds the crick strand), and `template` the bases it pairs
+    with. Both start at the base pair of the 3' end of the primer and are read in the direction
+    of the walk, so the callers reverse them for a primer that binds the watson strand.
 
     A mismatch on the 3' terminal base rejects the site, whatever the mismatch budget:
     a polymerase does not extend from an unpaired 3' end, so such a site does not prime.
@@ -324,23 +321,25 @@ def _extend_binding_site(
     budget: crossing a mismatch has to pay for itself in the bases that follow it, so the
     walk stops where the primer stops annealing instead of reaching into a 5' tail.
     """
+    # Drop if mismatch on first base
+    if not primer or template[:1] != primer[:1]:
+        return 0, 0
+    # Single pass: the score of the run so far is matches - MISMATCH_PENALTY * mismatches,
+    # and the run kept is the one where that score peaked
     best_length = best_mismatches = best_score = 0
-    length = mismatches = score = 0
-    while length < len(aligned_primer) and anchor + length < len(template_seq):
-        if template_seq[anchor + length] != aligned_primer[length]:
-            if length == 0:
-                return 0, 0
-            if mismatches == allowed_mismatches:
-                break
-            mismatches += 1
-            score -= MISMATCH_PENALTY
-        else:
+    mismatches = score = 0
+    for length, (template_base, primer_base) in enumerate(zip(template, primer), start=1):
+        if template_base == primer_base:
             score += 1
             # The score only grows on a match, so the footprint never ends on a mismatch,
             # and a tie is resolved towards the shorter run, i.e. towards fewer mismatches
             if score > best_score:
-                best_score, best_length, best_mismatches = score, length + 1, mismatches
-        length += 1
+                best_score, best_length, best_mismatches = score, length, mismatches
+        elif mismatches == allowed_mismatches:
+            break
+        else:
+            mismatches += 1
+            score -= MISMATCH_PENALTY
     return best_length, best_mismatches
 
 
@@ -375,9 +374,9 @@ def find_primer_binding_sites(
         primer, template, limit=minimal_annealing, mismatches=allowed_mismatches
     ):
         three_prime_end = start + length
-        # With mismatches the match can be only a few bases past the origin, while the rest of the
-        # primer anneals before it: in the repeated sequence, that is right before the second copy.
-        # An anchor already in the second copy has room before it
+        # three_prime_end < len(primer_seq) is testing whether the primer could span
+        # beyond the origin on its 5' side. If it's possible, then moves it to the second
+        # copy in a circular sequence and starts the walk there
         if template.circular and three_prime_end < len(primer_seq):
             three_prime_end += template_length
         candidates.add((three_prime_end, 1))
@@ -393,12 +392,11 @@ def find_primer_binding_sites(
             # and the primer are reversed to walk in a single direction. The walk never goes
             # further than the length of the primer
             window = search_space[max(0, three_prime_end - len(primer_seq)) : three_prime_end]
-            length, mismatches = _extend_binding_site(window[::-1], primer_seq[::-1], 0, allowed_mismatches)
+            length, mismatches = _extend_binding_site(window[::-1], primer_seq[::-1], allowed_mismatches)
             start, end = three_prime_end - length, three_prime_end
         else:
-            length, mismatches = _extend_binding_site(
-                search_space, reverse_complement(primer_seq), three_prime_end, allowed_mismatches
-            )
+            window = search_space[three_prime_end : three_prime_end + len(primer_seq)]
+            length, mismatches = _extend_binding_site(window, reverse_complement(primer_seq), allowed_mismatches)
             start, end = three_prime_end, three_prime_end + length
 
         # A candidate whose perfect seed was shorter than requested can fall below the
@@ -519,29 +517,14 @@ def annotate_primer_binding_sites(
     # Repeated if the template is circular, since a site can then run past its end
     template_seq = seqrecord2_uppercase_DNA_string(template)
     features = list()
-    # Sites left out by minimal_tm count as well, since they cost the same to compute
+    # Sites left out by minimal_tm count as well
     number_of_sites = 0
-    # The same duplex is often formed more than once (e.g. a primer with two binding sites),
-    # and the melting temperature calls are by far the most expensive part. Two sites of the
-    # same primer can pair with different template bases, so the template is part of the key
-    melting_temperature_cache = dict()
-
-    def melting_temperature(seq: str, paired_with: str | None = None) -> float | None:
-        """Melting temperature of `seq` bound to `paired_with`, or to its complement if given none."""
-        key = (seq, paired_with)
-        if key not in melting_temperature_cache:
-            tm = primer3_calc_tm(seq, settings)
-            if paired_with is not None and paired_with != seq:
-                delta = _mismatch_tm_delta(seq, paired_with, settings)
-                tm = None if delta is None else tm + delta
-            melting_temperature_cache[key] = tm
-        return melting_temperature_cache[key]
 
     for primer in primers:
         primer_seq = seqrecord2_uppercase_DNA_string(primer)
-        primer_tm = melting_temperature(primer_seq)
+        primer_tm = primer3_calc_tm(primer_seq, settings)
         sites = find_primer_binding_sites(template, primer, minimal_annealing, allowed_mismatches)
-        # Checked before computing the melting temperatures, which are the expensive part
+        # Checked before building the features, so that a short primer cannot produce thousands of them
         number_of_sites += len(sites)
         if number_of_sites > max_sites:
             raise HTTPException(
@@ -556,11 +539,12 @@ def annotate_primer_binding_sites(
             template_part = template_seq[start:end]
             if strand == -1:
                 template_part = reverse_complement(template_part)
-            tm = melting_temperature(bound_seq, template_part)
+            tm = primer3_calc_tm(bound_seq, settings)
+            if template_part != bound_seq:
+                delta = _mismatch_tm_delta(bound_seq, template_part, settings)
+                tm = None if delta is None else tm + delta
             if minimal_tm is not None and tm is not None and tm < minimal_tm:
                 continue
-            # gc_fraction is only counting characters, so unlike the primer3 calls it is
-            # not worth caching
             site = PrimerBindingSite(start, end, strand, mismatches, tm, primer_tm, gc_fraction(bound_seq))
             # shift_location turns a site that spans the origin into a join() location,
             # which add_feature would not do correctly
