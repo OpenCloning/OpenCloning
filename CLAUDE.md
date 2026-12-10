@@ -30,7 +30,7 @@ and update every caller in the same change.
   cypress directly: they set up the environment (for example, Cypress fails in this shell unless
   `ELECTRON_RUN_AS_NODE` is unset, and the recipes unset it).
 - Cypress is slow, and running many specs at once can crash Electron in the dev container: run only
-  the specs you changed, a few at a time.
+  the specs that cover the code you changed, a few at a time.
 - `just lint` runs the pre-commit hooks, which also enforce repo rules, such as which files may
   import `httpx`, `primer3` or `axios`.
 
