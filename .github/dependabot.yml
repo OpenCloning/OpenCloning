@@ -16,17 +16,6 @@ updates:
       python-minor-patch:
         update-types: ["minor", "patch"]
 
-  # Docs site dependencies (uv project in docs/). `chore`: the docs are not part of a release.
-  - package-ecosystem: "uv"
-    directory: "/docs"
-    schedule:
-      interval: "weekly"
-    commit-message:
-      prefix: "chore"
-    groups:
-      docs-minor-patch:
-        update-types: ["minor", "patch"]
-
   # JS dependencies (yarn workspaces in js/: all apps/* and packages/*)
   - package-ecosystem: "npm"
     directory: "/js"

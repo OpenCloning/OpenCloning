@@ -12,7 +12,7 @@ written only once.
 
 ## Running locally
 
-From the root of the repository (the dependencies are a [uv](https://docs.astral.sh/uv/) project in this folder):
+From the root of the repository (the dependencies are the `docs` group of the [uv](https://docs.astral.sh/uv/) workspace in `python/`):
 
 ```bash
 just docs-serve

@@ -85,10 +85,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-python
-        with:
-          uv-lock: docs/uv.lock
+      # --only-group: only the docs tools (the docs group of python/), not the backend
       - name: Build the docs
-        run: uv run --project docs --frozen mkdocs build --strict --config-file docs/mkdocs.yml
+        run: uv run --project python --frozen --only-group docs mkdocs build --strict --config-file docs/mkdocs.yml
 
   # ---------------------------------------------------------------------------
   # python/

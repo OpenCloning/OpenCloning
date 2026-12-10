@@ -57,10 +57,6 @@ jobs:
           # instead of DOCS_PAGES_TOKEN
           persist-credentials: false
       - uses: ./.github/actions/setup-python
-        with:
-          uv-lock: docs/uv.lock
-      - name: Install the docs dependencies
-        run: uv sync --project docs --frozen
 
       - name: Work out the version
         id: version
@@ -102,7 +98,8 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           LATEST: ${{ steps.version.outputs.latest }}
         run: |
-          mike=(uv run --project docs mike)
+          # --only-group: only the docs tools (the docs group of python/), not the backend
+          mike=(uv run --project python --frozen --only-group docs mike)
           common=(--config-file docs/mkdocs.yml --remote pages --branch gh-pages --push)
           if [[ "$VERSION" == dev ]]; then
             "${mike[@]}" deploy "${common[@]}" --title "dev (unreleased)" dev
