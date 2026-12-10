@@ -1,0 +1,92 @@
+---
+name: guided-tours
+description: How the guided tours (driver.js, js/packages/ui/src/tours) work, how to write their steps, and how to test them with Cypress, with the pitfalls found so far. Use when adding or changing a tour or a tour step, adding data-tour attributes, or writing or debugging a tour spec (cypress/e2e/group-4/tour_*.cy.js).
+---
+
+# Guided tours
+
+Tours are built on driver.js: `runTour.js` wraps it, `firstStepsTour.js` is the "Guided tour" in the
+About menu (loaded on demand from `MainAppBar`). Tours only look at the DOM, click on it and type in it,
+like a user: they never read or change the Redux store. Elements they point to have a `data-tour`
+attribute.
+
+**Keep this skill up to date.** When you discover something new about tours or about testing them
+(a pitfall, a fix, a debugging trick), add it here in the same change, so that the next session does
+not have to find it out again. Remove what stops being true.
+
+## Step options (see the top of `runTour.js`)
+
+driver.js steps, plus in `data`:
+- `advanceWhen()`: next step when it returns true. Checked when the step starts (the user may have
+  done it already) and then on every DOM change.
+- `backWhen()`: previous step when it returns true (e.g. the user closed the form).
+- `beforeNext()`: runs when moving on (e.g. switch tab).
+- `autoType(element)`: `[input, text]` pairs typed into the inputs when the step starts. Use it for
+  anything the user would have to copy (IDs, primer sequences, names).
+
+driver.js `advanceOn` works too: `'click'` for buttons and icons, `{ event: 'submit', when }` for forms.
+
+## Writing steps: pitfalls
+
+- **A step is over when it moves on, even if driver.js waits for the next element.** `onNextClick`
+  (also called by `advanceOn`) stops the step's watcher. Without that, a form step whose next element
+  appears only after the form closes ran its `backWhen` ("form gone") and went back.
+- **Don't detect a saved primer by counting table rows.** With primers in the table already,
+  `PrimerList` shows the old rows until `primer_details` returns. Use `advanceOn: { event: 'submit',
+  when: valid }` and `backWhen: form gone`.
+- **Dialogs rendered as `{open && <Dialog/>}` unmount on submit before `when` runs.** Read their
+  state from the element that driver.js passes to `when` (the detached form keeps its inputs), not
+  with `findVisible`.
+- Dialogs are `FormDialog`: the paper is the `<form>`, so highlight `input.closest('form')` and advance
+  on `submit`. FormDialog stops propagation of the submit, but driver.js still advances (it listens in
+  the capture phase).
+- `autoType` uses the native value setter and an `InputEvent`, which is what makes React see the change.
+  Find the inputs inside the highlighted element passed to `autoType`, not with a new `findVisible`.
+- **Highlight small things.** The popover can't fit next to the circular map: highlight a feature
+  (`.main-editor-tab-pannel .veCircularViewFeature[data-title*="yEGFP"]`).
+- Elements that grow after they are highlighted (the PCR form) end up below the fold: `runTour` scrolls
+  the highlighted element into view (`nearest`) whenever it changes size.
+- **The cloning tree is upside down:** a sequence's source box is *above* it, and steps that use a
+  sequence go *below* it. Selectors: sequence box `#sequence-N > :first-child` (its icons are inside),
+  source box `#source-N .select-source`, the new source that takes sequence N as input:
+  `#sequence-N`'s `parentElement.closest('.source-node')`. A sequence has the id of its source.
+- **Point at the tab when the tour changes tab** (`#tab-N`), and let the user click it (`advanceWhen`
+  on `aria-selected`), so the switch doesn't look like magic. Inactive tab panels are hidden, not
+  unmounted: always use `findVisible`.
+- Sequence editor views: `.main-editor-tab-pannel .veTabActive.veTabCircularMap` (`SequenceMap`,
+  `LinearMap`). The editor does not switch to the circular map for plasmids by itself.
+- MUI selects: read the value from the hidden `input` in the FormControl (`selectValue`). Their menus
+  are outside the highlighted element: `allowedElements` lets the user click them.
+
+## Testing with Cypress
+
+Run `just cypress-e2e --spec cypress/e2e/group-4/tour_first_steps.cy.js`. It needs the cloning
+backend, and network access for the Euroscarf import. Check that the running vite serves your edits
+(`curl -s localhost:3000/@fs/workspace/js/packages/ui/src/tours/<file> | grep <new code>`).
+
+`checkStep(title)` also checks that the popover doesn't cover the highlighted element. Keep it: it
+catches real layout problems.
+
+Pitfalls in specs:
+- **Default viewport (1000x660) is too small** for a popover next to a dialog: run long tours at laptop
+  size (`{ viewportWidth: 1366, viewportHeight: 768 }`).
+- **`scrollBehavior: 'nearest'` on tour tests.** By default Cypress scrolls the target to the top and
+  checks right away what is on top of it: the driver.js overlay hasn't moved yet (it updates on the next
+  frame), Cypress tries to scroll past it (it is fixed and full-screen) and fails with "the center of
+  this element is hidden from view" (= nothing found at that point after scrolling).
+- Don't use `clickMultiSelectOption` in a tour: its `body.click(0, 0)` scrolls the panel. Click the
+  option in `[role="listbox"]` (single selects close by themselves).
+- MUI tooltips stay open after a Cypress click (the pointer never leaves) and cover dialogs:
+  `.trigger('mouseout', { force: true })`. Not `mouseleave`: React's `onMouseLeave` listens to `mouseout`.
+  Start it from a new `cy.get(...)`: lint (`cypress/unsafe-to-chain-command`) rejects `.click().trigger()`
+  (see `clickIconWithTooltip` in the spec).
+- An alias of a query (`invoke('val').as('x')`) is re-run when read, maybe after the element is gone.
+  Assert known values instead.
+- Steps with `showButtons: ['close']` have a hidden Next button: assert `not.be.visible`.
+
+Debugging tricks that worked:
+- To see which steps the tour went through, push to `window.__tourLog` in `onHighlighted`,
+  `onNextClick` and before `movePrevious` in `runTour.js`, and in a throwaway spec
+  `throw new Error(JSON.stringify(win.__tourLog))` after the action. Revert both afterwards.
+- To see what covers an element, run `document.elementFromPoint` at its centre from `cy.window()`.
+- Look at the failure screenshots in `js/cypress/screenshots/<spec>/`.

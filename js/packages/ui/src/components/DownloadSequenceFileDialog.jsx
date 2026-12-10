@@ -76,6 +76,7 @@ function DownloadSequenceFileDialog({ id, dialogOpen, setDialogOpen, downloadCal
         <FormLabel id="save-file-radio-group-label">File format</FormLabel>
         <RadioGroup
           aria-labelledby="save-file-radio-group-label"
+          data-tour="sequence-file-format"
           value={extension}
           variant="standard"
           onChange={(e) => setExtension(e.target.value)}

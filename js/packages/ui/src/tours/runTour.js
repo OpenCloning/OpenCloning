@@ -3,8 +3,8 @@ import 'driver.js/dist/driver.css';
 
 // Guided tours, built on driver.js (https://driverjs.com).
 //
-// Tours only look at the DOM and click on it, like a user would: they don't read or change the Redux
-// store, so components need no extra state for them. Elements that tours point to have a `data-tour`
+// Tours only look at the DOM, click on it and type in it, like a user would: they don't read or change
+// the Redux store, so components need no extra state for them. Elements that tours point to have a `data-tour`
 // attribute, so that restyling a component does not break its tours.
 //
 // Steps are driver.js steps (https://driverjs.com/docs/configuration#drive-step-configuration), with
@@ -13,6 +13,12 @@ import 'driver.js/dist/driver.css';
 //   something that has no single event to listen to (e.g. submit a form and wait for the response).
 // - backWhen(): go back to the previous step as soon as it returns true (e.g. the user closed the form).
 // - beforeNext(): runs when the user clicks "Next", before moving on (e.g. switch to another tab).
+// - autoType(element): returns [input, text] pairs, given the highlighted element. When the step starts,
+//   the tour types each text into its input, one after the other, so that the user does not have to type
+//   long sequences.
+
+// Milliseconds between two typed characters
+const TYPING_DELAY = 30;
 
 // Only one tour runs at a time
 let activeTour = null;
@@ -27,22 +33,42 @@ export function findVisible(selector, root = document) {
   return Array.from(root.querySelectorAll(selector)).find(isVisible) ?? null;
 }
 
-// Calls `onChange` (at most once per frame) whenever the DOM changes, until the returned function is called
+// Calls `onChange` on the next frame, and then (at most once per frame) whenever the DOM changes, until
+// the returned function is called
 function watchDom(onChange) {
   let frame;
-  const observer = new MutationObserver(() => {
+  const schedule = () => {
     frame ??= window.requestAnimationFrame(() => {
       frame = undefined;
       onChange();
     });
-  });
+  };
+  const observer = new MutationObserver(schedule);
   observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  // The condition may hold already (e.g. the user did what the step asks before it started)
+  schedule();
   return () => {
     observer.disconnect();
     if (frame !== undefined) {
       window.cancelAnimationFrame(frame);
     }
   };
+}
+
+// Replaces the value of `input` with `text`, typed one character at a time, until `signal` aborts.
+// React ignores values set with `input.value = ...`: setting it with the setter of the prototype and
+// dispatching an input event runs the onChange of the component, as when the user types.
+async function typeInto(input, text, signal) {
+  const { set: setValue } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value');
+  input.focus();
+  for (let length = 0; length <= text.length; length += 1) {
+    if (signal.aborted || !input.isConnected) {
+      return;
+    }
+    setValue.call(input, text.slice(0, length));
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text[length - 1] ?? null }));
+    await new Promise((resolve) => { window.setTimeout(resolve, TYPING_DELAY); });
+  }
 }
 
 /**
@@ -78,9 +104,13 @@ export function runTour(steps, config = {}) {
     steps,
     onHighlighted: (element, step) => {
       stopWatching();
-      const { advanceWhen, backWhen } = step.data ?? {};
-      // Follow the highlighted element when it changes size (e.g. a validation message appears)
-      const resizeObserver = new ResizeObserver(() => tour.refresh());
+      const { advanceWhen, backWhen, autoType } = step.data ?? {};
+      // Follow the highlighted element when it changes size (e.g. a validation message appears), and keep
+      // it on screen (e.g. a form that grows below the bottom of the page when the user fills it)
+      const resizeObserver = new ResizeObserver(() => {
+        element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        tour.refresh();
+      });
       if (element) {
         resizeObserver.observe(element);
       }
@@ -93,16 +123,31 @@ export function runTour(steps, config = {}) {
           tour.movePrevious();
         }
       }) : () => {};
+      const typing = new AbortController();
+      if (autoType && element) {
+        (async () => {
+          for (const [input, text] of autoType(element)) {
+            if (input) {
+              await typeInto(input, text, typing.signal);
+            }
+          }
+        })();
+      }
       watcher = {
         step,
         stop: () => {
           resizeObserver.disconnect();
           stopWatchingDom();
+          typing.abort();
         },
       };
     },
     onDeselected: (element, step) => stopWatching(step),
+    // Called by the "Next" button and by advanceOn
     onNextClick: (element, step) => {
+      // The step is over, even if driver.js waits for the element of the next one: e.g. after saving the
+      // primer form, the form disappears, which must not trigger its backWhen
+      stopWatching(step);
       step.data?.beforeNext?.();
       tour.moveNext();
     },
