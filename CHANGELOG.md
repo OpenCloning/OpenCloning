@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.0](https://github.com/OpenCloning/OpenCloning/compare/v3.0.0...v3.1.0) (2026-12-10)
+
+
+### Features
+
+* map the primers onto a sequence ([#315](https://github.com/OpenCloning/OpenCloning/issues/315)) ([#316](https://github.com/OpenCloning/OpenCloning/issues/316)) ([a68e2c5](https://github.com/OpenCloning/OpenCloning/commit/a68e2c56431223d0157541f1a6adb29a79470210))
+
 ## [3.0.0](https://github.com/OpenCloning/OpenCloning/compare/v2.2.2...v3.0.0) (2026-12-09)
 
 
