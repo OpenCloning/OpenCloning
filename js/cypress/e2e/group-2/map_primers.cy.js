@@ -87,7 +87,9 @@ describe('Map primers onto a sequence', () => {
     openMapPrimersDialog();
     setInputValue('Mismatches allowed', '1', '.annotate-sequence-dialog');
     cy.get('.annotate-sequence-dialog button').contains('Annotate').click();
-    cy.get('li#source-1 .primer-mapping-summary', { timeout: 20000 }).contains('1 primer binding site mapped');
+    // The summary already says 1 site, so wait for the dialog to close (on success) before checking it
+    cy.get('.annotate-sequence-dialog', { timeout: 20000 }).should('not.exist');
+    cy.get('li#source-1 .primer-mapping-summary').contains('1 primer binding site mapped');
   });
 
   it('cannot be submitted without primers or with invalid parameters', () => {
