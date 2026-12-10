@@ -11,6 +11,7 @@ import RequestStatusWrapper from '../form/RequestStatusWrapper';
 import repositoryMetadata from './repositoryMetadata';
 import ExternalLink from '../common/ExternalLink';
 import PlannotateSummary from '../annotation/PlannotateSummary';
+import PrimerMappingSummary from '../annotation/PrimerMappingSummary';
 
 function DatabaseMessage({ source }) {
   const [loadingHistory, setLoadingHistory] = React.useState(false);
@@ -425,6 +426,7 @@ function FinishedSource({ sourceId }) {
       {message}
       {/* The output of a source has the same id as the source */}
       <PlannotateSummary sequenceId={source.id} />
+      <PrimerMappingSummary sequenceId={source.id} />
     </Box>
   );
 }
