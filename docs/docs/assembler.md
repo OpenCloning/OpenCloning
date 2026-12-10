@@ -20,13 +20,13 @@ The OpenCloning Assembler is a tool that allows you to clone with MoClo and Gold
 Go to the `Assembler` tab and click on `Load Syntax`. You will see a list of available syntaxes. Click on one of them to load it. Some kits contain multiple syntaxes. For this example, we will load the `MoClo YTK` syntax.
 
 <div markdown style="max-width: 800px" class="img-container">
-![Screenshot showing the OpenCloning Assembler](../assets/assembler/assembler_start.png)
+![Screenshot showing the OpenCloning Assembler](assets/assembler/assembler_start.png)
 </div>
 
 After clicking that, you should see something like this:
 
 <div markdown style="max-width: 800px" class="img-container">
-![Screenshot showing the OpenCloning Assembler](../assets/assembler/assembler_layout_start.png)
+![Screenshot showing the OpenCloning Assembler](assets/assembler/assembler_layout_start.png)
 </div>
 
 Loading the syntax has fetched the syntax information, as well as some sequences that are associated with the syntax, typically from an Addgene kit or similar.
@@ -47,13 +47,13 @@ Now let's pick the "typical" assembly for a 1-CDS plasmid.
 Should look like this:
 
 <div markdown style="max-width: 800px" class="img-container">
-![Screenshot showing the OpenCloning Assembler](../assets/assembler/assembler_full_assembly.png)
+![Screenshot showing the OpenCloning Assembler](assets/assembler/assembler_full_assembly.png)
 </div>
 
 Now you can select one or more plasmids from each category. Once you have selected at least one plasmid for each category, teh `Submit` button will appear. Clicking it will perform the combinatorial assembly of all the possible combinations of the plasmids you selected and the results will be shown in a table.
 
 <div markdown style="max-width: 800px" class="img-container">
-![Screenshot showing the OpenCloning Assembler](../assets/assembler/assembler_table.png)
+![Screenshot showing the OpenCloning Assembler](assets/assembler/assembler_table.png)
 </div>
 
 Each row in the table shows the plasmids that were assembled together for each assembly. If you click on the eye icon at the left of each row (see arrow in the image above), you will see the cloning strategy for that assembly in the `Cloning` tab.
@@ -80,7 +80,7 @@ You can use your own sequences in the Assembler by loading them from files. You 
 <!-- CIRCULAR NOTICE - END-->
 
 <div markdown style="max-width: 800px" class="img-container">
-![Screenshot showing the OpenCloning Assembler](../assets/assembler/assembler_submitted_table_invalid.png)
+![Screenshot showing the OpenCloning Assembler](assets/assembler/assembler_submitted_table_invalid.png)
 </div>
 
 A table displaying the "invalid" sequences, those that either:
@@ -96,7 +96,7 @@ A table displaying the "invalid" sequences, those that either:
 This table might be missing if all the sequences are valid.
 
 <div markdown  class="img-container">
-![Screenshot showing the OpenCloning Assembler](../assets/assembler/assembler_submitted_table_valid.png)
+![Screenshot showing the OpenCloning Assembler](assets/assembler/assembler_submitted_table_valid.png)
 </div>
 
 The other table displays the "valid" sequences, those that are cut by the enzyme and produce a single part with overhangs compatible with the syntax.

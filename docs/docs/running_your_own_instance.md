@@ -3,8 +3,7 @@ description: Learn how to run your own instance of OpenCloning. Setup instructio
 ---
 
 {%
-    include-markdown "../OpenCloning/README.md"
+    include-markdown "../../README.md"
     start="<!--running-locally-start-->"
     end="<!--running-locally-end-->"
-    html=true
 %}

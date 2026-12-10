@@ -55,7 +55,6 @@ Like any other cloning method, click on the plus icon below a sequence in the `C
     include-markdown "./restriction_ligation.md"
     start="<!--partially-digested-products-start-->"
     end="<!--partially-digested-products-end-->"
-    html=true
 %}
 
 ## Extra features

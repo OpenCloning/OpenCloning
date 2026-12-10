@@ -15,5 +15,5 @@ For now, you can specify:
 - The divalent cation concentration (default 1.5 mM)
 
 <div markdown style="max-width: 600px" class="img-container">
-![Screenshot of OpenCloning settings tab showing primer thermodynamic parameters configuration](../assets/settings.png)
+![Screenshot of OpenCloning settings tab showing primer thermodynamic parameters configuration](assets/settings.png)
 </div>

@@ -17,4 +17,4 @@ Any contribution is welcome, including FAQs and extra documentation!
 
 ### Extra info
 
-You can find details about how to add content in the [CONTRIBUTING.md]({{ config.repo_url }}/blob/master/CONTRIBUTING.md) file of the repository.
+You can find details about how to add content in the [CONTRIBUTING.md]({{ config.repo_url }}/blob/master/docs/CONTRIBUTING.md) file of the repository.

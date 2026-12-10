@@ -57,7 +57,7 @@ To set the size of images, the best solution I have found is below. Note the usa
 
 ## Adding a tip to the footer
 
-The footer of the page shows random tips. The tips are defined in the file [extra.js]({{ config.repo_url }}/tree/master/docs/javascript/extra.js). Simply add a string to the `allMessages` array, and it will be ranomdly picked to be shown in the footer. Note how html is allowed inside, for the links. See that the internal links have the path starting from `{{ config.site_url }}`, so they will not point to the right place when running them locally.
+The footer of the page shows random tips. The tips are defined in the file [extra.js]({{ config.repo_url }}/blob/master/docs/docs/javascript/extra.js). Simply add a string to the `allMessages` array, and it will be ranomdly picked to be shown in the footer. Note how html is allowed inside, for the links. See that the internal links have the path starting from `{{ config.site_url }}`, so they will not point to the right place when running them locally.
 
 ## Formatting for search
 

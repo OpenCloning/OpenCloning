@@ -12,7 +12,7 @@ GoldenBraid is a modular cloning syntax generally used in plants. The first time
 GoldenBraid parts are domesticated into vectors related to [pUPD](https://www.addgene.org/68161/). Their main feature is that they have two type IIS restriction sites (for `BsaI` and `BtgZI`) flanking the part, so regardless of which enzyme you use to cut the vector, you get the same overhangs (`1234` and `5678` in the example below).
 
 <div markdown style="max-width: 800px" class="img-container">
-![Diagram showing the GoldenBraid vector structure](../assets/goldenbraid/parts.png)
+![Diagram showing the GoldenBraid vector structure](assets/goldenbraid/parts.png)
 <div markdown class="img-footer">
 Adapted from [10.1104/pp.113.217661](https://doi.org/10.1104/pp.113.217661)
 </div>

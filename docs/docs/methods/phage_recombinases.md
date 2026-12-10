@@ -8,7 +8,7 @@ description: Complete guide to Phage Recombinase reactions in OpenCloning. Defin
 
 ### Biological context
 
-Recombinase-mediated cloning relies on site-specific recombinases that recognise short DNA sequences and catalyse recombination between them. This is similar to [Gateway Cloning](./gateway.md) and [Cre/Lox recombination](./cre_lox.md), but OpenCloning’s `Recombinase` source lets you define *custom* recombinases and their recognition sites.
+Recombinase-mediated cloning relies on site-specific recombinases that recognise short DNA sequences and catalyse recombination between them. This is similar to [Gateway Cloning](./gateway.md) and [Cre/Lox recombination](./cre_loxp.md), but OpenCloning’s `Recombinase` source lets you define *custom* recombinases and their recognition sites.
 
 * Recombinases bind to pairs of recognition sites and catalyse recombination between them.
 * Many systems use a longer site (*attP*) and a shorter site (*attB*), similar to phage integration.

@@ -7,10 +7,9 @@ description: OpenCloning is an open-source web application for planning and docu
 # {{ config.site_name }}
 
 {%
-    include-markdown "../OpenCloning/README.md"
+    include-markdown "../../README.md"
     start="<!--main-description-start-->"
     end="<!--main-description-end-->"
-    html=true
 %}
 
 ## Getting started

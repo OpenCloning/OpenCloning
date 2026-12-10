@@ -33,5 +33,14 @@
     "black-formatter.importStrategy": "fromEnvironment",
     // flake8 only reads .flake8 from its working directory
     "flake8.cwd": "${workspaceFolder}/python",
-    "cursorpyright.analysis.typeCheckingMode": "basic"
+    "cursorpyright.analysis.typeCheckingMode": "basic",
+
+    // docs/
+    "yaml.schemas": {
+        "https://squidfunk.github.io/mkdocs-material/schema.json": "docs/mkdocs.yml"
+    },
+    "yaml.customTags": [
+        "!ENV scalar",
+        "!ENV sequence"
+    ]
 }

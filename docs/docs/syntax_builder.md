@@ -15,7 +15,7 @@ Go to [https://syntax.opencloning.org/](https://syntax.opencloning.org/), which 
 Let's take as an example the syntax of [SubtiToolKit](https://doi.org/10.1016/j.tibtech.2025.02.004), which is a kit for *B. subtilis* and Gram-positive bacteria. The assemblies of Transcriptional Units (TUs) are displayed below:
 
 <div markdown style="max-width: 800px" class="img-container">
-![Screenshot showing the OpenCloning Syntax Builder](../assets/syntax_builder/syntax_builder_subtitoolkit_tu.png)
+![Screenshot showing the OpenCloning Syntax Builder](assets/syntax_builder/syntax_builder_subtitoolkit_tu.png)
 </div>
 
 We can see that there are two "paths", one where we include a single CDS, and another where we include up to three CDS.
@@ -62,7 +62,7 @@ Once you are done, click on `Next`, and it will take you define parts (see next 
 You can start from a blank slate, or generate a few parts from overhangs as below. In either case, you can edit / add / remove parts in this interface:
 
 <div markdown style="max-width: 800px" class="img-container">
-![Screenshot showing the OpenCloning Syntax Builder](../assets/syntax_builder/syntax_builder_parts.png)
+![Screenshot showing the OpenCloning Syntax Builder](assets/syntax_builder/syntax_builder_parts.png)
 </div>
 
 For each part, you can define:
@@ -78,7 +78,7 @@ For each part, you can define:
 Below is an example illustrating the meaning of the different options for the `CDS` part.
 
 <div markdown style="max-width: 800px" class="img-container">
-![Screenshot showing the OpenCloning Syntax Builder](../assets/syntax_builder/syntax_builder_parts_example.png)
+![Screenshot showing the OpenCloning Syntax Builder](assets/syntax_builder/syntax_builder_parts_example.png)
 </div>
 
 You can also download the parts as a tabular file, if you prefer to edit in a spreadsheet rather than the interface by clicking on `Download parts table`.
@@ -122,13 +122,12 @@ Once you have defined your syntax, you may want to check that it makes sense for
     include-markdown "./assembler.md"
     start="<!-- CIRCULAR NOTICE - START-->"
     end="<!-- CIRCULAR NOTICE - END-->"
-    html=true
 %}
 
 Once they are updated, you will see a table with the plasmids, and whether they contain parts that are compatible with the syntax.
 
 <div markdown style="max-width: 800px" class="img-container">
-![Screenshot showing the OpenCloning Syntax Builder](../assets/syntax_builder/syntax_builder_plasmids_table.png)
+![Screenshot showing the OpenCloning Syntax Builder](assets/syntax_builder/syntax_builder_plasmids_table.png)
 </div>
 
 If they are compatible (cut by the assembly enzyme and producing a single part with overhangs compatible with the syntax):
@@ -137,7 +136,6 @@ If they are compatible (cut by the assembly enzyme and producing a single part w
     include-markdown "./assembler.md"
     start="<!-- VALID SEQUENCES TABLE - START-->"
     end="<!-- VALID SEQUENCES TABLE - END-->"
-    html=true
 %}
 
 Otherwise, they are not coloured. This can be for several reasons:
@@ -146,7 +144,6 @@ Otherwise, they are not coloured. This can be for several reasons:
     include-markdown "./assembler.md"
     start="<!-- INVALID SEQUENCES TABLE - START-->"
     end="<!-- INVALID SEQUENCES TABLE - END-->"
-    html=true
 %}
 
 ## Using and sharing your syntax

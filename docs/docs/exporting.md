@@ -9,7 +9,7 @@ description: Learn how to export sequences, cloning histories, and workflows fro
 You can save a particular sequence as a sequence file (genbank or FASTA), by clicking on the download arrow icon on the top right of that sequence.
 
 <div markdown style="max-width: 300px" class="img-container">
-![Screenshot showing download arrow icon to export sequences as FASTA or GenBank files](../assets/exporting_download_sequence.png)
+![Screenshot showing download arrow icon to export sequences as FASTA or GenBank files](assets/exporting_download_sequence.png)
 </div>
 
 ## Download cloning history

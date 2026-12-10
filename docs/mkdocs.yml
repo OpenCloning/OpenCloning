@@ -35,8 +35,8 @@ plugins:
   - macros
   - include-markdown
 
-repo_url: https://github.com/OpenCloning/OpenCloning_docs
-edit_uri: edit/master/docs/
+repo_url: https://github.com/OpenCloning/OpenCloning
+edit_uri: edit/master/docs/docs/
 
 extra:
   generator: false

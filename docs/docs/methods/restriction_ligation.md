@@ -40,7 +40,7 @@ For that, click on the plus icon below a sequence in the `Cloning` tab and selec
 
 <div class="row" style="display: flex; justify-content: center; align-items: center;">
     <div class="col-md-6">
-        <img src="/assets/methods/restriction_figure.png" alt="Restriction figure" class="img-fluid" style="max-width: 300px;" />
+        <img src="../../assets/methods/restriction_figure.png" alt="Restriction figure" class="img-fluid" style="max-width: 300px;" />
     </div>
     <div markdown class="col-md-6">
     <ol>

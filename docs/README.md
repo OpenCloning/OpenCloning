@@ -1,46 +1,44 @@
 # OpenCloning documentation
 
-A static site for [OpenCloning](https://opencloning.org), hosted at [docs.opencloning.org](https://docs.opencloning.org).
+A static site for [OpenCloning](https://opencloning.org), hosted at [docs.opencloning.org](https://docs.opencloning.org),
+built with [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/).
+
+- `mkdocs.yml`: site configuration and navigation.
+- `docs/`: the pages (markdown) and their images (`docs/assets/`).
+- `overrides/`: theme overrides (SEO metadata, analytics).
+
+Some pages include sections of the repository's root `README.md` (with `include-markdown`), so that text is
+written only once.
 
 ## Running locally
 
-### Install dependencies
-
-To install the dependencies, we used poetry (see [poetry installation instructions](https://python-poetry.org/docs/)). In the source directory run:
+From the root of the repository (the dependencies are a [uv](https://docs.astral.sh/uv/) project in this folder):
 
 ```bash
-# install dependencies in ./.venv
-poetry install
+just docs-serve
 ```
 
-### Update submodules
+Go to http://localhost:8001/ and you should see the page; it updates as you edit. `just docs-build` builds the
+site in strict mode, as CI does, which fails on broken links and missing images.
 
-The documentation uses text from the OpenCloning repositories, via `mkdocs` include. This allows us to keep a single version of the documentation.
+## Versions and deployment
 
-```bash
-git submodule update --init --recursive
-```
+The site is versioned with [mike](https://github.com/jimporter/mike): one version per OpenCloning minor release
+(`3.1`, `3.2`...), with `latest` pointing to the newest, plus `dev`, built from `master`. The workflow
+`.github/workflows/docs-deploy.yml` pushes the built versions to the `gh-pages` branch of
+[OpenCloning_docs](https://github.com/OpenCloning/OpenCloning_docs), which GitHub Pages serves.
 
+- A push to `master` that changes the docs updates `dev`.
+- A release updates its `X.Y` version and `latest`.
+- Running the workflow by hand deploys any version.
 
-### Run a dev server that gets updated as you type
-
-```bash
-# activate virtual environment
-source .venv/bin/activate
-# start dev server
-mkdocs serve -a localhost:8001
-```
-
-Go to http://127.0.0.1:8001/ and you should see the page.
+`gh-pages-root/` holds the files copied to the root of the `gh-pages` branch (the custom domain and a 404 page
+that redirects unversioned links to `latest`).
 
 ## Adding content
 
-Full documentation on the theme and static site generator used (Material for MkDocs) can be found in the [official documentation](https://squidfunk.github.io/mkdocs-material/). There is some extra info in [CONTRIBUTING.md](./CONTRIBUTING.md).
+There is some extra info in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Content license
 
-The content of this website are licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0).
-
-## Contributing
-
-See [contributing.md](./docs/contributing.md).
+The content of this website is licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0).
