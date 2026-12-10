@@ -34,8 +34,6 @@ plugins:
   - search
   - macros
   - include-markdown
-  - mkdocs-video:
-      video_controls: true
 
 repo_url: https://github.com/OpenCloning/OpenCloning_docs
 edit_uri: edit/master/docs/
