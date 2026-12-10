@@ -34,6 +34,12 @@ and update every caller in the same change.
 - `just lint` runs the pre-commit hooks, which also enforce repo rules, such as which files may
   import `httpx`, `primer3` or `axios`.
 
+## Docs
+
+The user documentation (docs.opencloning.org) is the MkDocs site in `docs/`. When a change affects what
+users see or do, update its page in the same PR. Use the `writing-docs` skill when you write docs, and
+check them with `just docs-build`.
+
 ## Decisions that aren't in the code
 
 - When the frontend and the backend both need a rule (e.g. which UIDs are valid), the backend is the

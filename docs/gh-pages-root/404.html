@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Page not found - OpenCloning Documentation</title>
+  <meta name="robots" content="noindex">
+  <script>
+    // GitHub Pages serves this page for any missing path. Links without a version
+    // (docs.opencloning.org/assembler/, from before the docs were versioned, or from the app)
+    // are redirected to the same page in the latest version. Paths that already start with a
+    // version (3.1, latest, dev) are really missing: show the message below.
+    (function () {
+      var first = window.location.pathname.split('/')[1];
+      if (!/^(\d+\.\d+|latest|dev)$/.test(first)) {
+        window.location.replace('/latest' + window.location.pathname + window.location.search + window.location.hash);
+      }
+    })();
+  </script>
+</head>
+<body>
+  <h1>Page not found</h1>
+  <p>Go to the <a href="/">OpenCloning documentation</a>.</p>
+</body>
+</html>

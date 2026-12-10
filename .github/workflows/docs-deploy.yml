@@ -1,0 +1,127 @@
+# Deploys the versioned docs site (docs/, docs.opencloning.org) with mike.
+#
+# mike commits each built version into a folder of the `gh-pages` branch, which lives in
+# OpenCloning/OpenCloning_docs (served by GitHub Pages) rather than in this repo, so that clones of the
+# monorepo don't download a copy of the site per version. Pushing there needs the DOCS_PAGES_TOKEN secret:
+# a fine-grained token with Contents read/write on OpenCloning_docs only.
+#
+# - Push to master that changes the docs: deploys `dev` (unreleased docs, docs.opencloning.org/dev/).
+# - Release (called from release.yml): deploys X.Y and moves the `latest` alias (the default version) to it.
+# - Manual run: deploys any version, e.g. to publish an urgent fix to the current release's docs.
+name: Deploy docs
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'docs/**'
+      # Some pages include sections of the root README
+      - 'README.md'
+  workflow_call:
+    inputs:
+      version:
+        description: X.Y, or X.Y.Z (deployed as X.Y)
+        type: string
+        required: true
+      latest:
+        description: Point `latest` (the default version) to this version
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: X.Y, X.Y.Z (deployed as X.Y), or dev
+        type: string
+        required: true
+      latest:
+        description: Point `latest` (the default version) to this version
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Every deploy is a commit on gh-pages: run them one at a time, and never cancel one halfway
+    concurrency:
+      group: docs-deploy
+      cancel-in-progress: false
+    env:
+      PAGES_REPO: OpenCloning/OpenCloning_docs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The persisted GITHUB_TOKEN would be sent to every github.com URL, including the pages repo,
+          # instead of DOCS_PAGES_TOKEN
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python
+
+      - name: Work out the version
+        id: version
+        env:
+          # Empty on push
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_LATEST: ${{ inputs.latest }}
+        run: |
+          version="${INPUT_VERSION:-dev}"
+          # A release version (3.1.2) deploys its minor version (3.1)
+          if [[ "$version" =~ ^v?([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
+            version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+          fi
+          if [[ ! "$version" =~ ^([0-9]+\.[0-9]+|dev)$ ]]; then
+            echo "::error::Invalid docs version '$version': use X.Y, X.Y.Z or dev"
+            exit 1
+          fi
+          if [[ "$version" == dev && "$INPUT_LATEST" == true ]]; then
+            echo "::error::dev can't be the latest version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "latest=${INPUT_LATEST:-false}" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the gh-pages branch
+        env:
+          DOCS_PAGES_TOKEN: ${{ secrets.DOCS_PAGES_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add pages "https://x-access-token:${DOCS_PAGES_TOKEN}@github.com/${PAGES_REPO}.git"
+          # Absent before the first deploy: mike then creates it
+          if git fetch pages gh-pages; then
+            git branch gh-pages FETCH_HEAD
+          fi
+
+      - name: Deploy the version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          LATEST: ${{ steps.version.outputs.latest }}
+        run: |
+          # --only-group: only the docs tools (the docs group of python/), not the backend
+          mike=(uv run --project python --frozen --only-group docs mike)
+          common=(--config-file docs/mkdocs.yml --remote pages --branch gh-pages --push)
+          if [[ "$VERSION" == dev ]]; then
+            "${mike[@]}" deploy "${common[@]}" --title "dev (unreleased)" dev
+          elif [[ "$LATEST" == true ]]; then
+            # Redirect aliases: GitHub Pages doesn't serve symlinks reliably, and copies would double the size
+            "${mike[@]}" deploy "${common[@]}" --update-aliases --alias-type redirect "$VERSION" latest
+            "${mike[@]}" set-default "${common[@]}" latest
+          else
+            "${mike[@]}" deploy "${common[@]}" "$VERSION"
+          fi
+
+      # The custom domain and the 404 page that redirects unversioned links (old links, and the app's)
+      # to `latest`. mike leaves files at the root of gh-pages alone.
+      - name: Update the files at the root of gh-pages
+        run: |
+          git worktree add ../gh-pages gh-pages
+          cp -r docs/gh-pages-root/. ../gh-pages/
+          cd ../gh-pages
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Root files already up to date"
+            exit 0
+          fi
+          git commit -m "Update the root files from docs/gh-pages-root (${GITHUB_SHA})"
+          git push pages gh-pages

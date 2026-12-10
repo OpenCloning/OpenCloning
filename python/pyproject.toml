@@ -11,7 +11,7 @@ dependencies = [
 
 [tool.uv]
 package = false
-default-groups = ["dev", "test", "ipython"]
+default-groups = ["dev", "test", "ipython", "docs"]
 
 [tool.uv.sources]
 opencloning = { workspace = true }
@@ -45,8 +45,19 @@ test = [
     "pytest-rerunfailures>=16.7",
 ]
 
-# This is needed for the notebooks in the docs
+# This is needed for the notebooks in python/docs/notebooks
 ipython = ["ipython>=9.19.1", "ipykernel>=7.4.0"]
+
+# The docs site (docs/, docs.opencloning.org). A group here rather than a uv project in docs/, so that it
+# shares the one environment of the dev container (UV_PROJECT_ENVIRONMENT=/opt/venv): syncing a second
+# project into it would uninstall this one's packages.
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.6.16",
+    "mkdocs-macros-plugin>=1.3.7",
+    "mkdocs-include-markdown-plugin>=7.1.6",
+    "mike>=2.1.3",
+]
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"
