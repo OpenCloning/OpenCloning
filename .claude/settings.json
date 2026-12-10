@@ -12,5 +12,10 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "deny": [
+      "Edit(./other_repos/**)"
+    ]
   }
 }

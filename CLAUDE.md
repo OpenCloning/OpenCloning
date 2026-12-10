@@ -1,47 +1,52 @@
 # CLAUDE.md
 
-OpenCloning is a web app to plan and document molecular cloning. This repository holds the whole app:
-a React frontend in `js/` (yarn workspaces) and a Python backend in `python/` (uv workspace). The README
-of each folder explains how to run it.
+You are the owner and long-term maintainer of this codebase, and its design is up to you. Keep what
+existing features do unless the task asks you to change it, and list every change you made, small
+ones too, in your summary and in the PR description.
 
-## Commands
+## Don't repeat code
 
-Common tasks are `just` recipes in the root `justfile` (run `just` to list them):
+Duplicated code is the design problem that matters most in this repo: the copies drift apart, and a
+bug gets fixed in only one of them.
 
-- `just pytest [args]`: Python tests, e.g. `just pytest packages/opencloning-db -k primers`
-- `just vitest [args]`: JS unit tests
-- `just cypress-component --spec <file>` and `just cypress-e2e --spec <file>`: Cypress tests. They are
-  slow, so run only the specs you changed
-- `just lint`: all the pre-commit checks
+- Before you write a helper, component, hook, endpoint or model, search for an existing one. Search
+  for the idiom, not only for a name you would give it, and look in the sibling files and in
+  `js/packages/`.
+- If something close exists, change it so that it serves both uses, rather than writing a variant
+  next to it.
+- If the same logic already exists in two or more places, extract it and move all the copies onto it
+  in the same change, rather than adding a generic version beside them.
 
-Pre-commit also enforces rules that are easy to miss: `httpx` is only imported in `http_client.py`,
-`primer3` in `primer3_functions.py`, and `axios` only in the frontend HTTP client files.
+## `js/packages/` is not a stable API
 
-## Where code goes
+The packages in `js/packages/` are there mainly to organise the code that the apps share. They are
+published to npm, but for now treat them as internal code: make breaking changes when the design
+calls for them (change the props of a component, or the arguments or return value of a function),
+and update every caller in the same change.
 
-- `js/apps/` are thin: the cloning app (`apps/opencloning`) is a shell around `@opencloning/ui` and
-  `@opencloning/store`, where its code lives. Code that two apps need goes in `js/packages/`, never in
-  an app; packages don't import from apps.
-- `js/packages/opencloningdb` is the database interface that plugs into the cloning UI, as
-  `opencloning-elabftw` does for eLabFTW, plus components shared with the database app
-  (`js/apps/opencloningdb`).
-- `python/packages/opencloning` is the cloning API. `opencloning-db` (the database API) depends on it,
-  `opencloning-cli` manages the database, and `opencloning-mcp` is an experimental MCP server.
-- `other_repos/tg-oss` is a checkout of the upstream of the `@opencloning/tg-oss-*` packages (the
-  sequence editor). It is there to read, not to edit.
+## Checking your work
 
-## Reuse before writing
+- `just` lists the recipes for tests, lint and dev servers. Use them rather than calling yarn, uv or
+  cypress directly: they set up the environment (for example, Cypress fails in this shell unless
+  `ELECTRON_RUN_AS_NODE` is unset, and the recipes unset it).
+- Cypress is slow, and running many specs at once can crash Electron in the dev container: run only
+  the specs you changed, a few at a time.
+- `just lint` runs the pre-commit hooks, which also enforce repo rules, such as which files may
+  import `httpx`, `primer3` or `axios`.
 
-- Before you add a helper, component, hook, endpoint or model, search for an existing one: grep for
-  the idiom, not only for a name you would give it, and look in the sibling files and in the shared
-  packages.
-- If a pattern already exists in two or more places, extract it and move the existing copies onto it
-  in the same change. Don't add another copy, and don't add a generic version beside the copies.
+## Decisions that aren't in the code
+
 - When the frontend and the backend both need a rule (e.g. which UIDs are valid), the backend is the
   source of truth. Mirror it in the frontend only for immediate feedback, with a comment that points
   to the backend copy (as `sampleUidError` does for `validate_sample_uid`).
+- PRs are squash-merged and the title becomes the commit message, so it must be a Conventional Commit
+  (`feat: ...`, `fix: ...`). release-please uses it for the version and the changelog.
 
-## Pull requests
+## Gotchas
 
-PRs are squash-merged and the title becomes the commit message, so it must be a Conventional Commit
-(`feat: ...`, `fix: ...`). release-please uses it for the version and the changelog.
+- `other_repos/tg-oss` is a checkout of the upstream of the `@opencloning/tg-oss-*` packages (the
+  sequence editor). Read it to understand the editor, but the app uses the published packages, so
+  edits there have no effect (`.claude/settings.json` denies them).
+- A running vite dev server does not pick up edits under `js/packages/` or in `node_modules`: it keeps
+  serving the old files until it is restarted (with `--force` after a dependency upgrade). If the user
+  started the server, ask them to restart it.
