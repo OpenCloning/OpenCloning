@@ -1,6 +1,5 @@
 import asyncio
 import copy
-from dataclasses import dataclass
 from fastapi import HTTPException
 from urllib.parse import quote
 import math
@@ -459,37 +458,27 @@ def _mismatch_tm_delta(primer_part: str, template_part: str, settings: PrimerDes
     return bound - perfect
 
 
-# The qualifier of the primer_bind features added by annotate_primer_binding_sites, which holds the
-# properties of the site, e.g. "mismatches:0; tm:62.0; primer_tm:62.0; gc_content:45.8". The space after
-# the separator is where GenBank wraps the value, otherwise it would be wrapped within a key or a number,
-# and the space that readers put back where they join the lines would end up there.
-PRIMER_MAPPING_QUALIFIER = 'opencloning_primer_mapping'
+# The primer_bind features added by annotate_primer_binding_sites are marked with this /annotator, like
+# the features found by pLannotate, and have the properties of the site in qualifiers of their own.
+PRIMER_MAPPING_ANNOTATOR = 'OpenCloning primer mapping'
 
 
-@dataclass(frozen=True)
-class PrimerBindingSite:
-    """A site where a primer anneals to a template, with the properties of the bound duplex."""
+def _is_primer_mapping_feature(feature: SeqFeature) -> bool:
+    return PRIMER_MAPPING_ANNOTATOR in feature.qualifiers.get('annotator', [])
 
-    start: int
-    end: int
-    strand: int
-    mismatches: int
-    # Of the stretch that is actually bound, which is shorter than the primer wherever it
-    # does not anneal over its entire length. `None` where the mismatches of the site are
-    # outside what the nearest-neighbour model has parameters for
-    melting_temperature: float | None
-    primer_melting_temperature: float
-    gc_content: float
 
-    def mapping_qualifier(self) -> str:
-        """The value of the PRIMER_MAPPING_QUALIFIER of its feature. A melting temperature that cannot be
-        computed is left out."""
-        values = [('mismatches', str(self.mismatches))]
-        if self.melting_temperature is not None:
-            values.append(('tm', f'{self.melting_temperature:.1f}'))
-        values.append(('primer_tm', f'{self.primer_melting_temperature:.1f}'))
-        values.append(('gc_content', f'{self.gc_content * 100:.1f}'))
-        return '; '.join(f'{key}:{value}' for key, value in values)
+def _primer_mapping_qualifiers(
+    mismatches: int, melting_temperature: float | None, primer_melting_temperature: float, gc_content: float
+) -> dict[str, list[str]]:
+    """The qualifiers with the properties of a binding site. `melting_temperature` is that of the stretch
+    that is bound, which is lower than that of the primer wherever it does not anneal over its entire length,
+    and is left out where it cannot be computed. `gc_content` is a fraction, written as a percentage."""
+    qualifiers = {'annotator': [PRIMER_MAPPING_ANNOTATOR], 'mismatches': [str(mismatches)]}
+    if melting_temperature is not None:
+        qualifiers['tm'] = [f'{melting_temperature:.1f}']
+    qualifiers['primer_tm'] = [f'{primer_melting_temperature:.1f}']
+    qualifiers['gc_content'] = [f'{gc_content * 100:.1f}']
+    return qualifiers
 
 
 def annotate_primer_binding_sites(
@@ -503,10 +492,10 @@ def annotate_primer_binding_sites(
 ) -> Dseqrecord:
     """Add a `primer_bind` feature for every site where any of the primers anneals to the template.
 
-    The properties of each site are in the PRIMER_MAPPING_QUALIFIER of its feature, and the whole
-    sequence of the primer in its /note (used by the sequence editor to show the bases that do not
-    anneal). The features of a previous mapping (those with that qualifier) are replaced, the
-    rest are kept.
+    The features are marked with /annotator=PRIMER_MAPPING_ANNOTATOR, have the properties of the site
+    in the qualifiers of `_primer_mapping_qualifiers`, and the whole sequence of the primer in their
+    /note (used by the sequence editor to show the bases that do not anneal). The features of a
+    previous mapping are replaced, the rest are kept.
 
     Every site has two melting temperatures: that of the stretch which is actually bound, and that
     of the whole primer. `minimal_tm` filters on the former, since that is the one that says whether
@@ -545,10 +534,9 @@ def annotate_primer_binding_sites(
                 tm = None if delta is None else tm + delta
             if minimal_tm is not None and tm is not None and tm < minimal_tm:
                 continue
-            site = PrimerBindingSite(start, end, strand, mismatches, tm, primer_tm, gc_fraction(bound_seq))
             # shift_location turns a site that spans the origin into a join() location,
             # which add_feature would not do correctly
-            location = shift_location(SimpleLocation(site.start, site.end, site.strand), 0, len(template))
+            location = shift_location(SimpleLocation(start, end, strand), 0, len(template))
             features.append(
                 SeqFeature(
                     location,
@@ -556,12 +544,12 @@ def annotate_primer_binding_sites(
                     qualifiers={
                         'label': [primer.name],
                         'note': [f'sequence: {primer.seq}'],
-                        PRIMER_MAPPING_QUALIFIER: [site.mapping_qualifier()],
+                        **_primer_mapping_qualifiers(mismatches, tm, primer_tm, gc_fraction(bound_seq)),
                     },
                 )
             )
 
-    output.features = [f for f in output.features if PRIMER_MAPPING_QUALIFIER not in f.qualifiers] + features
+    output.features = [f for f in output.features if not _is_primer_mapping_feature(f)] + features
     return output
 
 

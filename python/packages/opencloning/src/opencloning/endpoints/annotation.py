@@ -77,11 +77,11 @@ def annotate_primer_binding_sites(
     `primer_bind` feature for every site where any of the primers anneals. The features of a previous
     mapping are replaced, the other features are kept.
 
-    Each feature has the name of the primer in /label, its whole sequence in /note ("sequence: ...") and
-    the properties of the site in /opencloning_primer_mapping, e.g. "mismatches:0; tm:62.0; primer_tm:62.0; gc_content:45.8":
-    the number of mismatches, the melting temperature of the stretch that is bound (left out if it cannot be
-    computed) and that of the whole primer, which differ where the primer does not anneal over its entire
-    length, and the GC content of the bound stretch (%).
+    Each feature has /annotator="OpenCloning primer mapping", the name of the primer in /label, its whole
+    sequence in /note ("sequence: ...") and the properties of the site: the number of /mismatches, the melting
+    temperature of the stretch that is bound in /tm (left out if it cannot be computed) and that of the whole
+    primer in /primer_tm, which differ where the primer does not anneal over its entire length, and the GC
+    content of the bound stretch (%) in /gc_content.
     """
     input_seqr = read_dsrecord_from_json(sequence)
     pydna_primers = [primer_model_to_pydna_primer(p) for p in primers]

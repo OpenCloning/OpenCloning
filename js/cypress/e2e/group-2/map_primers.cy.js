@@ -37,7 +37,7 @@ describe('Map primers onto a sequence', () => {
       cy.window().its('store').invoke('getState').then((state) => {
         const { sequences, sources } = state.cloning;
         expect(sequences).to.have.length(1);
-        expect(sequences[0].file_content).to.contain('/opencloning_primer_mapping=');
+        expect(sequences[0].file_content).to.contain('/annotator="OpenCloning primer mapping"');
         expect(sequences[0].file_content).to.contain(`/note="sequence: ${fwd}"`);
         expect(sources).to.deep.equal(sourcesBefore);
       });

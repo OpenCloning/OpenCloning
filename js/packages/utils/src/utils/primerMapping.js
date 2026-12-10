@@ -1,29 +1,21 @@
 // Sequences whose primers were mapped with the annotate/primer_binding_sites endpoint have a primer_bind
-// feature for every binding site, with the whole sequence of the primer in /note="sequence: ..." (which the
-// parser puts in bases) and the properties of the site in the qualifier opencloning_primer_mapping, e.g.
-// "mismatches:0; tm:62.0; primer_tm:62.0; gc_content:45.8". tm (of the stretch that is bound) is left out
-// where it cannot be computed. The value can be wrapped in the GenBank file, so whitespace is not reliable.
+// feature for every binding site, marked with annotator="OpenCloning primer mapping" (like the features of
+// pLannotate), with the whole sequence of the primer in /note="sequence: ..." (which the parser puts in bases)
+// and the properties of the site in the qualifiers mismatches, tm, primer_tm and gc_content. tm (of the
+// stretch that is bound) is left out where it cannot be computed.
 
 import { featureLength, featureToGenbankLocationString } from './dnaUtils';
 
-export const PRIMER_MAPPING_QUALIFIER = 'opencloning_primer_mapping';
+export const PRIMER_MAPPING_ANNOTATOR = 'OpenCloning primer mapping';
 
-const toNumber = (value) => (value === undefined ? null : Number(value));
+const firstValue = (notes, key) => (notes?.[key] || [])[0];
 
-/** The properties of a binding site, from the value of its opencloning_primer_mapping qualifier. */
-export function parsePrimerMapping(value) {
-  const properties = Object.fromEntries(String(value).split(';')
-    .map((item) => item.replace(/\s/g, '').split(':'))
-    .filter(([key]) => key));
-  return {
-    mismatches: toNumber(properties.mismatches),
-    tm: toNumber(properties.tm),
-    primerTm: toNumber(properties.primer_tm),
-    gcContent: toNumber(properties.gc_content),
-  };
-}
+const numberOrNull = (notes, key) => {
+  const value = firstValue(notes, key);
+  return value === undefined ? null : Number(value);
+};
 
-const isPrimerMappingFeature = (feature) => Boolean(feature.notes?.[PRIMER_MAPPING_QUALIFIER]?.length);
+const isPrimerMappingFeature = (feature) => (feature.notes?.annotator || []).includes(PRIMER_MAPPING_ANNOTATOR);
 
 /** The binding sites of a sequence (teselaJson) found by mapping primers, sorted by position. */
 export function getPrimerMappingSites(teselaJson) {
@@ -41,7 +33,10 @@ export function getPrimerMappingSites(teselaJson) {
         forward: feature.strand !== -1,
         annealingLength: featureLength(feature, sequenceLength),
         primerLength: bases ? bases.length : null,
-        ...parsePrimerMapping(notes[PRIMER_MAPPING_QUALIFIER][0]),
+        mismatches: numberOrNull(notes, 'mismatches'),
+        tm: numberOrNull(notes, 'tm'),
+        primerTm: numberOrNull(notes, 'primer_tm'),
+        gcContent: numberOrNull(notes, 'gc_content'),
         start,
       };
     })

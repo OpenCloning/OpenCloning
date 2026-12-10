@@ -259,12 +259,6 @@ def parse_primer_bind_features(genbank_text: str) -> set[tuple[str, int, int, in
     return out
 
 
-def parse_primer_mapping(value: str) -> dict:
-    """The properties of a site, from the value of its /opencloning_primer_mapping qualifier."""
-    properties = dict(item.strip().split(':') for item in value.split(';'))
-    return {key: int(v) if key == 'mismatches' else float(v) for key, v in properties.items()}
-
-
 def mutate_base(sequence: str, index: int) -> str:
     """The same sequence with the base at `index` replaced by a different one."""
     return sequence[:index] + ('A' if sequence[index] != 'A' else 'C') + sequence[index + 1 :]
@@ -321,18 +315,20 @@ class PrimerBindingSitesFixture:
         seqr = read_dsrecord_from_json(TextFileSequence.model_validate(response.json()))
         out = list()
         for feature in seqr.features:
-            if 'opencloning_primer_mapping' not in feature.qualifiers:
+            if feature.qualifiers.get('annotator') != ['OpenCloning primer mapping']:
                 continue
-            (value,) = feature.qualifiers['opencloning_primer_mapping']
-            out.append(
-                {
-                    'name': feature.qualifiers['label'][0],
-                    'start': int(feature.location.start),
-                    'end': int(feature.location.end),
-                    'strand': feature.location.strand,
-                    **parse_primer_mapping(value),
-                }
-            )
+            site = {
+                'name': feature.qualifiers['label'][0],
+                'start': int(feature.location.start),
+                'end': int(feature.location.end),
+                'strand': feature.location.strand,
+                'mismatches': int(feature.qualifiers['mismatches'][0]),
+            }
+            # tm is left out where it cannot be computed
+            for key in ('tm', 'primer_tm', 'gc_content'):
+                if key in feature.qualifiers:
+                    site[key] = float(feature.qualifiers[key][0])
+            out.append(site)
         return out
 
     def bound_entries(self, primers, **params):
@@ -379,19 +375,24 @@ class PrimerBindingSitesTest(PrimerBindingSitesFixture, unittest.TestCase):
         self.assertEqual(output.circular, template.circular)
 
     def test_feature_qualifiers(self):
-        # The properties of the site go in a single qualifier, and the whole sequence of the primer
-        # in the note, which the sequence editor uses to show the bases that do not anneal. Nothing
-        # refers to the primer by id, since ids change (e.g. when strategies are merged)
+        # The feature is marked like those of pLannotate, the properties of the site have a qualifier
+        # each, and the whole sequence of the primer goes in the note, which the sequence editor uses to
+        # show the bases that do not anneal. Nothing refers to the primer by id, since ids change (e.g.
+        # when strategies are merged)
         (primer,) = self.named('GFPsense_F')
         response = self.annotate([primer], minimal_annealing=14)
         seqr = read_dsrecord_from_json(TextFileSequence.model_validate(response.json()))
         (feature,) = [f for f in seqr.features if f.type == 'primer_bind']
-        self.assertEqual(set(feature.qualifiers.keys()), {'label', 'note', 'opencloning_primer_mapping'})
+        self.assertEqual(
+            set(feature.qualifiers.keys()),
+            {'label', 'note', 'annotator', 'mismatches', 'tm', 'primer_tm', 'gc_content'},
+        )
         self.assertEqual(feature.qualifiers['label'], ['GFPsense_F'])
         self.assertEqual(feature.qualifiers['note'], [f'sequence: {primer["sequence"]}'])
-        (value,) = feature.qualifiers['opencloning_primer_mapping']
-        # Read back from the GenBank file, where the value is wrapped
-        self.assertRegex(value, r'^mismatches:\d+; tm:\d+\.\d; primer_tm:\d+\.\d; gc_content:\d+\.\d$')
+        self.assertEqual(feature.qualifiers['annotator'], ['OpenCloning primer mapping'])
+        self.assertEqual(feature.qualifiers['mismatches'], ['0'])
+        for key in ('tm', 'primer_tm', 'gc_content'):
+            self.assertRegex(feature.qualifiers[key][0], r'^\d+\.\d$')
 
     def test_existing_features_are_kept(self):
         template = self.template_dseqrecord()
@@ -417,6 +418,18 @@ class PrimerBindingSitesTest(PrimerBindingSitesFixture, unittest.TestCase):
             minimal_annealing=15,
         )
         self.assertEqual(self.found_sites(response), {('manual', 0, 5, 1), ('internal', 3, 18, 1)})
+
+    def test_plannotate_features_are_kept(self):
+        # Both mark their features with /annotator, so a mapping must only replace its own
+        template = Dseqrecord('CCCGTAAAAACGTTTTTGGGGGACGT')
+        template.add_feature(0, 5, type_='misc_feature', label='hit', annotator='pLannotate')
+        response = self.annotate(
+            [{'id': 2, 'name': 'internal', 'sequence': 'GTAAAAACGTTTTTG'}],
+            sequence=format_sequence_genbank(template).model_dump(),
+            minimal_annealing=15,
+        )
+        output = read_dsrecord_from_json(TextFileSequence.model_validate(response.json()))
+        self.assertIn(['pLannotate'], [f.qualifiers.get('annotator') for f in output.features])
 
     def test_primer_binding_twice(self):
         # pAF binds in two places, because the region is duplicated in the plasmid

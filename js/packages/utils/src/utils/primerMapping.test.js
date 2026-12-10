@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { convertToTeselaJson } from './readNwrite';
-import { getPrimerMappingSites, parsePrimerMapping } from './primerMapping';
+import { getPrimerMappingSites } from './primerMapping';
 
 const genbankSequence = (features) => convertToTeselaJson({
   id: 1,
@@ -13,38 +13,28 @@ ${features}ORIGIN
 //`,
 });
 
-// As the backend writes them: the value of the qualifier wrapped after a separator
+// As the backend writes them
 const mappedSequence = genbankSequence(`     primer_bind     complement(join(23..26,1..5))
                      /label="origin_spanner"
                      /note="sequence: TTTACGGGACGT"
-                     /opencloning_primer_mapping="mismatches:1; tm:30.2;
-                     primer_tm:40.5; gc_content:66.7"
+                     /annotator="OpenCloning primer mapping"
+                     /mismatches="1"
+                     /tm="30.2"
+                     /primer_tm="40.5"
+                     /gc_content="66.7"
      primer_bind     3..17
                      /label="internal"
                      /note="sequence: CGTAAAAACGTTTTT"
-                     /opencloning_primer_mapping="mismatches:2; primer_tm:45.1;
-                     gc_content:26.7"
+                     /annotator="OpenCloning primer mapping"
+                     /mismatches="2"
+                     /primer_tm="45.1"
+                     /gc_content="26.7"
      primer_bind     6..10
                      /label="not_mapped"
      misc_feature    1..4
                      /label="other"
+                     /annotator="pLannotate"
 `);
-
-describe('parsePrimerMapping', () => {
-  it('parses all the properties', () => {
-    expect(parsePrimerMapping('mismatches:0; tm:62.0; primer_tm:62.5; gc_content:45.8')).toEqual({
-      mismatches: 0, tm: 62, primerTm: 62.5, gcContent: 45.8,
-    });
-  });
-  it('ignores whitespace, wherever the value was wrapped', () => {
-    const expected = { mismatches: 0, tm: 62, primerTm: 62.5, gcContent: 45.8 };
-    expect(parsePrimerMapping('mismatches:0;tm:62.0;primer_tm:62.5;gc_content:45.8')).toEqual(expected);
-    expect(parsePrimerMapping('mismatches:0; tm:62.0; primer_tm :62.5; gc_content:45.8')).toEqual(expected);
-  });
-  it('gives null for the properties that are missing', () => {
-    expect(parsePrimerMapping('mismatches:2; primer_tm:62.5; gc_content:45.8').tm).toBeNull();
-  });
-});
 
 describe('getPrimerMappingSites', () => {
   it('returns only the features added by the primer mapping, sorted by position', () => {
