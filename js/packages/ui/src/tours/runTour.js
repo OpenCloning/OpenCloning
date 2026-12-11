@@ -23,14 +23,37 @@ const TYPING_DELAY = 30;
 // Only one tour runs at a time
 let activeTour = null;
 
-function isVisible(element) {
+/** Whether the user can see `element` (false for null) */
+export function isVisible(element) {
   // Inactive tab panels are hidden, not unmounted (see TabPanel), so their elements exist but are not visible
-  return element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden';
+  return Boolean(element) && element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden';
+}
+
+/** The elements matching `selector` that the user can see, in document order */
+export function findAllVisible(selector) {
+  return Array.from(document.querySelectorAll(selector)).filter(isVisible);
 }
 
 /** The first element matching `selector` that the user can see, or null */
-export function findVisible(selector, root = document) {
-  return Array.from(root.querySelectorAll(selector)).find(isVisible) ?? null;
+export function findVisible(selector) {
+  return Array.from(document.querySelectorAll(selector)).find(isVisible) ?? null;
+}
+
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/** `text` with the characters that have a meaning in HTML escaped */
+export function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (character) => HTML_ESCAPES[character]);
+}
+
+/**
+ * Template tag for the `title` and `description` of popovers, which driver.js renders with innerHTML:
+ * the markup written in the template is kept, the interpolated values are escaped, so that a value read
+ * from the page (e.g. a sequence name, which comes from a file) can't inject HTML. Use it for every
+ * popover text that has a `${...}`, even if the value is a constant today.
+ */
+export function html(strings, ...values) {
+  return strings.reduce((result, string, i) => result + escapeHtml(values[i - 1]) + string);
 }
 
 // Calls `onChange` on the next frame, and then (at most once per frame) whenever the DOM changes, or when
@@ -80,7 +103,13 @@ function afterPendingTimeouts(callback) {
 // React ignores values set with `input.value = ...`: setting it with the setter of the prototype and
 // dispatching an input event runs the onChange of the component, as when the user types.
 async function typeInto(input, text, signal) {
-  const { set: setValue } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value');
+  const { set: setValue } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value') ?? {};
+  if (!setValue) {
+    // autoType was given something that is not an input (e.g. the form changed, and the selector of the
+    // step now matches a wrapper): the step can still be done by hand, so warn instead of breaking the tour
+    console.error('Tour: cannot type into', input);
+    return;
+  }
   input.focus();
   for (let length = 0; length <= text.length; length += 1) {
     if (signal.aborted || !input.isConnected) {
@@ -164,13 +193,15 @@ export function runTour(steps, config = {}) {
       }
       const typing = new AbortController();
       if (autoType && element) {
+        // Nothing awaits this: without the catch, a throw here would be an unhandled rejection, and the
+        // user would be left on a step whose text says that the tour typed something
         (async () => {
           for (const [input, text] of autoType(element)) {
             if (input) {
               await typeInto(input, text, typing.signal);
             }
           }
-        })();
+        })().catch((e) => { console.error('Tour: could not type the text of this step', e); });
       }
       watcher = {
         step,

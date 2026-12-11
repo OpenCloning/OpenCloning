@@ -1,9 +1,32 @@
-import { findVisible } from './runTour';
+import { findAllVisible, findVisible, html } from './runTour';
 
 // Helpers and steps shared by several tours
 
 // The value of an MUI select, from the hidden input that it renders
 export const selectValue = (formControl) => formControl.querySelector('input').value;
+
+// The button of a tab of the app (#tab-N, see CustomTab), and whether it is the selected tab
+export const tabButton = (index) => findVisible(`#tab-${index}`);
+export const tabSelected = (index) => tabButton(index)?.getAttribute('aria-selected') === 'true';
+
+// The tab strip of the main sequence editor, the tab of one of its views (e.g. 'CircularMap', 'SequenceMap',
+// 'LinearMap'), and whether that view is the active one
+export const editorTabs = () => findVisible('.main-editor-tab-pannel .ve-draggable-tabs');
+export const editorViewTab = (view) => findVisible(`.main-editor-tab-pannel .veTab${view}`);
+export const editorViewActive = (view) => Boolean(findVisible(`.main-editor-tab-pannel .veTabActive.veTab${view}`));
+
+/**
+ * The first visible button whose text contains `text` (whitespace collapsed), or null
+ * @param {string} text
+ * @param {string} [within] - a selector of the element to look in, e.g. '#source-3'
+ */
+export function visibleButton(text, within = '') {
+  return findAllVisible(`${within} button`.trim())
+    .find((button) => button.textContent.replace(/\s+/g, ' ').includes(text)) ?? null;
+}
+
+// The source type select of source N
+const sourceTypeSelect = (id) => (id === null ? null : findVisible(`#source-${id} [data-tour="source-type-select"]`));
 
 // The source select of a source that starts a lane (it does not take a sequence as input) and has no type
 // yet: the "Import a sequence" box. Returns its source node (li#source-N).
@@ -61,9 +84,12 @@ export function euroscarfImportSteps({ source, euroscarfId, typeSelectPopover, r
 // For the `beforeNext` of the first step: shows the Cloning tab, with an "Import a sequence" box (it adds
 // one if there is none)
 export function openCloningTab() {
-  document.querySelector('#tab-0').click();
+  // Not findVisible: React shows the Cloning tab after this click returns, so its elements are still hidden.
+  // If an element is missing, the tour moves on anyway and waits for the element of the next step: throwing
+  // here would leave the user on this step, with a Next button that does nothing.
+  document.querySelector('#tab-0')?.click();
   if (!findEmptyStartingSource()) {
-    document.querySelector('[data-tour="add-source"]').click();
+    document.querySelector('[data-tour="add-source"]')?.click();
   }
 }
 
@@ -117,9 +143,28 @@ export function startingSource() {
         }
         id = sourceNode.id.replace('source-', '');
       }
-      return findVisible(`#source-${id} [data-tour="source-type-select"]`);
+      return sourceTypeSelect(id);
     },
   };
+}
+
+/**
+ * The source that the user adds under a sequence (with its green +): it takes the sequence as input, so the
+ * sequence is inside it in the tree. Its id is found once the source exists, and then kept.
+ * @param {() => string|null} sequenceId - the id of the input sequence (see #sequence-N)
+ * @returns {{ id: () => string|null, typeSelect: () => Element|null }} the id of the source (also the id
+ *   of its product), null until found, and its source type select
+ */
+export function childSource(sequenceId) {
+  let id = null;
+  const findId = () => {
+    if (id === null) {
+      const sourceNode = document.getElementById(`sequence-${sequenceId()}`)?.parentElement.closest('.source-node');
+      id = sourceNode ? sourceNode.id.replace('source-', '') : null;
+    }
+    return id;
+  };
+  return { id: findId, typeSelect: () => sourceTypeSelect(findId()) };
 }
 
 /**
@@ -166,7 +211,7 @@ export function saveAsJsonSteps({ sequenceId, saveDescription, contents }) {
     {
       popover: {
         title: 'Load it back',
-        description: `The file has everything you did: ${contents}.
+        description: html`The file has everything you did: ${contents}.
           To try it, reload the page, which starts an empty cloning strategy, and drag and drop the file onto the <b>Cloning</b> tab: you will see your cloning strategy again, ready to continue.
           You can also open it from <b>File</b> &gt; <b>Load cloning history from file</b>.`,
         doneBtnText: 'Finish',

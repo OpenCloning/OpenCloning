@@ -1,25 +1,6 @@
-import { addPrimer, manuallyTypeSequence } from '../common_functions';
-
-function startTour(menuItem = 'Guided tour') {
-  cy.get('.MuiToolbar-root button').contains('About').click();
-  cy.get('li').contains(menuItem).click();
-}
-
-function overlaps(a, b) {
-  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-}
-
-// Checks the title of the step, and that its popover does not cover the highlighted element
-function checkStep(title) {
-  cy.get('.driver-popover-title', { timeout: 20000 }).should('have.text', title);
-  cy.get('.driver-popover').should(($popover) => {
-    const highlighted = Cypress.$('.driver-active-element')[0];
-    // Steps without an element highlight a dummy one, under the popover
-    if (highlighted && highlighted.id !== 'driver-dummy-element') {
-      expect(overlaps($popover[0].getBoundingClientRect(), highlighted.getBoundingClientRect()), `popover of "${title}" covers the highlighted element`).to.equal(false);
-    }
-  });
-}
+import {
+  addPrimer, checkTourStep, clickIconWithTooltip, clickTourNext, manuallyTypeSequence, startTour,
+} from '../common_functions';
 
 // Chooses a primer in the PCR form of source 5 (the menu closes when an option is chosen)
 function choosePrimer(label, name) {
@@ -28,19 +9,8 @@ function choosePrimer(label, name) {
   cy.get('[role="listbox"]').should('not.exist');
 }
 
-// Clicks an icon that opens a dialog. Cypress's mouse stays on the icon, so its tooltip would stay open,
-// above the dialog: mouseout (React's onMouseLeave) closes it (forced, since the dialog covers the icon)
-function clickIconWithTooltip(selector) {
-  cy.get(selector).click();
-  cy.get(selector).trigger('mouseout', { force: true });
-}
-
 function openDownloadDialog(sequenceId) {
   clickIconWithTooltip(`#sequence-${sequenceId} > :first-child [data-tour="download-sequence"]`);
-}
-
-function clickNext() {
-  cy.get('.driver-popover-next-btn').click();
 }
 
 describe('Guided tour: getting started', () => {
@@ -56,118 +26,125 @@ describe('Guided tour: getting started', () => {
   it('imports a plasmid, adds primers, does a PCR and saves the product to a file', { scrollBehavior: 'nearest', viewportWidth: 1366, viewportHeight: 768 }, () => {
     // The tour does not use the names of existing primers
     addPrimer('fwd', 'ACGTACGT');
-    startTour();
-    checkStep('Getting started');
-    clickNext();
-    checkStep('The Cloning tab');
+    startTour('Guided tour');
+    checkTourStep('Getting started');
+    clickTourNext();
+    checkTourStep('The Cloning tab');
     cy.get('#tab-0').should('have.attr', 'aria-selected', 'true');
-    clickNext();
+    clickTourNext();
 
     // The user chooses the source type, in the menu that MUI renders outside the highlighted element
-    checkStep('Import a sequence');
+    checkTourStep('Import a sequence');
     cy.get('.driver-popover-next-btn').should('not.be.visible');
     cy.get('#source-1 [data-tour="source-type-select"] .MuiInputBase-root').click();
     cy.get('li[data-value="RepositoryIdSource"]').click();
 
-    checkStep('Choose a repository');
+    checkTourStep('Choose a repository');
     cy.get('#source-1 [data-tour="repository-select"] .MuiInputBase-root').click();
     cy.get('li[data-value="EuroscarfSource"]').click();
 
     // The tour types the ID, the user submits
-    checkStep('Import pKT128');
+    checkTourStep('Import pKT128');
     cy.get('#repository-id-1').should('have.value', 'P30174');
     cy.get('#source-1 button').contains('Submit').click();
 
-    checkStep('Its source');
+    checkTourStep('Its source');
     cy.get('#source-1').contains('from Euroscarf');
-    clickNext();
-    checkStep('Your plasmid');
+    clickTourNext();
+    checkTourStep('Your plasmid');
     cy.get('#sequence-1').contains('pKT128');
-    clickNext();
+    clickTourNext();
 
     // The eye opens the sequence in the Sequence tab
-    checkStep('See the sequence');
+    checkTourStep('See the sequence');
     cy.get('#sequence-1 [data-tour="view-sequence"]').click();
-    checkStep('The Sequence tab');
+    checkTourStep('The Sequence tab');
     cy.get('#tab-3').should('have.attr', 'aria-selected', 'true');
-    clickNext();
-    checkStep('The sequence editor');
+    clickTourNext();
+    checkTourStep('The sequence editor');
     cy.get('.main-editor-tab-pannel .veTabSequenceMap').click();
-    checkStep('Circular map');
+    checkTourStep('Circular map');
     cy.get('.main-editor-tab-pannel .veTabCircularMap').click();
-    checkStep('yEGFP');
-    clickNext();
+    checkTourStep('yEGFP');
+    clickTourNext();
 
     // The user goes to the Primers tab, and the tour types the primers
-    checkStep('The Primers tab');
+    checkTourStep('The Primers tab');
     cy.get('#tab-1').click();
-    checkStep('Add a primer');
+    checkTourStep('Add a primer');
     cy.get('[data-tour="add-primer"]').click();
-    checkStep('The forward primer');
+    checkTourStep('The forward primer');
     cy.get('form.primer-row input#name').should('have.value', 'fwd_2');
     cy.get('form.primer-row input#sequence').should('have.value', 'ATGTCTAAAGGTGAAGAATTATTCA');
     cy.get('form.primer-row [data-testid="CheckCircleIcon"]').click();
 
     // Closing the form without saving goes back to "Add Primer"
-    checkStep('Add a primer');
+    checkTourStep('Add a primer');
     cy.get('[data-tour="add-primer"]').click();
-    checkStep('The reverse primer');
+    checkTourStep('The reverse primer');
     cy.get('form.primer-row [data-testid="CancelIcon"]').click();
-    checkStep('Add a primer');
+    checkTourStep('Add a primer');
     cy.get('[data-tour="add-primer"]').click();
-    checkStep('The reverse primer');
+    checkTourStep('The reverse primer');
     cy.get('form.primer-row input#name').should('have.value', 'rvs');
     cy.get('form.primer-row input#sequence').should('have.value', 'TTATTTGTACAATTCATCCATACCA');
     cy.get('form.primer-row [data-testid="CheckCircleIcon"]').click();
 
-    checkStep('Your primers');
+    checkTourStep('Your primers');
     cy.get('.primer-table-container tbody tr').should('have.length', 3);
-    clickNext();
+    clickTourNext();
 
     // The PCR, back in the Cloning tab
-    checkStep('Back to Cloning');
+    checkTourStep('Back to Cloning');
     cy.get('#tab-0').click();
-    checkStep('Use the plasmid');
+    checkTourStep('Use the plasmid');
     cy.get('#sequence-1 [data-tour="use-sequence"]').click();
-    checkStep('Choose the step');
+    checkTourStep('Choose the step');
     cy.get('#source-5 [data-tour="source-type-select"] .MuiInputBase-root').click();
     cy.get('li[data-value="PCRSource"]').click();
-    checkStep('PCR');
+    checkTourStep('PCR');
     cy.get('.driver-popover-description').contains('Choose fwd_2 as the forward primer and rvs as the reverse primer');
     // Not clickMultiSelectOption: its click on the body, to close the menu, scrolls the form out of view
     choosePrimer('Forward primer', 'fwd_2');
     choosePrimer('Reverse primer', 'rvs');
     cy.get('#source-5 button').contains('Perform PCR').click();
 
-    checkStep('The source of the PCR product');
+    checkTourStep('The source of the PCR product');
     cy.get('#source-5').contains('PCR with primers fwd_2 and rvs');
-    clickNext();
-    checkStep('Your PCR product');
+    clickTourNext();
+    checkTourStep('Your PCR product');
     cy.get('#sequence-5').contains('717 bps');
-    clickNext();
+    clickTourNext();
 
     // The tour types the new name, the user renames it
-    checkStep('Rename it');
+    checkTourStep('Rename it');
     clickIconWithTooltip('#sequence-5 > :first-child [data-tour="rename-sequence"]');
-    checkStep('The new name');
+    checkTourStep('The new name');
     cy.get('#sequence_rename').should('have.value', 'eGFP-PCR');
     cy.get('.MuiDialog-root button').contains('Rename').click();
-    checkStep('Save your work');
+    checkTourStep('Save your work');
     cy.get('#sequence-5 > :first-child').contains('eGFP-PCR');
 
     // Closing the download dialog without saving goes back to the download icon
     openDownloadDialog(5);
-    checkStep('File formats');
+    checkTourStep('File formats');
     cy.get('.MuiDialog-root button').contains('Cancel').click();
-    checkStep('Save your work');
+    checkTourStep('Save your work');
     openDownloadDialog(5);
-    checkStep('File formats');
+    checkTourStep('File formats');
     cy.get('[data-tour="sequence-file-format"] input[value=".json"]').check();
     // The file is named after the sequence
     cy.get('.MuiDialog-root input#file_name').should('have.value', 'eGFP-PCR');
+    // In browsers where the next frame comes before the timeouts (as in Chrome, not in Cypress's Electron),
+    // the tour saw the dialog close before driver.js advanced, and went back to "Save your work": delay the
+    // timeouts, so that the frame comes first here too
+    cy.window().then((win) => {
+      const { setTimeout } = win;
+      cy.stub(win, 'setTimeout').callsFake((callback, delay = 0, ...args) => setTimeout(callback, delay + 100, ...args));
+    });
     cy.get('.MuiDialog-root button').contains('Save file').click();
 
-    checkStep('Load it back');
+    checkTourStep('Load it back');
     cy.get('.driver-popover-next-btn').should('have.text', 'Finish').click();
     cy.get('.driver-popover').should('not.exist');
 
@@ -184,57 +161,26 @@ describe('Guided tour: getting started', () => {
 
   it('adds an "Import a sequence" box if there is none', () => {
     manuallyTypeSequence('ACGT');
-    startTour();
-    clickNext();
-    clickNext();
-    checkStep('Import a sequence');
+    startTour('Guided tour');
+    clickTourNext();
+    clickTourNext();
+    checkTourStep('Import a sequence');
     cy.get('#source-2 [data-tour="source-type-select"]').should('have.class', 'driver-active-element');
     cy.get('#source-2 [data-tour="source-type-select"] .MuiInputBase-root').click();
     cy.get('li[data-value="RepositoryIdSource"]').click();
-    checkStep('Choose a repository');
+    checkTourStep('Choose a repository');
     cy.get('#source-2 [data-tour="repository-select"]').should('have.class', 'driver-active-element');
   });
 
   it('can be closed at any step', () => {
-    startTour();
-    clickNext();
-    clickNext();
-    checkStep('Import a sequence');
+    startTour('Guided tour');
+    clickTourNext();
+    clickTourNext();
+    checkTourStep('Import a sequence');
     cy.get('.driver-popover-close-btn').click();
     cy.get('.driver-popover').should('not.exist');
     // The page can be used again
     cy.get('#source-1 [data-tour="source-type-select"] .MuiInputBase-root').click();
     cy.get('li[data-value="ManuallyTypedSource"]').should('exist');
-  });
-});
-
-// The test tour of the steps that save a sequence to a json file (in the About menu while we work on the tours)
-describe('Test tour: download', () => {
-  it('types a sequence and saves it to a json file', { scrollBehavior: 'nearest', viewportWidth: 1366, viewportHeight: 768 }, () => {
-    cy.visit('/');
-    startTour('Test tour: download');
-    checkStep('Download test');
-    clickNext();
-    checkStep('Type a sequence');
-    cy.get('#source-1 [data-tour="source-type-select"] .MuiInputBase-root').click();
-    cy.get('li[data-value="ManuallyTypedSource"]').click();
-    checkStep('The sequence');
-    cy.get('#source-1 #sequence').should('have.value', 'ATGTCTAAAGGTGAAGAATTATTCA');
-    cy.get('#source-1 button').contains('Submit').click();
-    checkStep('Save your work');
-    openDownloadDialog(1);
-    checkStep('File formats');
-    cy.get('[data-tour="sequence-file-format"] input[value=".json"]').check();
-    // In browsers where the next frame comes before the timeouts (as in Chrome, not in Cypress's Electron),
-    // the tour saw the dialog close before driver.js advanced, and went back to "Save your work": delay the
-    // timeouts, so that the frame comes first here too
-    cy.window().then((win) => {
-      const { setTimeout } = win;
-      cy.stub(win, 'setTimeout').callsFake((callback, delay = 0, ...args) => setTimeout(callback, delay + 100, ...args));
-    });
-    cy.get('.MuiDialog-root button').contains('Save file').click();
-    checkStep('Load it back');
-    cy.get('.driver-popover-next-btn').should('have.text', 'Finish').click();
-    cy.get('.driver-popover').should('not.exist');
   });
 });

@@ -1,5 +1,8 @@
-import { findVisible, runTour } from './runTour';
-import { euroscarfImportSteps, openCloningTab, renameSequenceSteps, sequenceBox, startingSource } from './commonSteps';
+import { findAllVisible, findVisible, html, isVisible, runTour } from './runTour';
+import {
+  childSource, editorTabs, editorViewActive, editorViewTab, euroscarfImportSteps, openCloningTab, renameSequenceSteps,
+  sequenceBox, startingSource, tabSelected, visibleButton,
+} from './commonSteps';
 
 // Tour of a gene deletion by homologous recombination: import the natMX6 cassette plasmid pFA6a-natMX6
 // from Euroscarf, re-annotate it with pLannotate (so the cassette is a single feature), import the target
@@ -17,21 +20,6 @@ const GENE = 'ase1';
 const PCR_PRODUCT_NAME = 'NatMX6_with_ase1_arms';
 const ALLELE_NAME = 'ase1\u0394::NatMX6';
 
-// An element is shown if it has layout boxes and is not visibility:hidden (findVisible checks the same)
-function isShown(element) {
-  return Boolean(element) && element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden';
-}
-
-// The last shown element matching the selector (findVisible returns the first)
-function findLastVisible(selector) {
-  return Array.from(document.querySelectorAll(selector)).filter(isShown).pop() ?? null;
-}
-
-// A shown button whose text contains `text`
-function visibleButton(text) {
-  return Array.from(document.querySelectorAll('button')).find((b) => isShown(b) && b.textContent.replace(/\s+/g, ' ').includes(text)) ?? null;
-}
-
 // The MUI FormControl of the field whose label contains `labelText`, inside source `sourceId`
 function fieldByLabel(sourceId, labelText) {
   const root = document.getElementById(`source-${sourceId}`);
@@ -40,42 +28,24 @@ function fieldByLabel(sourceId, labelText) {
   }
   const label = Array.from(root.querySelectorAll('label')).find((l) => l.textContent.includes(labelText));
   const control = label?.closest('.MuiFormControl-root');
-  return isShown(control) ? control : null;
+  return isVisible(control) ? control : null;
 }
 
-const tabButton = (index) => findVisible(`#tab-${index}`);
-const tabSelected = (index) => tabButton(index)?.getAttribute('aria-selected') === 'true';
-
-// The tab of the sequence-editor view (e.g. 'CircularMap'), and whether it is the active one
-const editorViewTab = (view) => findVisible(`.main-editor-tab-pannel .veTab${view}`);
-const editorViewActive = (view) => Boolean(findVisible(`.main-editor-tab-pannel .veTabActive.veTab${view}`));
-
-// The tab strip of the sequence editor
-const editorTabs = () => findVisible('.main-editor-tab-pannel .ve-draggable-tabs');
-
 // A feature in the linear map (an SVG group whose <title> child has the name, e.g. 'Feature (CDS) - ase1 - ...')
-const linearFeature = (titlePart) => Array.from(document.querySelectorAll('.main-editor-tab-pannel g.veRowViewFeature'))
-  .find((g) => isShown(g) && g.querySelector('title')?.textContent.includes(titlePart)) ?? null;
+const linearFeature = (titlePart) => findAllVisible('.main-editor-tab-pannel g.veRowViewFeature')
+  .find((g) => g.querySelector('title')?.textContent.includes(titlePart)) ?? null;
 
 // A feature in the circular map, found by part of its data-title (e.g. 'natMX6', '(CDS) - ase1')
 const circularFeature = (titlePart) => findVisible(`.main-editor-tab-pannel .veCircularViewFeature[data-title*="${titlePart}"]`);
 
-// The primer designer, its active step and its "Choose region" buttons (one per region tab panel)
+// The primer designer: its active step, a button of one of its region/settings tab panels, and its
+// "Choose region" buttons (one per region tab panel)
 const activeStepLabel = () => findVisible('.primer-design .Mui-active.MuiStepLabel-label')?.textContent.trim() ?? '';
-const chooseRegionButton = (panel) => {
-  const root = document.querySelector(`.primer-design #tab-panel-${panel}`);
-  const button = root && Array.from(root.querySelectorAll('button')).find((b) => b.textContent.includes('Choose region'));
-  return isShown(button) ? button : null;
-};
+const panelButton = (panel, text) => visibleButton(text, `.primer-design #tab-panel-${panel}`);
+const chooseRegionButton = (panel) => panelButton(panel, 'Choose region');
 const chooseRegionEnabled = (panel) => {
   const button = chooseRegionButton(panel);
   return Boolean(button) && !button.disabled;
-};
-// A shown button with `text` inside a region/settings tab panel of the primer designer
-const panelButton = (panel, text) => {
-  const root = document.querySelector(`.primer-design #tab-panel-${panel}`);
-  const button = root && Array.from(root.querySelectorAll('button')).find((b) => b.textContent.includes(text));
-  return isShown(button) ? button : null;
 };
 
 export function startHomologousRecombinationTour() {
@@ -85,44 +55,27 @@ export function startHomologousRecombinationTour() {
   // cassette has been imported: it is then the only empty starting source)
   const target = startingSource();
   // The PCR source that the user adds under the cassette plasmid
-  let pcrSourceId = null;
+  const pcr = childSource(cassette.id);
+  // The recombination source takes the PCR product as input, so it is the source added under it.
+  // Its product (same id) is a template until the user clicks Recombine: it has icons only once it is real.
+  const recombination = childSource(pcr.id);
 
   const annotateDialog = () => findVisible('.annotate-sequence-dialog');
-  const addLaneButton = () => findLastVisible('[data-tour="add-source"]');
+  // The last one: the box at the end of the tree, that starts a new lane
+  const addLaneButton = () => findAllVisible('[data-tour="add-source"]').at(-1) ?? null;
 
-  const targetTypeSelect = () => target.typeSelect();
+  const targetTypeSelect = target.typeSelect;
   const typeOfRegionField = () => fieldByLabel(target.id(), 'Type of region');
   const speciesField = () => fieldByLabel(target.id(), 'Species');
   const geneField = () => fieldByLabel(target.id(), 'Gene');
   const targetSubmit = () => findVisible(`#source-${target.id()} button[type="submit"]`);
   const targetImported = () => Boolean(document.getElementById(`sequence-${target.id()}`));
 
-  const pcrSource = () => {
-    if (pcrSourceId === null) {
-      const node = document.getElementById(`sequence-${cassette.id()}`)?.parentElement.closest('.source-node');
-      if (!node) {
-        return null;
-      }
-      pcrSourceId = node.id.replace('source-', '');
-    }
-    return document.getElementById(`source-${pcrSourceId}`);
-  };
-  // The recombination source takes the PCR product as input, so the PCR product is inside it in the tree.
-  // Its product (same id) is a template until the user clicks Recombine: it has icons only once it is real.
-  let recombinationSourceId = null;
-  const recombinationProductId = () => {
-    if (recombinationSourceId === null) {
-      const node = document.getElementById(`sequence-${pcrSourceId}`)?.parentElement.closest('.source-node');
-      recombinationSourceId = node ? node.id.replace('source-', '') : null;
-    }
-    return recombinationSourceId;
-  };
-  const recombined = () => Boolean(recombinationProductId() && findVisible(`${sequenceBox(recombinationProductId())} [data-tour="rename-sequence"]`));
-  const pcrSourceTypeSelect = () => (pcrSource() ? findVisible(`#source-${pcrSourceId} [data-tour="source-type-select"]`) : null);
-  const pcrDesignButton = () => (pcrSource() ? visibleButton('Design primers') : null);
-  const purposeSelect = () => (pcrSource() ? findVisible(`#source-${pcrSourceId} #select-primer-design-type`)?.closest('.MuiFormControl-root') : null);
-  const targetSequenceSelect = () => (pcrSource() ? fieldByLabel(pcrSourceId, 'Target sequence') : null);
-  const designPrimersSubmit = () => (pcrSource() ? findVisible(`#source-${pcrSourceId} button[type="submit"]`) : null);
+  const recombined = () => Boolean(recombination.id() && findVisible(`${sequenceBox(recombination.id())} [data-tour="rename-sequence"]`));
+  const pcrDesignButton = () => (pcr.id() ? visibleButton('Design primers') : null);
+  const purposeSelect = () => (pcr.id() ? findVisible(`#source-${pcr.id()} #select-primer-design-type`)?.closest('.MuiFormControl-root') ?? null : null);
+  const targetSequenceSelect = () => (pcr.id() ? fieldByLabel(pcr.id(), 'Target sequence') : null);
+  const designPrimersSubmit = () => (pcr.id() ? findVisible(`#source-${pcr.id()} button[type="submit"]`) : null);
 
   return runTour([
     {
@@ -148,7 +101,7 @@ export function startHomologousRecombinationTour() {
       },
       formPopover: {
         title: 'Import pFA6a-natMX6',
-        description: `We typed <b>${EUROSCARF_ID}</b> for you: the Euroscarf ID of <b>pFA6a-natMX6</b>, which carries the NatMX6 cassette (nourseothricin resistance). Click <b>Submit</b>.`,
+        description: html`We typed <b>${EUROSCARF_ID}</b> for you: the Euroscarf ID of <b>pFA6a-natMX6</b>, which carries the NatMX6 cassette (nourseothricin resistance). Click <b>Submit</b>.`,
       },
     }),
     {
@@ -214,7 +167,7 @@ export function startHomologousRecombinationTour() {
       element: speciesField,
       popover: {
         title: 'The species',
-        description: `We typed <b>${SPECIES}</b> for you. Pick it in the list.`,
+        description: html`We typed <b>${SPECIES}</b> for you. Pick it in the list.`,
         showButtons: ['close'],
         // Not below the field, where its options open
         side: 'right',
@@ -230,7 +183,7 @@ export function startHomologousRecombinationTour() {
       element: geneField,
       popover: {
         title: 'The gene',
-        description: `We typed <b>${GENE}</b> for you. Pick <b>${GENE}</b> in the list (SPAPB1A10.09).`,
+        description: html`We typed <b>${GENE}</b> for you. Pick <b>${GENE}</b> in the list (SPAPB1A10.09).`,
         showButtons: ['close'],
         // Not below the field, where its options open
         side: 'right',
@@ -261,10 +214,10 @@ export function startHomologousRecombinationTour() {
         description: 'Now we amplify the cassette from the plasmid. Under <b>pFA6a-natMX6</b>, click the green <b>+</b> to add a step that uses it.',
         showButtons: ['close'],
       },
-      data: { advanceWhen: () => Boolean(pcrSourceTypeSelect()) },
+      data: { advanceWhen: () => Boolean(pcr.typeSelect()) },
     },
     {
-      element: pcrSourceTypeSelect,
+      element: pcr.typeSelect,
       popover: {
         title: 'Choose the step',
         description: 'We will amplify the cassette by PCR, with primers that have homology arms. Choose <b>PCR</b>.',
@@ -434,7 +387,7 @@ export function startHomologousRecombinationTour() {
       data: { advanceWhen: () => Boolean(visibleButton('Recombine')) },
     },
     ...renameSequenceSteps({
-      sequenceId: () => pcrSourceId,
+      sequenceId: pcr.id,
       name: PCR_PRODUCT_NAME,
       buttonPopover: {
         title: 'Rename the PCR product',
@@ -442,7 +395,7 @@ export function startHomologousRecombinationTour() {
       },
       dialogPopover: {
         title: 'The new name',
-        description: `We typed <b>${PCR_PRODUCT_NAME}</b> for you. Click <b>Rename</b>.`,
+        description: html`We typed <b>${PCR_PRODUCT_NAME}</b> for you. Click <b>Rename</b>.`,
       },
     }),
     {
@@ -455,7 +408,7 @@ export function startHomologousRecombinationTour() {
       data: { advanceWhen: recombined },
     },
     ...renameSequenceSteps({
-      sequenceId: recombinationProductId,
+      sequenceId: recombination.id,
       name: ALLELE_NAME,
       buttonPopover: {
         title: 'Rename the allele',
@@ -463,7 +416,7 @@ export function startHomologousRecombinationTour() {
       },
       dialogPopover: {
         title: 'The allele name',
-        description: `We typed <b>${ALLELE_NAME}</b> for you: <i>ase1</i> deleted (\u0394) and replaced (::) by NatMX6. Click <b>Rename</b>.`,
+        description: html`We typed <b>${ALLELE_NAME}</b> for you: <i>ase1</i> deleted (\u0394) and replaced (::) by NatMX6. Click <b>Rename</b>.`,
       },
     }),
     {

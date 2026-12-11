@@ -154,3 +154,42 @@ export function closeAlerts() {
     cy.get('div#global-error-message-wrapper .MuiAlert-root button').first().click();
   });
 }
+
+// Guided tours (see the guided-tours skill)
+
+/** Starts a tour from its item in the About menu */
+export function startTour(menuItem) {
+  cy.get('.MuiToolbar-root button').contains('About').click();
+  cy.get('li').contains(menuItem).click();
+}
+
+function overlaps(a, b) {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/** Checks the title of the tour step, and that its popover does not cover the highlighted element */
+export function checkTourStep(title) {
+  // Some steps wait for a backend request (an import from a repository, pLannotate)
+  cy.get('.driver-popover-title', { timeout: 30000 }).should('have.text', title);
+  cy.get('.driver-popover').should(($popover) => {
+    const highlighted = Cypress.$('.driver-active-element')[0];
+    // Steps without an element highlight a dummy one, under the popover
+    if (highlighted && highlighted.id !== 'driver-dummy-element') {
+      expect(overlaps($popover[0].getBoundingClientRect(), highlighted.getBoundingClientRect()), `popover of "${title}" covers the highlighted element`).to.equal(false);
+    }
+  });
+}
+
+/** Clicks the Next button of the tour step */
+export function clickTourNext() {
+  cy.get('.driver-popover-next-btn').click();
+}
+
+/**
+ * Clicks an icon that opens a dialog. Cypress's mouse stays on the icon, so its tooltip would stay open,
+ * above the dialog: mouseout (React's onMouseLeave) closes it (forced, since the dialog covers the icon)
+ */
+export function clickIconWithTooltip(selector) {
+  cy.get(selector).click();
+  cy.get(selector).trigger('mouseout', { force: true });
+}

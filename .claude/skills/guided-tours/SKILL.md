@@ -8,8 +8,7 @@ description: How the guided tours (driver.js, js/packages/ui/src/tours) work, ho
 Tours are built on driver.js: `runTour.js` wraps it, `firstStepsTour.js` is the "Guided tour" in the
 About menu (loaded on demand from `MainAppBar`), and `commonSteps.js` has the helpers and steps that
 several tours use (the "Import a sequence" box, saving a sequence to json): put shared steps there, don't
-copy them. `downloadTestTour.js` ("Test tour: download" in the About menu) runs only the save steps, to
-try them quickly by hand: remove it when the tours are done. Tours only look at the DOM, click on it and type in it,
+copy them. Tours only look at the DOM, click on it and type in it,
 like a user: they never read or change the Redux store. Elements they point to have a `data-tour`
 attribute.
 
@@ -57,13 +56,21 @@ driver.js `advanceOn` works too: `'click'` for buttons and icons, `{ event: 'sub
   the highlighted element into view (`nearest`) whenever it changes size.
 - **The cloning tree is upside down:** a sequence's source box is *above* it, and steps that use a
   sequence go *below* it. Selectors: sequence box `#sequence-N > :first-child` (its icons are inside),
-  source box `#source-N .select-source`, the new source that takes sequence N as input:
-  `#sequence-N`'s `parentElement.closest('.source-node')`. A sequence has the id of its source.
+  source box `#source-N .select-source`, the new source that takes sequence N as input: `childSource`
+  (`#sequence-N`'s `parentElement.closest('.source-node')`). A sequence has the id of its source.
 - **Point at the tab when the tour changes tab** (`#tab-N`), and let the user click it (`advanceWhen`
   on `aria-selected`), so the switch doesn't look like magic. Inactive tab panels are hidden, not
   unmounted: always use `findVisible`.
 - Sequence editor views: `.main-editor-tab-pannel .veTabActive.veTabCircularMap` (`SequenceMap`,
   `LinearMap`). The editor does not switch to the circular map for plasmids by itself.
+- **Popover `title` and `description` are rendered with `innerHTML`.** Write a text with a `${...}` as
+  an `html` tagged template (`runTour.js`), which escapes the interpolated values: a sequence or primer
+  name comes from a file the user loaded, so an unescaped one is an XSS hole. Plain backticks are only
+  for texts with no interpolation.
+- **Shared helpers live in `commonSteps.js`** (tabs, editor views, `visibleButton`, `startingSource`,
+  `childSource`) and `runTour.js` (`isVisible`, `findVisible`, `findAllVisible`, `html`), and for the
+  specs in `cypress/e2e/common_functions.js` (`startTour`, `checkTourStep`, `clickTourNext`,
+  `clickIconWithTooltip`). Don't copy them into a tour or a spec.
 - MUI selects: read the value from the hidden `input` in the FormControl (`selectValue`). Their menus
   are outside the highlighted element: `allowedElements` lets the user click them.
 
@@ -84,8 +91,6 @@ driver.js `advanceOn` works too: `'click'` for buttons and icons, `{ event: 'sub
   the `manulera/plannotate-api-v2` image; Docker needs `dockerd` started in the cloud container) and NCBI.
 - pFA6a-natMX6 (Euroscarf P30437) has no single cassette feature; pLannotate annotates it as one `natMX6`
   gene (113..1235).
-- `tour_first_steps.cy.js` "Test tour: download" fails on `master` of the tours branch too (stuck at
-  "Save your work" instead of "Load it back"), independent of other tours.
 
 ## Testing with Cypress
 
@@ -114,8 +119,8 @@ Pitfalls in specs:
 - Steps with `showButtons: ['close']` have a hidden Next button: assert `not.be.visible`.
 - **Timing: Electron is not Chrome.** Something that works in Cypress can fail in the user's browser
   because timeouts and frames come in another order. To reproduce "frame before timeout", stub the
-  page's `setTimeout` to add 100 ms before the action (see the "Test tour: download" test). Check that the
-  test fails without the fix. There is no browser in the dev container (no Chrome, Playwright or
+  page's `setTimeout` to add 100 ms before the action (see the save step of `tour_first_steps.cy.js`). Check
+  that the test fails without the fix. There is no browser in the dev container (no Chrome, Playwright or
   Puppeteer): ask the user to try it, e.g. with the test tour.
 
 Debugging tricks that worked:
