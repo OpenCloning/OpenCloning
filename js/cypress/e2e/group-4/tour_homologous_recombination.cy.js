@@ -120,6 +120,8 @@ describe('Guided tour: homologous recombination', () => {
     checkStep('The product');
     clickNext();
     checkStep('Primer settings');
+    clickNext();
+    checkStep('Get the primers');
     cy.get('.primer-design #tab-panel-2 button').contains('Design primers').click();
     checkStep('Your primers');
     cy.get('.primer-design-form input').first().should('have.value', 'forward');

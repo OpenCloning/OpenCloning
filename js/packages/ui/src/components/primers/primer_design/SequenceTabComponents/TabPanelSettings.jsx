@@ -12,7 +12,7 @@ function TabPanelSettings() {
   const { error, templateSequenceIds, designType, selectedTab, sequenceIds, designPrimers, primers, primerDesignSettings, submissionPreventedMessage } = usePrimerDesign();
   return (
     <TabPanel value={selectedTab} index={sequenceIds.length}>
-      <Box sx={{ width: '80%', margin: 'auto' }}>
+      <Box data-tour="primer-settings" sx={{ width: '80%', margin: 'auto' }}>
         <PrimerSettingsForm {...primerDesignSettings} />
         <Box sx={{ mt: 2 }}>
           {designType === 'gibson_assembly' && <FormLabel>Fragment orientation</FormLabel>}

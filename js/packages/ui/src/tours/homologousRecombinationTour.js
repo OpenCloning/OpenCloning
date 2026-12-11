@@ -394,10 +394,21 @@ export function startHomologousRecombinationTour() {
       },
     },
     {
-      element: () => panelButton(2, 'Design primers'),
+      element: () => findVisible('.primer-design [data-tour="primer-settings"]'),
       popover: {
         title: 'Primer settings',
-        description: 'Each primer gets an <b>80 bp homology arm</b> (matching the ase1 locus) and a part that binds the cassette. The defaults are fine here. Click <b>Design primers</b>.',
+        description: `Here you can set the length of the <b>homology arms</b>, the target melting temperature (<b>Tm</b>) and minimal length of the part that binds the template,
+          the orientation of the fragment, and <b>spacers</b>, sequences added between the homology arms and the cassette.
+          We keep the default values.`,
+        side: 'right',
+        align: 'start',
+      },
+    },
+    {
+      element: () => panelButton(2, 'Design primers'),
+      popover: {
+        title: 'Get the primers',
+        description: 'Each primer will get an <b>80 bp homology arm</b> (matching the sequence around ase1) and a part that binds the cassette. Click <b>Design primers</b>.',
         showButtons: ['close'],
       },
       data: { advanceWhen: () => activeStepLabel() === 'Results' },
