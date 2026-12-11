@@ -75,6 +75,11 @@ driver.js `advanceOn` works too: `'click'` for buttons and icons, `{ event: 'sub
   #tab-panel-N`); the `element` of a step can be a function that finds it.
 - **Popovers must not sit below autocompletes and selects**, where their options open (they cover the
   options): use `side: 'right', align: 'start'`.
+- **Primer design creates template sequences.** Until the user runs the step, its product is already in the
+  tree as a `TemplateSequence` (no icons), so "a source box with this text exists" is true too early. Detect that
+  a sequence is real by its icons (e.g. `[data-tour="rename-sequence"]` in its box).
+- Linear sequences (a locus) go in the editor's **Linear Map** (features are `g.veRowViewFeature` with a `<title>`
+  child, no `data-title`); the Circular Map is for plasmids. Switching view keeps the selection.
 - `homologousRecombinationTour.js` needs the pLannotate service (`PLANNOTATE_URL` for the backend, e.g.
   the `manulera/plannotate-api-v2` image; Docker needs `dockerd` started in the cloud container) and NCBI.
 - pFA6a-natMX6 (Euroscarf P30437) has no single cassette feature; pLannotate annotates it as one `natMX6`

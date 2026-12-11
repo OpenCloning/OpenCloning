@@ -68,6 +68,39 @@ export function openCloningTab() {
 }
 
 /**
+ * Two steps that rename a sequence: the user clicks the pencil, the tour types the name in the dialog, and
+ * the user clicks Rename. If the user closes the dialog without renaming, the tour goes back to the pencil.
+ * @param {Object} options
+ * @param {() => string|null} options.sequenceId - the id of the sequence (see #sequence-N)
+ * @param {string} options.name - the new name, typed by the tour
+ * @param {Object} options.buttonPopover - popover of the pencil step ({ title, description })
+ * @param {Object} options.dialogPopover - popover of the dialog step ({ title, description })
+ */
+export function renameSequenceSteps({ sequenceId, name, buttonPopover, dialogPopover }) {
+  // Dialogs are forms (see FormDialog)
+  const renameDialog = () => findVisible('#sequence_rename')?.closest('form') ?? null;
+  const renamed = () => Boolean(findVisible(sequenceBox(sequenceId()))?.textContent.includes(name));
+  return [
+    {
+      element: () => findVisible(`${sequenceBox(sequenceId())} [data-tour="rename-sequence"]`),
+      advanceOn: 'click',
+      popover: { showButtons: ['close'], ...buttonPopover },
+    },
+    {
+      element: renameDialog,
+      popover: { showButtons: ['close'], side: 'right', align: 'start', ...dialogPopover },
+      data: {
+        autoType: (form) => [[form.querySelector('#sequence_rename'), name]],
+        // The dialog closes once the backend has renamed the sequence
+        advanceWhen: renamed,
+        // The user closed the dialog without renaming
+        backWhen: () => !renameDialog() && !renamed(),
+      },
+    },
+  ];
+}
+
+/**
  * The "Import a sequence" box that a tour uses: the first empty one, when the tour first looks for it.
  * @returns {{ id: () => string|null, typeSelect: () => Element|null }} the id of its source (also the id
  *   of the sequence it imports, see #sequence-N), null until found, and its source type select

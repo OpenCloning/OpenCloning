@@ -1,5 +1,5 @@
 import { findVisible, runTour } from './runTour';
-import { euroscarfImportSteps, openCloningTab, saveAsJsonSteps, sequenceBox, startingSource } from './commonSteps';
+import { euroscarfImportSteps, openCloningTab, renameSequenceSteps, saveAsJsonSteps, sequenceBox, startingSource } from './commonSteps';
 
 // Tour of the Cloning and Primers tabs: import a plasmid from Euroscarf, look at it in the sequence editor,
 // add two primers, amplify a gene from the plasmid by PCR, and save the PCR product with its history.
@@ -79,9 +79,6 @@ export function startFirstStepsTour() {
     return findVisible(`#source-${pcrSourceId} [data-tour="source-type-select"]`);
   };
   const pcrForm = () => findVisible(`#source-${pcrSourceId} .pcr_or_hybridization`);
-  // Dialogs are forms (see FormDialog)
-  const renameDialog = () => findVisible('#sequence_rename')?.closest('form') ?? null;
-  const pcrProductRenamed = () => Boolean(findVisible(sequenceBox(pcrSourceId))?.textContent.includes(PCR_PRODUCT_NAME));
 
   const editorTabs = () => findVisible('.main-editor-tab-pannel .ve-draggable-tabs');
 
@@ -269,32 +266,18 @@ export function startFirstStepsTour() {
         description: 'This is yEGFP, amplified from pKT128. Following the sources up the tree, OpenCloning keeps the history of how each sequence was made: here, the plasmid, the primers and the PCR.',
       },
     },
-    {
-      element: () => findVisible(`${sequenceBox(pcrSourceId)} [data-tour="rename-sequence"]`),
-      advanceOn: 'click',
-      popover: {
+    ...renameSequenceSteps({
+      sequenceId: () => pcrSourceId,
+      name: PCR_PRODUCT_NAME,
+      buttonPopover: {
         title: 'Rename it',
         description: 'Give the PCR product a name that says what it is: click the pencil.',
-        showButtons: ['close'],
       },
-    },
-    {
-      element: renameDialog,
-      popover: {
+      dialogPopover: {
         title: 'The new name',
         description: `We typed <b>${PCR_PRODUCT_NAME}</b> for you. Click <b>Rename</b>.`,
-        showButtons: ['close'],
-        side: 'right',
-        align: 'start',
       },
-      data: {
-        autoType: (form) => [[form.querySelector('#sequence_rename'), PCR_PRODUCT_NAME]],
-        // The dialog closes once the backend has renamed the sequence
-        advanceWhen: pcrProductRenamed,
-        // The user closed the dialog without renaming
-        backWhen: () => !renameDialog() && !pcrProductRenamed(),
-      },
-    },
+    }),
     ...saveAsJsonSteps({
       sequenceId: () => pcrSourceId,
       saveDescription: 'Click the download icon to save the PCR product to a file.',

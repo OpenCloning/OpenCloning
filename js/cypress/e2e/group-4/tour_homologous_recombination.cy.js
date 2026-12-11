@@ -21,6 +21,13 @@ function checkStep(title) {
   });
 }
 
+// Clicks an icon that opens a dialog, and closes its tooltip, which would stay open above the dialog
+// (see the guided-tours skill)
+function clickIconWithTooltip(selector) {
+  cy.get(selector).click();
+  cy.get(selector).trigger('mouseout', { force: true });
+}
+
 function clickNext() {
   cy.get('.driver-popover-next-btn').click();
 }
@@ -58,7 +65,7 @@ describe('Guided tour: homologous recombination', () => {
     clickNext();
 
     // The target, from the genome
-    checkStep('Add the target');
+    checkStep('Add the locus sequence');
     cy.get('[data-tour="add-source"]').last().click();
     checkStep('Import from the genome');
     cy.get('#source-2 [data-tour="source-type-select"] .MuiInputBase-root').click();
@@ -91,19 +98,27 @@ describe('Guided tour: homologous recombination', () => {
     checkStep('Open the primer designer');
     cy.get('#source-3 button').contains('Design primers').click();
 
-    // The primer designer: the user selects regions in the circular map
+    // The primer designer: the user selects regions in the editor
     checkStep('See the plasmid');
     cy.get('.main-editor-tab-pannel .veTabCircularMap').click();
     checkStep('Select the cassette');
     cy.get('.main-editor-tab-pannel .veCircularViewFeature[data-title*="natMX6"]').first().click({ force: true });
+    checkStep('Sequence Map');
+    cy.get('.main-editor-tab-pannel .veTabSequenceMap').click();
+    checkStep('Base-level selection');
+    clickNext();
     checkStep('Confirm the region');
     cy.get('.primer-design #tab-panel-0 button').contains('Choose region').click();
-    checkStep('Now the target');
-    cy.get('.main-editor-tab-pannel .veTabCircularMap').click();
+    // The editor now shows the locus, which is linear
+    checkStep('Now the locus');
+    cy.get('.main-editor-tab-pannel .veTabLinearMap').click();
     checkStep('Select the region to replace');
-    cy.get('.main-editor-tab-pannel .veCircularViewFeature[data-title*="(CDS) - ase1"]').first().click({ force: true });
+    cy.get('.main-editor-tab-pannel g.veRowViewFeature').contains('title', '(CDS) - ase1').first().parent()
+      .click({ force: true });
     checkStep('Confirm the region');
     cy.get('.primer-design #tab-panel-1 button').contains('Choose region').click();
+    checkStep('The product');
+    clickNext();
     checkStep('Primer settings');
     cy.get('.primer-design #tab-panel-2 button').contains('Design primers').click();
     checkStep('Your primers');
@@ -113,10 +128,24 @@ describe('Guided tour: homologous recombination', () => {
     // Back in the Cloning tab
     checkStep('Run the PCR');
     cy.get('#source-3 button').contains('Perform PCR').click();
+    checkStep('Rename the PCR product');
+    clickIconWithTooltip('#sequence-3 > :first-child [data-tour="rename-sequence"]');
+    checkStep('The new name');
+    cy.get('#sequence_rename').should('have.value', 'NatMX6_with_ase1_arms');
+    cy.get('.MuiDialog-root button').contains('Rename').click();
+
+    // The tour waits for the user to click Recombine
     checkStep('Recombine');
+    cy.get('.driver-popover-title').should('have.text', 'Recombine');
     cy.get('button').contains('Recombine').click();
-    checkStep('Done: ase1Δ::natMX6');
+    checkStep('Rename the allele');
     cy.contains('li', 'Homologous recombination').should('exist');
+    clickIconWithTooltip('#sequence-4 > :first-child [data-tour="rename-sequence"]');
+    checkStep('The allele name');
+    cy.get('#sequence_rename').should('have.value', 'ase1\u0394::NatMX6');
+    cy.get('.MuiDialog-root button').contains('Rename').click();
+    checkStep('Done: ase1\u0394::NatMX6');
+    cy.get('#sequence-4 > :first-child').contains('ase1\u0394::NatMX6');
     cy.get('.driver-popover-next-btn').should('have.text', 'Finish').click();
     cy.get('.driver-popover').should('not.exist');
   });

@@ -1,5 +1,5 @@
 import { findVisible, runTour } from './runTour';
-import { euroscarfImportSteps, openCloningTab, sequenceBox, startingSource } from './commonSteps';
+import { euroscarfImportSteps, openCloningTab, renameSequenceSteps, sequenceBox, startingSource } from './commonSteps';
 
 // Tour of a gene deletion by homologous recombination: import the natMX6 cassette plasmid pFA6a-natMX6
 // from Euroscarf, re-annotate it with pLannotate (so the cassette is a single feature), import the target
@@ -14,6 +14,8 @@ import { euroscarfImportSteps, openCloningTab, sequenceBox, startingSource } fro
 const EUROSCARF_ID = 'P30437'; // pFA6a-natMX6
 const SPECIES = 'Schizosaccharomyces pombe';
 const GENE = 'ase1';
+const PCR_PRODUCT_NAME = 'NatMX6_with_ase1_arms';
+const ALLELE_NAME = 'ase1\u0394::NatMX6';
 
 // An element is shown if it has layout boxes and is not visibility:hidden (findVisible checks the same)
 function isShown(element) {
@@ -47,6 +49,13 @@ const tabSelected = (index) => tabButton(index)?.getAttribute('aria-selected') =
 // The tab of the sequence-editor view (e.g. 'CircularMap'), and whether it is the active one
 const editorViewTab = (view) => findVisible(`.main-editor-tab-pannel .veTab${view}`);
 const editorViewActive = (view) => Boolean(findVisible(`.main-editor-tab-pannel .veTabActive.veTab${view}`));
+
+// The tab strip of the sequence editor
+const editorTabs = () => findVisible('.main-editor-tab-pannel .ve-draggable-tabs');
+
+// A feature in the linear map (an SVG group whose <title> child has the name, e.g. 'Feature (CDS) - ase1 - ...')
+const linearFeature = (titlePart) => Array.from(document.querySelectorAll('.main-editor-tab-pannel g.veRowViewFeature'))
+  .find((g) => isShown(g) && g.querySelector('title')?.textContent.includes(titlePart)) ?? null;
 
 // A feature in the circular map, found by part of its data-title (e.g. 'natMX6', '(CDS) - ase1')
 const circularFeature = (titlePart) => findVisible(`.main-editor-tab-pannel .veCircularViewFeature[data-title*="${titlePart}"]`);
@@ -98,6 +107,17 @@ export function startHomologousRecombinationTour() {
     }
     return document.getElementById(`source-${pcrSourceId}`);
   };
+  // The recombination source takes the PCR product as input, so the PCR product is inside it in the tree.
+  // Its product (same id) is a template until the user clicks Recombine: it has icons only once it is real.
+  let recombinationSourceId = null;
+  const recombinationProductId = () => {
+    if (recombinationSourceId === null) {
+      const node = document.getElementById(`sequence-${pcrSourceId}`)?.parentElement.closest('.source-node');
+      recombinationSourceId = node ? node.id.replace('source-', '') : null;
+    }
+    return recombinationSourceId;
+  };
+  const recombined = () => Boolean(recombinationProductId() && findVisible(`${sequenceBox(recombinationProductId())} [data-tour="rename-sequence"]`));
   const pcrSourceTypeSelect = () => (pcrSource() ? findVisible(`#source-${pcrSourceId} [data-tour="source-type-select"]`) : null);
   const pcrDesignButton = () => (pcrSource() ? visibleButton('Design primers') : null);
   const purposeSelect = () => (pcrSource() ? findVisible(`#source-${pcrSourceId} #select-primer-design-type`)?.closest('.MuiFormControl-root') : null);
@@ -108,9 +128,9 @@ export function startHomologousRecombinationTour() {
     {
       popover: {
         title: 'Homologous recombination',
-        description: `This tour deletes a gene by homologous recombination. You will import the <b>natMX6</b> cassette plasmid,
-          improve its annotation with pLannotate, import the target gene <b>ase1</b> from the <i>S. pombe</i> genome,
-          then design primers with homology arms to replace ase1 with the cassette, and run the PCR and the recombination.`,
+        description: `You will import the plasmid <b>pFA6a-natMX6</b> and amplify the <b>NatMX6</b> resistance cassette by PCR.
+          Then you will transform it into the <b>ase1</b> locus of <i>S. pombe</i> through homologous recombination,
+          to produce a deletion allele: <b>ase1\u0394::NatMX6</b>.`,
         nextBtnText: 'Start',
       },
       data: { beforeNext: openCloningTab },
@@ -128,7 +148,7 @@ export function startHomologousRecombinationTour() {
       },
       formPopover: {
         title: 'Import pFA6a-natMX6',
-        description: `We typed <b>${EUROSCARF_ID}</b> for you: the Euroscarf ID of <b>pFA6a-natMX6</b>, which carries the natMX6 cassette (nourseothricin resistance). Click <b>Submit</b>.`,
+        description: `We typed <b>${EUROSCARF_ID}</b> for you: the Euroscarf ID of <b>pFA6a-natMX6</b>, which carries the NatMX6 cassette (nourseothricin resistance). Click <b>Submit</b>.`,
       },
     }),
     {
@@ -154,14 +174,14 @@ export function startHomologousRecombinationTour() {
       element: () => findVisible(sequenceBox(cassette.id())),
       popover: {
         title: 'A single cassette feature',
-        description: 'pLannotate re-annotated the plasmid. It found the <b>natMX6</b> cassette as a single feature, which we will select to amplify. First, we need the target to insert it into.',
+        description: 'pLannotate re-annotated the plasmid: the <b>NatMX6</b> cassette is now a single feature, which we will select to amplify it. Now, let\'s fetch the sequence of the locus we want to delete.',
       },
     },
     {
       element: addLaneButton,
       advanceOn: 'click',
       popover: {
-        title: 'Add the target',
+        title: 'Add the locus sequence',
         description: 'We will delete the <i>ase1</i> gene, so we need its locus from the genome. Click the green <b>+</b> to start a new sequence.',
         showButtons: ['close'],
       },
@@ -228,7 +248,7 @@ export function startHomologousRecombinationTour() {
       element: targetSubmit,
       popover: {
         title: 'Import the locus',
-        description: 'This fetches the <i>ase1</i> gene with 1000 bp on each side (the default), which we need as homology arms. Click <b>Submit</b>.',
+        description: 'This gets the sequence of the <i>ase1</i> gene plus the 1000 bp that surround it on each side (the default). Click <b>Submit</b>.',
         showButtons: ['close'],
       },
       data: { advanceWhen: targetImported },
@@ -238,7 +258,7 @@ export function startHomologousRecombinationTour() {
       advanceOn: 'click',
       popover: {
         title: 'Amplify the cassette',
-        description: 'Now we build the cloning. Under <b>pFA6a-natMX6</b>, click the green <b>+</b> to add a step that uses it.',
+        description: 'Now we amplify the cassette from the plasmid. Under <b>pFA6a-natMX6</b>, click the green <b>+</b> to add a step that uses it.',
         showButtons: ['close'],
       },
       data: { advanceWhen: () => Boolean(pcrSourceTypeSelect()) },
@@ -247,7 +267,7 @@ export function startHomologousRecombinationTour() {
       element: pcrSourceTypeSelect,
       popover: {
         title: 'Choose the step',
-        description: 'We will amplify the cassette by PCR with homology-arm primers. Choose <b>PCR</b>.',
+        description: 'We will amplify the cassette by PCR, with primers that have homology arms. Choose <b>PCR</b>.',
         showButtons: ['close'],
         side: 'right',
         align: 'start',
@@ -297,7 +317,6 @@ export function startHomologousRecombinationTour() {
     },
     {
       element: () => editorViewTab('CircularMap'),
-      advanceOn: 'click',
       popover: {
         title: 'See the plasmid',
         description: 'The editor shows the cassette plasmid. Click <b>Circular Map</b> to see it as a circle, with all its features.',
@@ -309,10 +328,26 @@ export function startHomologousRecombinationTour() {
       element: () => circularFeature('natMX6'),
       popover: {
         title: 'Select the cassette',
-        description: 'This is the <b>natMX6</b> cassette that pLannotate found. Click it to select it: this is the fragment the primers will amplify.',
+        description: 'This is the <b>NatMX6</b> cassette that pLannotate found. Click it to select it: this is the fragment the primers will amplify.',
         showButtons: ['close'],
       },
       data: { advanceWhen: () => chooseRegionEnabled(0) },
+    },
+    {
+      element: () => editorViewTab('SequenceMap'),
+      popover: {
+        title: 'Sequence Map',
+        description: 'The selection is kept when you change view. Click <b>Sequence Map</b>.',
+        showButtons: ['close'],
+      },
+      data: { advanceWhen: () => editorViewActive('SequenceMap') },
+    },
+    {
+      element: editorTabs,
+      popover: {
+        title: 'Base-level selection',
+        description: 'In the Sequence Map you could refine the selection base by base, to amplify something other than an annotated feature. For this example, we keep the selection of the annotated cassette.',
+      },
     },
     {
       element: () => chooseRegionButton(0),
@@ -324,19 +359,19 @@ export function startHomologousRecombinationTour() {
       data: { advanceWhen: () => activeStepLabel() === 'Replaced region' },
     },
     {
-      element: () => editorViewTab('CircularMap'),
-      advanceOn: 'click',
+      element: () => editorViewTab('LinearMap'),
       popover: {
-        title: 'Now the target',
-        description: 'The editor now shows the <b>ase1</b> locus. Click <b>Circular Map</b> to see it and its features.',
+        title: 'Now the locus',
+        description: 'The editor now shows the <b>ase1</b> locus, a piece of chromosome, which is linear. Click <b>Linear Map</b> to see it as a line, with its features.',
         showButtons: ['close'],
       },
+      data: { advanceWhen: () => editorViewActive('LinearMap') },
     },
     {
-      element: () => circularFeature('(CDS) - ase1'),
+      element: () => linearFeature('(CDS) - ase1'),
       popover: {
         title: 'Select the region to replace',
-        description: 'Click the <b>ase1</b> CDS. Homologous recombination will replace this region with the cassette, deleting the gene (ase1Δ::natMX6).',
+        description: 'Click the <b>ase1</b> CDS. Homologous recombination will replace this region with the cassette, deleting the gene.',
         showButtons: ['close'],
       },
       data: { advanceWhen: () => chooseRegionEnabled(1) },
@@ -351,10 +386,18 @@ export function startHomologousRecombinationTour() {
       data: { advanceWhen: () => activeStepLabel() === 'Other settings' },
     },
     {
+      element: editorTabs,
+      popover: {
+        title: 'The product',
+        description: `The sequence editor now displays the product of the recombination: the deletion allele, with the cassette in place of the ase1 CDS.
+          If you were, for example, fusing a protein or a tag, this is where you would check that everything is in frame.`,
+      },
+    },
+    {
       element: () => panelButton(2, 'Design primers'),
       popover: {
         title: 'Primer settings',
-        description: 'Each primer gets an <b>80 bp homology arm</b> (matching the ase1 locus) and a tail that binds the cassette. The defaults are fine here. Click <b>Design primers</b>.',
+        description: 'Each primer gets an <b>80 bp homology arm</b> (matching the ase1 locus) and a part that binds the cassette. The defaults are fine here. Click <b>Design primers</b>.',
         showButtons: ['close'],
       },
       data: { advanceWhen: () => activeStepLabel() === 'Results' },
@@ -379,23 +422,44 @@ export function startHomologousRecombinationTour() {
       // The PCR product lets the recombination run: its Recombine button appears
       data: { advanceWhen: () => Boolean(visibleButton('Recombine')) },
     },
+    ...renameSequenceSteps({
+      sequenceId: () => pcrSourceId,
+      name: PCR_PRODUCT_NAME,
+      buttonPopover: {
+        title: 'Rename the PCR product',
+        description: 'The PCR product is the NatMX6 cassette flanked by <i>ase1</i> homology arms. Give it a name that says so: click the pencil.',
+      },
+      dialogPopover: {
+        title: 'The new name',
+        description: `We typed <b>${PCR_PRODUCT_NAME}</b> for you. Click <b>Rename</b>.`,
+      },
+    }),
     {
       element: () => visibleButton('Recombine'),
       popover: {
         title: 'Recombine',
-        description: 'The homology arms match the ase1 locus, so the cassette recombines in place of the gene. Click <b>Recombine</b>.',
+        description: 'The homology arms match the sequence around ase1, so the cassette recombines in place of the gene. Click <b>Recombine</b>.',
         showButtons: ['close'],
       },
-      data: {
-        advanceWhen: () => Array.from(document.querySelectorAll('.cloning-history li, li')).some((li) => li.textContent.includes('Homologous recombination')),
-      },
+      data: { advanceWhen: recombined },
     },
+    ...renameSequenceSteps({
+      sequenceId: recombinationProductId,
+      name: ALLELE_NAME,
+      buttonPopover: {
+        title: 'Rename the allele',
+        description: 'The product is the deletion allele. Name it accordingly: click the pencil.',
+      },
+      dialogPopover: {
+        title: 'The allele name',
+        description: `We typed <b>${ALLELE_NAME}</b> for you: <i>ase1</i> deleted (\u0394) and replaced (::) by NatMX6. Click <b>Rename</b>.`,
+      },
+    }),
     {
       popover: {
-        title: 'Done: ase1Δ::natMX6',
-        description: `You deleted <b>ase1</b> by homologous recombination, replacing it with the natMX6 cassette.
-          OpenCloning keeps the whole history: the plasmid, the pLannotate annotation, the genome locus, the primers, the PCR and the recombination.
-          You can save it all to a file (the download icon) and reload it later.`,
+        title: 'Done: ase1\u0394::NatMX6',
+        description: `You deleted <b>ase1</b> by homologous recombination, replacing it with the NatMX6 cassette.
+          OpenCloning keeps the whole history: the plasmid, the genome locus, the primers, the PCR and the recombination.`,
         doneBtnText: 'Finish',
       },
     },
