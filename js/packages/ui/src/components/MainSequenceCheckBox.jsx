@@ -74,7 +74,7 @@ function MainSequenceCheckBox({ id }) {
       </Tooltip>
       {/* Always shown: primers can be mapped without pLannotate */}
       <Tooltip title="Annotate sequence" placement="top">
-        <AnnotateIcon onClick={() => setAnnotateDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
+        <AnnotateIcon onClick={() => setAnnotateDialogOpen(true)} type="button" data-tour="annotate-sequence" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
       </Tooltip>
       <Tooltip title="Change name" placement="top">
         <EditIcon onClick={() => setEditNameDialogOpen(true)} type="button" data-tour="rename-sequence" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />

@@ -67,6 +67,21 @@ driver.js `advanceOn` works too: `'click'` for buttons and icons, `{ event: 'sub
 - MUI selects: read the value from the hidden `input` in the FormControl (`selectValue`). Their menus
   are outside the highlighted element: `allowedElements` lets the user click them.
 
+- **Selecting a region in the sequence editor: use the Circular Map and click a feature.** Features there
+  are `.veCircularViewFeature[data-title*="..."]` (the title looks like `Feature (CDS) - ase1 - Start: ...`,
+  so match `(CDS) - ase1`, not `CDS - ase1`), and all of them are in the DOM, also for linear sequences. The
+  Sequence Map virtualises rows (a feature outside the visible rows is not in the DOM) and its features
+  have no `data-title`. Clicking a feature enables the primer designer's "Choose region" (`.primer-design
+  #tab-panel-N`); the `element` of a step can be a function that finds it.
+- **Popovers must not sit below autocompletes and selects**, where their options open (they cover the
+  options): use `side: 'right', align: 'start'`.
+- `homologousRecombinationTour.js` needs the pLannotate service (`PLANNOTATE_URL` for the backend, e.g.
+  the `manulera/plannotate-api-v2` image; Docker needs `dockerd` started in the cloud container) and NCBI.
+- pFA6a-natMX6 (Euroscarf P30437) has no single cassette feature; pLannotate annotates it as one `natMX6`
+  gene (113..1235).
+- `tour_first_steps.cy.js` "Test tour: download" fails on `master` of the tours branch too (stuck at
+  "Save your work" instead of "Load it back"), independent of other tours.
+
 ## Testing with Cypress
 
 Run `just cypress-e2e --spec cypress/e2e/group-4/tour_first_steps.cy.js`. It needs the cloning

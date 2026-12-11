@@ -104,6 +104,7 @@ function MainAppBar() {
   // Items with href are rendered as links that open in a new tab
   const helpMenu = [
     { display: 'Guided tour', onClick: () => startTour(async () => (await import('../../tours/firstStepsTour')).startFirstStepsTour) },
+    { display: 'Homologous recombination tour', onClick: () => startTour(async () => (await import('../../tours/homologousRecombinationTour')).startHomologousRecombinationTour) },
     // To test the download steps of the tours on their own: remove when the tours are done
     { display: 'Test tour: download', onClick: () => startTour(async () => (await import('../../tours/downloadTestTour')).startDownloadTestTour) },
     { display: 'Newsletter', href: 'https://eepurl.com/h9-n71' },

@@ -16,6 +16,48 @@ function findEmptyStartingSource() {
 // Selector of the box of a sequence in the cloning history (its icons are inside, not its source above it)
 export const sequenceBox = (id) => `#sequence-${id} > :first-child`;
 
+/**
+ * Three steps that import a plasmid from Euroscarf into `source` (from startingSource): choose the
+ * Repository source type, choose Euroscarf in the repository menu, and submit the ID (the tour types it).
+ * Each popover ({ title, description }) is tour-specific; the layout and the advance/back logic are shared.
+ * @param {Object} options
+ * @param {{ id: () => string|null, typeSelect: () => Element|null }} options.source - from startingSource()
+ * @param {string} options.euroscarfId - the Euroscarf ID to type (e.g. "P30437")
+ * @param {Object} options.typeSelectPopover - popover for the "choose Repository" step
+ * @param {Object} options.repositoryPopover - popover for the "choose Euroscarf" step
+ * @param {Object} options.formPopover - popover for the "type the ID and submit" step
+ */
+export function euroscarfImportSteps({ source, euroscarfId, typeSelectPopover, repositoryPopover, formPopover }) {
+  const repositorySelect = () => findVisible(`#source-${source.id()} [data-tour="repository-select"]`);
+  const euroscarfChosen = () => {
+    const select = repositorySelect();
+    return Boolean(select) && selectValue(select) === 'EuroscarfSource';
+  };
+  return [
+    {
+      element: source.typeSelect,
+      // Not below the select, where its options open
+      popover: { showButtons: ['close'], side: 'right', align: 'start', ...typeSelectPopover },
+      data: { advanceWhen: () => Boolean(repositorySelect()) },
+    },
+    {
+      element: repositorySelect,
+      popover: { showButtons: ['close'], side: 'right', align: 'start', ...repositoryPopover },
+      data: { advanceWhen: euroscarfChosen },
+    },
+    {
+      element: () => findVisible(`#source-${source.id()} form`),
+      popover: { showButtons: ['close'], ...formPopover },
+      data: {
+        autoType: (form) => [[form.querySelector(`#repository-id-${source.id()}`), euroscarfId]],
+        advanceWhen: () => Boolean(document.getElementById(`sequence-${source.id()}`)),
+        // The user chose another repository
+        backWhen: () => !euroscarfChosen(),
+      },
+    },
+  ];
+}
+
 // For the `beforeNext` of the first step: shows the Cloning tab, with an "Import a sequence" box (it adds
 // one if there is none)
 export function openCloningTab() {

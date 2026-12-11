@@ -1,5 +1,5 @@
 import { findVisible, runTour } from './runTour';
-import { openCloningTab, saveAsJsonSteps, selectValue, sequenceBox, startingSource } from './commonSteps';
+import { euroscarfImportSteps, openCloningTab, saveAsJsonSteps, sequenceBox, startingSource } from './commonSteps';
 
 // Tour of the Cloning and Primers tabs: import a plasmid from Euroscarf, look at it in the sequence editor,
 // add two primers, amplify a gene from the plasmid by PCR, and save the PCR product with its history.
@@ -66,12 +66,6 @@ export function startFirstStepsTour() {
   const forwardPrimerName = uniquePrimerName('fwd');
   const reversePrimerName = uniquePrimerName('rvs');
 
-  const repositorySelect = () => findVisible(`#source-${source.id()} [data-tour="repository-select"]`);
-  const euroscarfChosen = () => {
-    const select = repositorySelect();
-    return Boolean(select) && selectValue(select) === 'EuroscarfSource';
-  };
-
   // The source that the user adds under the plasmid: it takes the plasmid as input, so the plasmid is
   // inside it in the tree
   const pcrSourceTypeSelect = () => {
@@ -108,43 +102,22 @@ export function startFirstStepsTour() {
         description: 'The app is organised in tabs. In the <b>Cloning</b> tab, you can load sequences from files and from online repositories, and plan cloning using different methods (PCR, Gibson, Golden Gate, etc.).',
       },
     },
-    {
-      element: source.typeSelect,
-      popover: {
+    ...euroscarfImportSteps({
+      source,
+      euroscarfId: EUROSCARF_ID,
+      typeSelectPopover: {
         title: 'Import a sequence',
         description: 'Every cloning strategy starts with one or more sequences, that you can import from a file, a repository, a genome... Open this menu and choose <b>Repository</b>.',
-        showButtons: ['close'],
-        // Not below the select, where its options open
-        side: 'right',
-        align: 'start',
       },
-      data: { advanceWhen: () => Boolean(repositorySelect()) },
-    },
-    {
-      element: repositorySelect,
-      popover: {
+      repositoryPopover: {
         title: 'Choose a repository',
         description: 'OpenCloning imports sequences from plasmid repositories and from GenBank. Choose <b>Euroscarf</b>.',
-        showButtons: ['close'],
-        side: 'right',
-        align: 'start',
       },
-      data: { advanceWhen: euroscarfChosen },
-    },
-    {
-      element: () => findVisible(`#source-${source.id()} form`),
-      popover: {
+      formPopover: {
         title: 'Import pKT128',
         description: `We typed <b>${EUROSCARF_ID}</b> for you: the Euroscarf ID of pKT128, a plasmid that contains yEGFP, a GFP optimised for yeast. Click <b>Submit</b>.`,
-        showButtons: ['close'],
       },
-      data: {
-        autoType: (form) => [[form.querySelector(`#repository-id-${source.id()}`), EUROSCARF_ID]],
-        advanceWhen: () => Boolean(document.getElementById(`sequence-${source.id()}`)),
-        // The user chose another repository
-        backWhen: () => !euroscarfChosen(),
-      },
-    },
+    }),
     {
       element: () => findVisible(`#source-${source.id()} .select-source`),
       popover: {
