@@ -187,6 +187,128 @@ def sanitize_enzyme_site(site: str) -> str:
     return ''.join(b if b not in ambiguous_dna_values else ambiguous_dna_values[b][0] for b in site)
 
 
+# A cutsite as returned by pydna's Dseq.get_cutsites: ((cut_watson, ovhg), enzyme)
+CutSite = tuple[tuple[int, int], RestrictionType]
+
+
+def _iupac_bases_compatible(pattern_base: str, sequence_base: str) -> bool:
+    """Whether two IUPAC bases can refer to the same base (e.g. R and A, N and G)."""
+    pattern_bases = ambiguous_dna_values.get(pattern_base, pattern_base)
+    sequence_bases = ambiguous_dna_values.get(sequence_base, sequence_base)
+    return len(set(pattern_bases) & set(sequence_bases)) > 0
+
+
+def _slice_recognition_site(parent: Dseqrecord, start: int, enzyme: RestrictionType) -> str | None:
+    """Return the parent sequence slice [start, start + len(site)) (wrapping around if circular)."""
+    length = len(enzyme.site)
+    if start < 0 or start + length > len(parent.seq):
+        if not parent.seq.circular:
+            return None
+        # Allow negative / overflow positions by wrapping them around the sequence
+        start = start % len(parent.seq)
+    seq = str(parent.seq).upper()
+    if start + length <= len(seq):
+        return seq[start : start + length]
+    return seq[start:] + seq[: start + length - len(seq)]
+
+
+def _recognition_site_start(parent: Dseqrecord, cutsite: CutSite) -> int:
+    """
+    Return the start position (0-based, on the parent sequence) of the recognition site
+    occurrence that the enzyme cut at the cutsite's watson position. For non-palindromic
+    enzymes the site can be found in either orientation.
+    """
+    (cut_watson, _), enzyme = cutsite
+    site = str(enzyme.site).upper()
+    n = len(parent.seq)
+
+    # In the forward orientation, the watson cut is fst5 bases into the site. In the
+    # reverse orientation (site present as its reverse complement), the watson cut is
+    # -fst3 bases into the site (see Bio.Restriction's fst3 convention).
+    candidates = []
+    for site_start, expected_sequence in (
+        (cut_watson - enzyme.fst5, site),
+        (cut_watson + enzyme.fst3, str(reverse_complement(site))),
+    ):
+        site_slice = _slice_recognition_site(parent, site_start, enzyme)
+        if site_slice is not None and all(
+            _iupac_bases_compatible(pattern_base, sequence_base)
+            for pattern_base, sequence_base in zip(expected_sequence, site_slice)
+        ):
+            candidates.append(site_start)
+    if len({start % n if parent.seq.circular else start for start in candidates}) > 1:
+        raise ValueError('The cutsite matches the enzyme recognition site in more than one orientation.')
+    if len(candidates) == 0:
+        raise ValueError('The cutsite does not match the enzyme recognition site in the sequence.')
+    return candidates[0]
+
+
+def restriction_site_regeneration_spacers(
+    parent: Dseqrecord,
+    left_cut: CutSite | None,
+    right_cut: CutSite | None,
+) -> tuple[str | None, str | None]:
+    """
+    Bases that primers of neighbouring fragments must add as spacers in a Gibson-like
+    assembly so that the restriction sites broken by the cuts are regenerated in the
+    final construct.
+
+    The fragment resulting from the cuts carries the part of each recognition site
+    that lies between the watson and crick cuts. The returned spacers are the site
+    bases that lie outside the fragment: the spacer before the fragment completes the
+    left enzyme's site, and the spacer after the fragment the right enzyme's site.
+
+    Returns None for an edge when its site cannot be regenerated: there is no cut for
+    that edge, the enzyme cuts outside its recognition site (e.g. type IIS enzymes,
+    whose site stays intact after the cut), or the fragment already carries the full
+    site.
+    """
+    seq = str(parent.seq).upper()
+    n = len(seq)
+
+    def sequence_slice(start: int, end: int) -> str:
+        """Return seq[start:end], wrapping around for circular parents."""
+        if parent.seq.circular:
+            start %= n
+            end = start + (end - start)
+            return seq[start:end] if end <= n else seq[start:] + seq[: end - n]
+        if start < 0 or end > n:
+            raise ValueError('The cutsite falls outside the sequence bounds.')
+        return seq[start:end]
+
+    spacers = []
+    for cutsite, is_left_edge in ((left_cut, True), (right_cut, False)):
+        if cutsite is None:
+            spacers.append(None)
+            continue
+        (cut_watson, ovhg), enzyme = cutsite
+        site_len = len(enzyme.site)
+        site_start = _recognition_site_start(parent, cutsite)
+        # Offset of the watson cut within the recognition site occurrence
+        watson_cut_offset = cut_watson - site_start
+        # Regeneration only makes sense if the cut breaks the site, i.e. the watson
+        # cut falls strictly inside it
+        if not 1 <= watson_cut_offset <= site_len - 1:
+            spacers.append(None)
+            continue
+        if is_left_edge:
+            # The fragment starts at the watson cut, or at the crick cut if the
+            # latter comes first (3' overhang, ovhg > 0)
+            spacer_start = site_start
+            spacer_end = cut_watson - max(0, ovhg)
+        else:
+            # The fragment ends at the watson cut, or at the crick cut if the latter
+            # comes after it (5' overhang, ovhg < 0)
+            spacer_start = cut_watson + max(0, -ovhg)
+            spacer_end = site_start + site_len
+        # The fragment already carries the full site
+        if spacer_end - spacer_start < 1:
+            spacers.append(None)
+            continue
+        spacers.append(sequence_slice(spacer_start, spacer_end))
+    return spacers[0], spacers[1]
+
+
 def simple_pair_primers(
     template: Dseqrecord,
     minimal_hybridization_length: int,

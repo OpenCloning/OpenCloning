@@ -8,6 +8,7 @@ import useTabNavigation from './hooks/useTabNavigation';
 import useRegionSelection from './hooks/useRegionSelection';
 import useSequenceProduct from './hooks/useSequenceProduct';
 import useDesignPrimers from './hooks/useDesignPrimers';
+import useRestrictionSiteRegeneration from './hooks/useRestrictionSiteRegeneration';
 
 const PrimerDesignContext = React.createContext();
 
@@ -35,6 +36,13 @@ export function PrimerDesignProvider({ children, designType, sequenceIds, primer
 
   const { spacers, setSpacers, spacersAreValid } = useSpacers({
     initialLength: initialSpacersLength,
+  });
+
+  // Spacers that regenerate the restriction sites of digested, non-amplified fragments
+  const restrictionSiteRegeneration = useRestrictionSiteRegeneration({
+    enabled: designType === 'gibson_assembly',
+    templateSequenceIds,
+    isAmplified,
   });
 
   const { selectedTab, onTabChange, handleNext, handleBack } = useTabNavigation({ sequenceIds });
@@ -110,6 +118,7 @@ export function PrimerDesignProvider({ children, designType, sequenceIds, primer
     designType,
     steps,
     isAmplified,
+    restrictionSiteRegeneration,
   }), [
     primers, error, rois, designPrimers, setPrimers,
     selectedTab, onTabChange, handleNext, handleBack, handleSelectRegion,
@@ -117,7 +126,7 @@ export function PrimerDesignProvider({ children, designType, sequenceIds, primer
     setFragmentOrientations, setSpacers, handleFragmentOrientationChange,
     sequenceNames, primerDesignSettings, submissionPreventedMessage,
     addPrimers, templateSequenceIds, templateSequenceNames,
-    designType, steps, isAmplified,
+    designType, steps, isAmplified, restrictionSiteRegeneration,
   ]);
 
   return (
