@@ -5,11 +5,12 @@ import TabPanel from '../../../navigation/TabPanel';
 import PrimerSettingsForm from './PrimerSettingsForm';
 import PrimerSpacerForm from './PrimerSpacerForm';
 import OrientationPicker from './OrientationPicker';
+import RestrictionSiteRegenerationControls from './RestrictionSiteRegenerationControls';
 import { usePrimerDesign } from './PrimerDesignContext';
 import RestrictionSpacerForm from './RestrictionSpacerForm';
 
 function TabPanelSettings() {
-  const { error, templateSequenceIds, designType, selectedTab, sequenceIds, designPrimers, primers, primerDesignSettings, submissionPreventedMessage } = usePrimerDesign();
+  const { error, templateSequenceIds, designType, selectedTab, sequenceIds, designPrimers, primers, primerDesignSettings, submissionPreventedMessage, isAmplified, restrictionSiteRegeneration } = usePrimerDesign();
   return (
     <TabPanel value={selectedTab} index={sequenceIds.length}>
       <Box sx={{ width: '80%', margin: 'auto' }}>
@@ -17,11 +18,15 @@ function TabPanelSettings() {
         <Box sx={{ mt: 2 }}>
           {designType === 'gibson_assembly' && <FormLabel>Fragment orientation</FormLabel>}
           {templateSequenceIds.map((id, index) => (
-            <OrientationPicker
-              key={id}
-              id={id}
-              index={index}
-            />
+            <React.Fragment key={id}>
+              <OrientationPicker
+                id={id}
+                index={index}
+              />
+              {designType === 'gibson_assembly' && !isAmplified[index] && restrictionSiteRegeneration[index] && (
+                <RestrictionSiteRegenerationControls fragmentIndex={index} />
+              )}
+            </React.Fragment>
           ))}
         </Box>
         {designType === 'restriction_ligation' && <RestrictionSpacerForm />}
