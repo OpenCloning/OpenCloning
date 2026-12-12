@@ -1,64 +1,12 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, FormControl, InputLabel, Link, MenuItem, Select, TextField, Typography } from '@mui/material';
-import { OidcAuthContext } from '../OidcAuthContext';
+import { Box, Button, FormControl, InputLabel, Link, MenuItem, Select, TextField } from '@mui/material';
+import AuthPageShell from '../AuthPageShell';
+import { redirectAfterAuth, useLocalTokenSignIn } from './localTokenAuth';
 import { buildTestToken, TEST_USERS } from '../testUsers';
 
-const TestSignInContext = createContext(null);
-
-export function TestOidcAuthProvider({ children }) {
-  const [token, setToken] = useState(() => localStorage.getItem('token'));
-
-  const signIn = useCallback((nextToken) => {
-    localStorage.setItem('token', nextToken);
-    setToken(nextToken);
-  }, []);
-
-  const signOut = useCallback(async () => {
-    localStorage.removeItem('token');
-    setToken(null);
-  }, []);
-
-  const value = useMemo(
-    () => ({
-      isLoaded: true,
-      isSignedIn: Boolean(token),
-      getToken: () => localStorage.getItem('token'),
-      signOut,
-    }),
-    [token, signOut],
-  );
-
-  return (
-    <OidcAuthContext.Provider value={value}>
-      <TestSignInContext.Provider value={signIn}>
-        {children}
-      </TestSignInContext.Provider>
-    </OidcAuthContext.Provider>
-  );
-}
-
-function redirectAfterAuth(navigate, location) {
-  const from = location.state?.from;
-  const destination = from
-    ? `${from.pathname}${from.search || ''}`
-    : '/sequences';
-  navigate(destination, { replace: true });
-}
-
-function TestAuthPageShell({ children }) {
-  return (
-    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: 4 }}>
-      <Typography sx={{ color: 'primary.main' }} variant="h1" textAlign="center">
-        OpenCloningDB
-      </Typography>
-      {children}
-    </Box>
-  );
-}
-
 export function TestLoginPage() {
-  const signIn = useContext(TestSignInContext);
+  const signIn = useLocalTokenSignIn();
   const navigate = useNavigate();
   const location = useLocation();
   const [selectedId, setSelectedId] = useState('');
@@ -73,7 +21,7 @@ export function TestLoginPage() {
   };
 
   return (
-    <TestAuthPageShell>
+    <AuthPageShell>
       <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 320 }}>
         <FormControl fullWidth>
           <InputLabel id="test-oidc-user-label">User</InputLabel>
@@ -103,12 +51,12 @@ export function TestLoginPage() {
           Sign up
         </Link>
       </Box>
-    </TestAuthPageShell>
+    </AuthPageShell>
   );
 }
 
 export function TestSignUpPage() {
-  const signIn = useContext(TestSignInContext);
+  const signIn = useLocalTokenSignIn();
   const navigate = useNavigate();
   const location = useLocation();
   const [subject, setSubject] = useState('');
@@ -131,7 +79,7 @@ export function TestSignUpPage() {
   };
 
   return (
-    <TestAuthPageShell>
+    <AuthPageShell>
       <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 320 }}>
         <TextField
           label="Subject"
@@ -162,6 +110,6 @@ export function TestSignUpPage() {
           Sign in
         </Link>
       </Box>
-    </TestAuthPageShell>
+    </AuthPageShell>
   );
 }

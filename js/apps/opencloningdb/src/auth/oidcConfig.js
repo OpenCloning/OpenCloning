@@ -3,7 +3,9 @@ import {
   ClerkOidcAuthProvider,
   ClerkSignUpPage,
 } from './providers/clerkOidc';
-import { TestLoginPage, TestOidcAuthProvider, TestSignUpPage } from './providers/testOidc';
+import { TestLoginPage, TestSignUpPage } from './providers/testOidc';
+import { GuestLoginPage } from './providers/guestOidc';
+import { LocalTokenAuthProvider } from './providers/localTokenAuth';
 
 const providers = {
   clerk: {
@@ -12,9 +14,14 @@ const providers = {
     SignUpPage: ClerkSignUpPage,
   },
   test: {
-    AuthProvider: TestOidcAuthProvider,
+    AuthProvider: LocalTokenAuthProvider,
     LoginPage: TestLoginPage,
     SignUpPage: TestSignUpPage,
+  },
+  // Public demo instances, needs GUEST_TOKEN_SECRET in the backend
+  guest: {
+    AuthProvider: LocalTokenAuthProvider,
+    LoginPage: GuestLoginPage,
   },
 };
 

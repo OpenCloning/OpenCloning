@@ -91,16 +91,20 @@ def _add_sequencing_check_examples(session: Session, ctx: WriteContext, workspac
             session.add(create_sequencing_file(sample, content, file_name))
 
 
-def load_seed_data(engine: Engine) -> None:
-    """Insert the deterministic demo/test baseline into *engine* (or configured default)."""
-    cloning_strategies = []
-    file_names = []
-    data_dir = Path(__file__).resolve().parent / 'init_db'
+def read_cloning_strategies(data_dir: Path) -> list[tuple[str, opencloning_models.CloningStrategy]]:
+    """(file name, cloning strategy) of each ``*.json`` file in *data_dir*, sorted by file name."""
+    result = []
     # sorted: glob order depends on the filesystem, and it decides the database ids of the seed data
     for file in sorted(glob.glob(str(data_dir / '*.json'))):
         with open(file) as f:
-            cloning_strategies.append(opencloning_models.CloningStrategy.model_validate(json.load(f)))
-            file_names.append(os.path.basename(file))
+            result.append((os.path.basename(file), opencloning_models.CloningStrategy.model_validate(json.load(f))))
+    return result
+
+
+def load_seed_data(engine: Engine) -> None:
+    """Insert the deterministic demo/test baseline into *engine* (or configured default)."""
+    data_dir = Path(__file__).resolve().parent / 'init_db'
+    file_names, cloning_strategies = zip(*read_cloning_strategies(data_dir))
 
     with Session(engine) as session:
         last_seq = None

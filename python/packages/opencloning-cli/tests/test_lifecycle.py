@@ -9,7 +9,8 @@ from sqlalchemy import text
 import opencloning_db.db as db_module
 from opencloning_db.models import SequencingFile, User, Sequence
 from opencloning_db.migrations import reset_database
-from opencloning_cli.lifecycle import _STUB_CREATED_AT, _replace_created_at_in_json, seed
+from opencloning_db.config import OidcConfig
+from opencloning_cli.lifecycle import _STUB_CREATED_AT, _replace_created_at_in_json, reset_guest_data, seed
 
 
 def test_replace_created_at_nested_and_lists():
@@ -62,3 +63,30 @@ def test_seed_recreate_schema_rebuilds_broken_schema(temp_workspace, monkeypatch
         assert session.query(User).count() > 0
         assert session.query(SequencingFile).count() == 15
         assert session.query(Sequence).count() == 62
+
+
+def test_reset_guest_data_requires_guest_mode(temp_workspace):
+    with pytest.raises(RuntimeError, match='GUEST_TOKEN_SECRET'):
+        reset_guest_data()
+
+
+def test_reset_guest_data_deletes_everything(temp_workspace, monkeypatch):
+    _, config = temp_workspace
+    monkeypatch.setenv('OPENCLONING_TESTING', '1')
+    seed()
+    guest_config = config.model_copy(
+        update={
+            'oidc_config': OidcConfig(
+                issuer_url='https://demo.example',
+                authorized_parties=[],
+                guest_token_secret='guest-secret-for-tests-0123456789abcdef',
+            )
+        }
+    )
+    db_module.reset_runtime_state(guest_config)
+
+    reset_guest_data()
+
+    with Session(db_module.get_engine(guest_config)) as session:
+        assert session.query(User).count() == 0
+        assert session.query(Sequence).count() == 0

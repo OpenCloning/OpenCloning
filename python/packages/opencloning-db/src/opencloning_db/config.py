@@ -9,7 +9,7 @@ import os
 from urllib.parse import urlparse
 
 from opencloning.app_settings import ALLOWED_ORIGINS
-from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 from sqlalchemy.engine import make_url
 
 _LOCAL_HOSTNAMES = {'localhost', '127.0.0.1'}
@@ -42,6 +42,25 @@ class OidcConfig(BaseModel):
         default=False,
         description='Accept test:<subject> bearer tokens without JWKS when OIDC_TEST_MODE=1.',
     )
+    guest_token_secret: str | None = Field(
+        default=None,
+        min_length=32,
+        description=(
+            'Guest mode, for public demo instances: when set, anyone can get a guest account from /auth/guest, '
+            'and only guest tokens signed with this secret are accepted (GUEST_TOKEN_SECRET).'
+        ),
+    )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def guest_mode(self) -> bool:
+        return self.guest_token_secret is not None
+
+    @model_validator(mode='after')
+    def _check_single_token_mode(self) -> 'OidcConfig':
+        if self.test_mode and self.guest_mode:
+            raise ValueError('OIDC_TEST_MODE and GUEST_TOKEN_SECRET cannot be used together')
+        return self
 
     @field_validator('authorized_parties', mode='before')
     @classmethod
@@ -87,6 +106,7 @@ class OidcConfig(BaseModel):
             name_claim=os.environ.get('OIDC_NAME_CLAIM', 'name'),
             authorized_parties=authorized_parties,
             test_mode=test_mode,
+            guest_token_secret=os.environ.get('GUEST_TOKEN_SECRET') or None,
         )
 
 

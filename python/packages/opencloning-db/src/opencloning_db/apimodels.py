@@ -45,6 +45,10 @@ class UserPublic(ApiModel):
     is_instance_admin: bool
 
 
+class GuestToken(ApiModel):
+    token: str
+
+
 class UserRef(ApiModel):
     """Minimal user reference for embedding in resource responses."""
 

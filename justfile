@@ -34,6 +34,12 @@ dev-frontend-cloning:
 dev-frontend-db:
     yarn workspace opencloningdb dev:test
 
+# OpenCloningDB frontend (3000), guest mode (backend needs GUEST_TOKEN_SECRET)
+[working-directory: 'js']
+[group('frontend')]
+dev-frontend-db-guest:
+    yarn workspace opencloningdb dev:guest
+
 # Syntax builder frontend (3000)
 [working-directory: 'js']
 [group('frontend')]

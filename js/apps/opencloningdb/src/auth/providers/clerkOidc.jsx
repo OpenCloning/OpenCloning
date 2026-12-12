@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk } from '@clerk/react';
-import { Box, Typography } from '@mui/material';
 import { OidcAuthContext } from '../OidcAuthContext';
+import AuthPageShell from '../AuthPageShell';
 
 function ClerkOidcBridge({ children }) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
@@ -35,17 +35,6 @@ export function ClerkOidcAuthProvider({ children }) {
     >
       <ClerkOidcBridge>{children}</ClerkOidcBridge>
     </ClerkProvider>
-  );
-}
-
-function AuthPageShell({ children }) {
-  return (
-    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: 4 }}>
-      <Typography sx={{ color: 'primary.main' }} variant="h1" textAlign="center">
-        OpenCloningDB
-      </Typography>
-      {children}
-    </Box>
   );
 }
 
