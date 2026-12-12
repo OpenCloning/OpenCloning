@@ -4,7 +4,8 @@ Flow
 ----
 1. Return an existing user linked to ``(auth_provider, external_subject)``.
 2. Else link a legacy password-era user with the same email (one-time migration).
-3. Else create a user and default workspace (just-in-time provisioning).
+3. Else create a user and default workspace (just-in-time provisioning). In guest mode (public demo
+   instances), the workspace is filled with the demo content.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from sqlalchemy.orm import Session
 from opencloning_db.utils import normalize_email
 from opencloning_db.auth.oidc import OidcIdentity
 from opencloning_db.config import Config
+from opencloning_db.context import WriteContext
+from opencloning_db.demo_workspace import populate_demo_workspace
 from opencloning_db.models import User, Workspace, WorkspaceMembership, WorkspaceRole
 
 
@@ -29,7 +32,7 @@ def resolve_oidc_user(session: Session, config: Config, identity: OidcIdentity) 
         if legacy is not None:
             return legacy
 
-    return _provision_new_user(session, identity)
+    return _provision_new_user(session, config, identity)
 
 
 def _find_linked_user(session: Session, identity: OidcIdentity) -> User | None:
@@ -63,14 +66,16 @@ def _link_legacy_user(session: Session, identity: OidcIdentity) -> User | None:
     return legacy
 
 
-def _provision_new_user(session: Session, identity: OidcIdentity) -> User:
-    user = _create_user_with_default_workspace(
+def _provision_new_user(session: Session, config: Config, identity: OidcIdentity) -> User:
+    user, workspace = _create_user_with_default_workspace(
         session,
         email=identity.email,
         display_name=identity.display_name,
         auth_provider=identity.provider,
         external_subject=identity.subject,
     )
+    if config.oidc_config.guest_mode:
+        populate_demo_workspace(session, WriteContext(user=user, workspace_id=workspace.id))
     session.commit()
     session.refresh(user)
     return user
@@ -83,7 +88,7 @@ def _create_user_with_default_workspace(
     display_name: str,
     auth_provider: str,
     external_subject: str,
-) -> User:
+) -> tuple[User, Workspace]:
     user = User(
         email=normalize_email(email) if email else None,
         display_name=display_name,
@@ -101,4 +106,4 @@ def _create_user_with_default_workspace(
             role=WorkspaceRole.owner,
         )
     )
-    return user
+    return user, workspace

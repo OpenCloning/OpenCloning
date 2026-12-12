@@ -17,6 +17,7 @@ from opencloning_db.config import Config, OidcConfig, get_config, parse_bool, se
 from opencloning_db.init_db import load_seed_data
 from opencloning_db.migrations import (
     recreate_public_schema,
+    reset_database,
     truncate_application_tables,
     upgrade_head,
 )
@@ -113,6 +114,26 @@ def seed(*, recreate_schema: bool = False) -> None:
     finally:
         engine.dispose()
 
+    _dispose_engine()
+
+
+def reset_guest_data() -> None:
+    """Delete all data (users, workspaces and their content) of a public demo instance.
+
+    Only allowed in guest mode (``GUEST_TOKEN_SECRET`` set), so that it can't wipe a real instance.
+    Guests that still hold a token get a new demo workspace on their next request.
+    """
+    import opencloning_db.db as _db_module
+
+    config = get_config()
+    if not config.oidc_config.guest_mode:
+        raise RuntimeError('db reset-guest-data requires guest mode (GUEST_TOKEN_SECRET)')
+    _dispose_engine()
+    engine = _db_module.get_engine(config)
+    try:
+        reset_database(engine)
+    finally:
+        engine.dispose()
     _dispose_engine()
 
 

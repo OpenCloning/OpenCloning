@@ -9,7 +9,7 @@ import {
 } from '@opencloning/opencloningdb';
 import store from '../store';
 import { clearUser, setSessionError, setUser, setWorkspace } from '../store/authSlice';
-import { TestOidcAuthProvider } from '../auth/providers/testOidc';
+import { LocalTokenAuthProvider } from '../auth/providers/localTokenAuth';
 import useAuthBootstrap from './useAuthBootstrap';
 import { LAST_WORKSPACE_ID_KEY } from '../utils/auth_utils';
 import { baseUrl } from '@opencloning/opencloningdb';
@@ -62,14 +62,14 @@ function LoginRouteProbe() {
 
 function mountHook() {
   cy.mount(
-    <TestOidcAuthProvider>
+    <LocalTokenAuthProvider>
       <MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/" element={<AuthBootstrapProbe />} />
           <Route path="/login" element={<LoginRouteProbe />} />
         </Routes>
       </MemoryRouter>
-    </TestOidcAuthProvider>,
+    </LocalTokenAuthProvider>,
     { reduxStore: store },
   );
 }

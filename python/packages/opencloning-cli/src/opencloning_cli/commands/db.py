@@ -6,6 +6,7 @@ Nested layout::
             migrate
             seed
             stubs
+            reset-guest-data
 
 Each command delegates directly to :mod:`lifecycle`.
 """
@@ -63,6 +64,16 @@ def stubs_command(
     """Generate stubs for DB/frontend testing."""
     try:
         lifecycle.write_stubs(output_dir)
+    except RuntimeError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+
+
+@db_app.command('reset-guest-data')
+def reset_guest_data_command() -> None:
+    """Delete all users and data of a public demo instance. Requires guest mode (``GUEST_TOKEN_SECRET``)."""
+    try:
+        lifecycle.reset_guest_data()
     except RuntimeError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=1) from exc

@@ -13,11 +13,17 @@ Accepts pipe-delimited test tokens without crypto verification:
 
 - ``test:<subject>|<display_name>``
 - ``test:<subject>|<email>|<display_name>``
+
+Guest mode (``GUEST_TOKEN_SECRET`` → ``oidc_config.guest_mode``)
+----------------------------------------------------------------
+For public demo instances. Accepts only HS256 tokens signed by this backend with the secret, which
+``/auth/guest`` hands out (see :func:`create_guest_token`).
 """
 
 from __future__ import annotations
 
 import time
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,6 +35,9 @@ from opencloning.http_client import get_http_client
 from opencloning_db.config import Config, OidcConfig
 
 TEST_TOKEN_PREFIX = 'test:'
+
+GUEST_DISPLAY_NAME = 'Guest'
+GUEST_TOKEN_LIFETIME_SECONDS = 30 * 24 * 3600
 
 JWKS_MIN_REFRESH_SECONDS = 60
 
@@ -57,6 +66,8 @@ async def verify_oidc_bearer_token(token: str, config: Config) -> OidcIdentity:
     oidc = config.oidc_config
     if oidc.test_mode:
         return _identity_from_test_token(token, oidc)
+    if oidc.guest_mode:
+        return _identity_from_guest_token(token, oidc)
 
     claims = await _decode_verified_claims(token, oidc)
     _check_authorized_party(claims, oidc)
@@ -85,6 +96,34 @@ def _identity_from_test_token(token: str, oidc: OidcConfig) -> OidcIdentity:
         subject=subject,
         email=email,
         display_name=display_name,
+    )
+
+
+def create_guest_token(oidc: OidcConfig) -> str:
+    """A token for a new guest user (a random subject, created on first use like any OIDC user)."""
+    now = int(time.time())
+    payload = {
+        'iss': oidc.issuer_url,
+        'sub': str(uuid.uuid4()),
+        'name': GUEST_DISPLAY_NAME,
+        'iat': now,
+        'exp': now + GUEST_TOKEN_LIFETIME_SECONDS,
+    }
+    return jwt.encode(payload, oidc.guest_token_secret, algorithm='HS256')
+
+
+def _identity_from_guest_token(token: str, oidc: OidcConfig) -> OidcIdentity:
+    claims = jwt.decode(
+        token,
+        oidc.guest_token_secret,
+        algorithms=['HS256'],
+        issuer=oidc.issuer_url,
+        options={'require': ['exp', 'sub', 'iss']},
+    )
+    return OidcIdentity(
+        provider=oidc.provider_name,
+        subject=claims['sub'],
+        display_name=claims.get('name') or GUEST_DISPLAY_NAME,
     )
 
 

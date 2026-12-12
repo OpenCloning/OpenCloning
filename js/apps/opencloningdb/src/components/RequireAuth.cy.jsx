@@ -2,19 +2,19 @@ import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import store from '../store';
 import { clearUser, setSessionError, setWorkspace } from '../store/authSlice';
-import { TestOidcAuthProvider } from '../auth/providers/testOidc';
+import { LocalTokenAuthProvider } from '../auth/providers/localTokenAuth';
 import RequireAuth from './RequireAuth';
 
 function mountRequireAuth() {
   cy.mount(
-    <TestOidcAuthProvider>
+    <LocalTokenAuthProvider>
       <MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/" element={<RequireAuth><div data-cy="protected">protected</div></RequireAuth>} />
           <Route path="/login" element={<div data-cy="login-page">login</div>} />
         </Routes>
       </MemoryRouter>
-    </TestOidcAuthProvider>,
+    </LocalTokenAuthProvider>,
     { reduxStore: store },
   );
 }

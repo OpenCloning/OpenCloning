@@ -57,6 +57,7 @@ const endpoints = {
   authToken: '/auth/token',
   authRegister: '/auth/register',
   authMe: '/auth/me',
+  authGuest: '/auth/guest',
   workspaces: '/workspaces',
   postWorkspace: '/workspaces',
   workspace: (id) => `/workspaces/${e(id)}`,
