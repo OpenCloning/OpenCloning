@@ -5,11 +5,26 @@ description: How the guided tours (driver.js, js/packages/ui/src/tours) work, ho
 
 # Guided tours
 
-Tours are built on driver.js: `runTour.js` wraps it, `firstStepsTour.js` is the "Guided tour" in the
-About menu (loaded on demand from `MainAppBar`), and `commonSteps.js` has the helpers and steps that
+Tours are built on driver.js: `runTour.js` wraps it, and `commonSteps.js` has the helpers and steps that
 several tours use (the "Import a sequence" box, saving a sequence to json): put shared steps there, don't
-copy them. `downloadTestTour.js` ("Test tour: download" in the About menu) runs only the save steps, to
-try them quickly by hand: remove it when the tours are done. Tours only look at the DOM, click on it and type in it,
+copy them. Each tour module exports a function that returns its steps (`firstStepsTourSteps` in
+`firstStepsTour.js`), and `tours/index.js` lists the tours (`id`, `title`, `subtitle`, `loadSteps`):
+add a new tour there. `startTour(tour)` loads the tour and driver.js on demand and calls
+`runTour(tour.id, steps)`.
+
+Users start tours from `ToursSideTab` (`components/navigation/`): a tab on the left edge of the page
+(`.tours-side-tab`), rendered by `MainAppBar`, that opens a `SelectFromListDialog` of the tours. On a first
+visit a hint (`.tours-hint`) points at it, until the user opens the tours or clicks "Don't show again"
+(`opencloning-tours-hint-dismissed` in localStorage). `cypress/support/e2e.js` dismisses it before every
+page load, unless the test sets `{ expose: { showToursHint: true } }`.
+
+**Analytics.** `runTour` gives every step an Umami event (`addTourEvents` in `tourEvents.js`):
+`tour-<id>-step-<n>`, and `tour-<id>-last-step`, sent with `window.umami?.track` when the step is first
+shown (once per run). Not `data-umami-event` attributes: they only count clicks, and most steps move on
+without a click on Next. Changing a tour's `id` starts new event series; adding or removing a step shifts
+the numbers of the steps after it. In Cypress, stub it with `cy.visit('/', { onBeforeLoad: stubUmami })`.
+
+Tours only look at the DOM, click on it and type in it,
 like a user: they never read or change the Redux store. Elements they point to have a `data-tour`
 attribute.
 
@@ -37,7 +52,15 @@ driver.js `advanceOn` works too: `'click'` for buttons and icons, `{ event: 'sub
 - **driver.js advances on an `advanceOn` event in a `setTimeout`, but `backWhen` runs on the next frame.**
   In Chrome the frame often comes first: a dialog that closes on submit made the step go back ("dialog
   gone") instead of on. `runTour` pauses `backWhen` from the event until the pending timeouts have run.
-  Cypress's Electron runs the timeout first, so it didn't show the bug: see "Timing" below.
+  Cypress's Electron runs the timeout first, so it didn't show the bug: see "Timing" below. The main tour
+  test checks it, before "Save file".
+- **A step's behaviour starts in `onHighlightStarted`, not `onHighlighted`.** driver.js calls
+  `onHighlighted` at the end of the highlight's animation (400 ms), and not at all if the step ends before.
+  A user (or Cypress) who submitted the download dialog during the animation closed it before the step
+  listened to the submit, and its `backWhen` went back. Only the ResizeObserver (which calls
+  `tour.refresh()`) waits for `onHighlighted`: refreshing during the animation restarts it, and the overlay
+  kept covering the element Cypress clicked. The analytics event is sent at the start too, so steps left
+  quickly are counted.
 - A stopped DOM watcher must ignore `schedule()`: a re-check that was already queued when the step ended
   sent the tour back from the next step (and left driver.js with a disabled Next button).
 - **Don't detect a saved primer by counting table rows.** With primers in the table already,
@@ -94,9 +117,9 @@ Pitfalls in specs:
 - Steps with `showButtons: ['close']` have a hidden Next button: assert `not.be.visible`.
 - **Timing: Electron is not Chrome.** Something that works in Cypress can fail in the user's browser
   because timeouts and frames come in another order. To reproduce "frame before timeout", stub the
-  page's `setTimeout` to add 100 ms before the action (see the "Test tour: download" test). Check that the
-  test fails without the fix. There is no browser in the dev container (no Chrome, Playwright or
-  Puppeteer): ask the user to try it, e.g. with the test tour.
+  page's `setTimeout` to add 100 ms before the action (see "Save file" in the main tour test). Check that
+  the test fails without the fix. Cypress's Electron is not Chrome: ask the user to try it in their browser
+  too.
 
 Debugging tricks that worked:
 - To see which steps the tour went through, push to `window.__tourLog` in `onHighlighted`,

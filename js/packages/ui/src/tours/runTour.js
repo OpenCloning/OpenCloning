@@ -1,5 +1,6 @@
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
+import { addTourEvents, trackTourEvent } from './tourEvents';
 
 // Guided tours, built on driver.js (https://driverjs.com).
 //
@@ -16,6 +17,9 @@ import 'driver.js/dist/driver.css';
 // - autoType(element): returns [input, text] pairs, given the highlighted element. When the step starts,
 //   the tour types each text into its input, one after the other, so that the user does not have to type
 //   long sequences.
+//
+// runTour also sets `data.event` in each step: the analytics event sent when the step first starts
+// (see tourEvents.js).
 
 // Milliseconds between two typed characters
 const TYPING_DELAY = 30;
@@ -95,12 +99,15 @@ async function typeInto(input, text, signal) {
 /**
  * Starts a guided tour, and stops the one that is running, if any.
  *
+ * @param {string} name - the id of the tour (see tours/index.js), which names its analytics events
  * @param {Object[]} steps - driver.js steps, with the extra options described at the top of this file
  * @param {Object} [config] - driver.js options, which override the defaults below
  * @returns {Object} the driver.js instance
  */
-export function runTour(steps, config = {}) {
+export function runTour(name, steps, config = {}) {
   activeTour?.destroy();
+  // Each step is counted once, even if the user goes back to it (see backWhen)
+  const sentEvents = new Set();
   // The DOM watcher of the step on screen
   let watcher = null;
   const stopWatching = (step) => {
@@ -122,18 +129,16 @@ export function runTour(steps, config = {}) {
     // the user must be able to click them
     allowedElements: '.MuiPopover-root, .MuiPopper-root',
     ...config,
-    steps,
-    onHighlighted: (element, step) => {
+    steps: addTourEvents(name, steps),
+    // When the step starts, not in onHighlighted: driver.js calls that at the end of the highlight's
+    // animation (400 ms), and not at all if the step ends before. Meanwhile the user may already act, e.g.
+    // submit a dialog, which closed it before the step listened to the submit: backWhen went back.
+    onHighlightStarted: (element, step) => {
       stopWatching();
-      const { advanceWhen, backWhen, autoType } = step.data ?? {};
-      // Follow the highlighted element when it changes size (e.g. a validation message appears), and keep
-      // it on screen (e.g. a form that grows below the bottom of the page when the user fills it)
-      const resizeObserver = new ResizeObserver(() => {
-        element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        tour.refresh();
-      });
-      if (element) {
-        resizeObserver.observe(element);
+      const { advanceWhen, backWhen, autoType, event } = step.data ?? {};
+      if (event && !sentEvents.has(event)) {
+        sentEvents.add(event);
+        trackTourEvent(event, { tour: name, step: tour.getActiveIndex() + 1 });
       }
       // driver.js advances on an advanceOn event in a timeout, after checking its `when`. Meanwhile, the event
       // may have changed the page, e.g. the dialog closes on submit, and backWhen ("the dialog is gone")
@@ -174,13 +179,28 @@ export function runTour(steps, config = {}) {
       }
       watcher = {
         step,
+        // Set in onHighlighted
+        resizeObserver: null,
         stop: () => {
-          resizeObserver.disconnect();
+          watcher.resizeObserver?.disconnect();
           domWatcher?.stop();
           listening.abort();
           typing.abort();
         },
       };
+    },
+    // At the end of the animation: refreshing the highlight during the animation restarts it
+    onHighlighted: (element, step) => {
+      if (!element || watcher?.step !== step) {
+        return;
+      }
+      // Follow the highlighted element when it changes size (e.g. a validation message appears), and keep
+      // it on screen (e.g. a form that grows below the bottom of the page when the user fills it)
+      watcher.resizeObserver = new ResizeObserver(() => {
+        element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        tour.refresh();
+      });
+      watcher.resizeObserver.observe(element);
     },
     onDeselected: (element, step) => stopWatching(step),
     // Called by the "Next" button and by advanceOn

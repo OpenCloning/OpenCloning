@@ -1,4 +1,4 @@
-import { findVisible, runTour } from './runTour';
+import { findVisible } from './runTour';
 import { openCloningTab, saveAsJsonSteps, selectValue, sequenceBox, startingSource } from './commonSteps';
 
 // Tour of the Cloning and Primers tabs: import a plasmid from Euroscarf, look at it in the sequence editor,
@@ -58,7 +58,8 @@ function addPrimerSteps({ buttonPopover, formPopover, name, sequence }) {
   ];
 }
 
-export function startFirstStepsTour() {
+// The steps of the tour (see tours/index.js, which starts it)
+export function firstStepsTourSteps() {
   // The source that imports the plasmid
   const source = startingSource();
   // The id of the PCR source (also the id of the PCR product)
@@ -91,7 +92,7 @@ export function startFirstStepsTour() {
 
   const editorTabs = () => findVisible('.main-editor-tab-pannel .ve-draggable-tabs');
 
-  return runTour([
+  return [
     {
       popover: {
         title: 'Getting started',
@@ -327,5 +328,5 @@ export function startFirstStepsTour() {
       saveDescription: 'Click the download icon to save the PCR product to a file.',
       contents: 'the plasmid, the primers and the PCR',
     }),
-  ]);
+  ];
 }

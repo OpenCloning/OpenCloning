@@ -1,5 +1,5 @@
-import { Dialog, DialogTitle, List, ListItem, ListItemButton, ListItemText } from '@mui/material';
 import React from 'react';
+import SelectFromListDialog from './SelectFromListDialog';
 
 const examples = [
   {
@@ -46,23 +46,18 @@ const examples = [
     title: 'Cre/Lox recombination',
     link: 'cre_lox_recombination.json',
   },
-].sort((a, b) => a.title.localeCompare(b.title));
+].sort((a, b) => a.title.localeCompare(b.title)).map((example) => ({ ...example, key: example.link }));
 
 function SelectExampleDialog({ onClose, open }) {
   return (
-    <Dialog open={open} onClose={() => onClose('')} className="load-example-dialog">
-      <DialogTitle>Load an example</DialogTitle>
-      <List>
-        {
-        examples.map((example) => (
-          <ListItem key={example.link} className="load-example-item">
-            <ListItemButton onClick={() => onClose(`${import.meta.env.BASE_URL}examples/${example.link}`)}><ListItemText>{example.title}</ListItemText></ListItemButton>
-          </ListItem>
-        ))
-        }
-      </List>
-
-    </Dialog>
+    <SelectFromListDialog
+      open={open}
+      onClose={(example) => onClose(example ? `${import.meta.env.BASE_URL}examples/${example.link}` : '')}
+      title="Load an example"
+      items={examples}
+      className="load-example-dialog"
+      itemClassName="load-example-item"
+    />
   );
 }
 

@@ -1,8 +1,14 @@
 import { addPrimer, manuallyTypeSequence } from '../common_functions';
 
-function startTour(menuItem = 'Guided tour') {
-  cy.get('.MuiToolbar-root button').contains('About').click();
-  cy.get('li').contains(menuItem).click();
+// Opens the list of tours from the tab on the left edge of the page, and starts the "Getting started" tour
+function startTour() {
+  cy.get('.tours-side-tab').click();
+  cy.get('.tours-dialog-item').contains('Getting started').click();
+}
+
+// Replaces Umami (see tourEvents.js) with a stub, before the page loads
+function stubUmami(win) {
+  win.umami = { track: cy.stub().as('umamiTrack') };
 }
 
 function overlaps(a, b) {
@@ -45,7 +51,7 @@ function clickNext() {
 
 describe('Guided tour: getting started', () => {
   beforeEach(() => {
-    cy.visit('/');
+    cy.visit('/', { onBeforeLoad: stubUmami });
   });
 
   // By default, Cypress scrolls what it clicks to the top of the page, and checks right away that nothing
@@ -165,11 +171,28 @@ describe('Guided tour: getting started', () => {
     cy.get('[data-tour="sequence-file-format"] input[value=".json"]').check();
     // The file is named after the sequence
     cy.get('.MuiDialog-root input#file_name').should('have.value', 'eGFP-PCR');
+    // In browsers where the next frame comes before the timeouts (as in Chrome, not in Cypress's Electron),
+    // the tour saw the dialog close before driver.js advanced, and went back to "Save your work": delay the
+    // timeouts, so that the frame comes first here too
+    cy.window().then((win) => {
+      const { setTimeout } = win;
+      cy.stub(win, 'setTimeout').callsFake((callback, delay = 0, ...args) => setTimeout(callback, delay + 100, ...args));
+    });
     cy.get('.MuiDialog-root button').contains('Save file').click();
 
     checkStep('Load it back');
     cy.get('.driver-popover-next-btn').should('have.text', 'Finish').click();
     cy.get('.driver-popover').should('not.exist');
+
+    // An analytics event for each step, sent once even if the user went back to it (the download icon)
+    cy.get('@umamiTrack').should('have.been.calledWith', 'tour-first-steps-step-1', { tour: 'first-steps', step: 1 });
+    cy.get('@umamiTrack').should('have.been.calledWith', 'tour-first-steps-last-step');
+    cy.get('@umamiTrack').then((track) => {
+      const events = track.getCalls().map((call) => call.args[0]);
+      expect(events.every((event) => event.startsWith('tour-first-steps-')), 'only tour events').to.equal(true);
+      expect(new Set(events).size, 'each event sent once').to.equal(events.length);
+      expect(events.at(-1)).to.equal('tour-first-steps-last-step');
+    });
 
     // What the last step says: reload, and drop the file to get the strategy back
     const filePath = 'cypress/downloads/eGFP-PCR.json';
@@ -208,33 +231,40 @@ describe('Guided tour: getting started', () => {
   });
 });
 
-// The test tour of the steps that save a sequence to a json file (in the About menu while we work on the tours)
-describe('Test tour: download', () => {
-  it('types a sequence and saves it to a json file', { scrollBehavior: 'nearest', viewportWidth: 1366, viewportHeight: 768 }, () => {
+describe('Guided tours tab', () => {
+  it('lists the tours with a subtitle', () => {
     cy.visit('/');
-    startTour('Test tour: download');
-    checkStep('Download test');
-    clickNext();
-    checkStep('Type a sequence');
-    cy.get('#source-1 [data-tour="source-type-select"] .MuiInputBase-root').click();
-    cy.get('li[data-value="ManuallyTypedSource"]').click();
-    checkStep('The sequence');
-    cy.get('#source-1 #sequence').should('have.value', 'ATGTCTAAAGGTGAAGAATTATTCA');
-    cy.get('#source-1 button').contains('Submit').click();
-    checkStep('Save your work');
-    openDownloadDialog(1);
-    checkStep('File formats');
-    cy.get('[data-tour="sequence-file-format"] input[value=".json"]').check();
-    // In browsers where the next frame comes before the timeouts (as in Chrome, not in Cypress's Electron),
-    // the tour saw the dialog close before driver.js advanced, and went back to "Save your work": delay the
-    // timeouts, so that the frame comes first here too
-    cy.window().then((win) => {
-      const { setTimeout } = win;
-      cy.stub(win, 'setTimeout').callsFake((callback, delay = 0, ...args) => setTimeout(callback, delay + 100, ...args));
-    });
-    cy.get('.MuiDialog-root button').contains('Save file').click();
-    checkStep('Load it back');
-    cy.get('.driver-popover-next-btn').should('have.text', 'Finish').click();
-    cy.get('.driver-popover').should('not.exist');
+    // No hint: the tests dismiss it (see cypress/support/e2e.js)
+    cy.get('.tours-hint').should('not.exist');
+    cy.get('.tours-side-tab').click();
+    cy.get('.tours-dialog').contains('Guided tours');
+    cy.get('.tours-dialog-item').contains('Getting started');
+    cy.get('.tours-dialog-item').contains('Import a plasmid');
+    cy.get('body').type('{esc}');
+    cy.get('.tours-dialog').should('not.exist');
+  });
+
+  it('shows a hint on the first visit until the user dismisses it', { expose: { showToursHint: true } }, () => {
+    cy.visit('/');
+    cy.get('.tours-hint').contains('First time here?');
+    cy.get('.tours-hint button').contains("Don't show again").click();
+    cy.get('.tours-hint').should('not.exist');
+    cy.window().its('localStorage').invoke('getItem', 'opencloning-tours-hint-dismissed').should('equal', 'true');
+    cy.reload();
+    cy.get('.tours-side-tab').should('exist');
+    cy.get('.tours-hint').should('not.exist');
+  });
+
+  it('does not show the hint again once the user has opened the tours', { expose: { showToursHint: true } }, () => {
+    cy.visit('/');
+    cy.get('.tours-hint button').contains('Show tours').click();
+    cy.get('.tours-dialog-item').contains('Getting started');
+    cy.get('.tours-hint').should('not.exist');
+    cy.get('body').type('{esc}');
+    cy.get('.tours-dialog').should('not.exist');
+    cy.get('.tours-hint').should('not.exist');
+    cy.reload();
+    cy.get('.tours-side-tab').should('exist');
+    cy.get('.tours-hint').should('not.exist');
   });
 });

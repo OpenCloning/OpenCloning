@@ -4,7 +4,6 @@ import { Menu as MenuIcon } from '@mui/icons-material';
 import { useDispatch } from 'react-redux';
 import ButtonWithMenu, { menuItemProps } from './ButtonWithMenu';
 import { downloadCloningStrategyAsSvg } from '@opencloning/utils/readNwrite';
-import error2String from '@opencloning/utils/error2String';
 import SelectExampleDialog from './SelectExampleDialog';
 import SelectTemplateDialog from './SelectTemplateDialog';
 import FeedbackDialog from './FeedbackDialog';
@@ -16,6 +15,7 @@ import LoadCloningHistoryWrapper from '../LoadCloningHistoryWrapper';
 import useCloningHistoryLoader from '../../hooks/useCloningHistoryLoader';
 import useLoadingTask from '../../hooks/useLoadingTask';
 import GithubCornerRight from './GithubCornerRight';
+import ToursSideTab from './ToursSideTab';
 
 const { setCurrentTab } = cloningActions;
 
@@ -89,23 +89,8 @@ function MainAppBar() {
     }
   };
 
-  // Tours are loaded on demand, so the tour library is not in the main bundle: `importTour` imports the
-  // module of the tour and returns its start function
-  const startTour = async (importTour) => {
-    try {
-      const start = await importTour();
-      start();
-    } catch (e) {
-      console.error(e);
-      addAlert({ message: `Could not start the tour: ${error2String(e)}`, severity: 'error' });
-    }
-  };
-
   // Items with href are rendered as links that open in a new tab
   const helpMenu = [
-    { display: 'Guided tour', onClick: () => startTour(async () => (await import('../../tours/firstStepsTour')).startFirstStepsTour) },
-    // To test the download steps of the tours on their own: remove when the tours are done
-    { display: 'Test tour: download', onClick: () => startTour(async () => (await import('../../tours/downloadTestTour')).startDownloadTestTour) },
     { display: 'Newsletter', href: 'https://eepurl.com/h9-n71' },
     { display: 'About the project', href: GITHUB_URL },
     { display: 'GitHub repository', href: GITHUB_URL },
@@ -217,6 +202,8 @@ function MainAppBar() {
       <FeedbackDialog open={openFeedbackDialog} setOpen={setOpenFeedbackDialog} />
       {openCloningStrategyDialog && <DownloadCloningStrategyDialog open={openCloningStrategyDialog} setOpen={setOpenCloningStrategyDialog} />}
       <VersionDialog open={openVersionDialog} setOpen={setOpenVersionDialog} />
+      {/* The guided tours, on the left edge of the page */}
+      <ToursSideTab />
     </AppBar>
   );
 }
