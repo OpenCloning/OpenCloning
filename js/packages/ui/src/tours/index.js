@@ -10,6 +10,12 @@ export const tours = [
     subtitle: 'Import a plasmid, add primers, amplify a gene by PCR and save the result',
     loadSteps: async () => (await import('./firstStepsTour')).firstStepsTourSteps,
   },
+  {
+    id: 'homologous-recombination',
+    title: 'Gene deletion by homologous recombination',
+    subtitle: 'Design primers with homology arms to replace a yeast gene with a resistance cassette',
+    loadSteps: async () => (await import('./homologousRecombinationTour')).homologousRecombinationTourSteps,
+  },
 ];
 
 /** Starts a tour of `tours`, and stops the one that is running, if any */

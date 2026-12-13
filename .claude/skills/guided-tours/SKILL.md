@@ -80,15 +80,41 @@ driver.js `advanceOn` works too: `'click'` for buttons and icons, `{ event: 'sub
   the highlighted element into view (`nearest`) whenever it changes size.
 - **The cloning tree is upside down:** a sequence's source box is *above* it, and steps that use a
   sequence go *below* it. Selectors: sequence box `#sequence-N > :first-child` (its icons are inside),
-  source box `#source-N .select-source`, the new source that takes sequence N as input:
-  `#sequence-N`'s `parentElement.closest('.source-node')`. A sequence has the id of its source.
+  source box `#source-N .select-source`, the new source that takes sequence N as input: `childSource`
+  (`#sequence-N`'s `parentElement.closest('.source-node')`). A sequence has the id of its source.
 - **Point at the tab when the tour changes tab** (`#tab-N`), and let the user click it (`advanceWhen`
   on `aria-selected`), so the switch doesn't look like magic. Inactive tab panels are hidden, not
   unmounted: always use `findVisible`.
 - Sequence editor views: `.main-editor-tab-pannel .veTabActive.veTabCircularMap` (`SequenceMap`,
   `LinearMap`). The editor does not switch to the circular map for plasmids by itself.
+- **Popover `title` and `description` are rendered with `innerHTML`.** Write a text with a `${...}` as
+  an `html` tagged template (`runTour.js`), which escapes the interpolated values: a sequence or primer
+  name comes from a file the user loaded, so an unescaped one is an XSS hole. Plain backticks are only
+  for texts with no interpolation.
+- **Shared helpers live in `commonSteps.js`** (tabs, editor views, `visibleButton`, `startingSource`,
+  `childSource`) and `runTour.js` (`isVisible`, `findVisible`, `findAllVisible`, `html`), and for the
+  specs in `cypress/e2e/common_functions.js` (`startTour`, `checkTourStep`, `clickTourNext`,
+  `clickIconWithTooltip`). Don't copy them into a tour or a spec.
 - MUI selects: read the value from the hidden `input` in the FormControl (`selectValue`). Their menus
   are outside the highlighted element: `allowedElements` lets the user click them.
+
+- **Selecting a region in the sequence editor: use the Circular Map and click a feature.** Features there
+  are `.veCircularViewFeature[data-title*="..."]` (the title looks like `Feature (CDS) - ase1 - Start: ...`,
+  so match `(CDS) - ase1`, not `CDS - ase1`), and all of them are in the DOM, also for linear sequences. The
+  Sequence Map virtualises rows (a feature outside the visible rows is not in the DOM) and its features
+  have no `data-title`. Clicking a feature enables the primer designer's "Choose region" (`.primer-design
+  #tab-panel-N`); the `element` of a step can be a function that finds it.
+- **Popovers must not sit below autocompletes and selects**, where their options open (they cover the
+  options): use `side: 'right', align: 'start'`.
+- **Primer design creates template sequences.** Until the user runs the step, its product is already in the
+  tree as a `TemplateSequence` (no icons), so "a source box with this text exists" is true too early. Detect that
+  a sequence is real by its icons (e.g. `[data-tour="rename-sequence"]` in its box).
+- Linear sequences (a locus) go in the editor's **Linear Map** (features are `g.veRowViewFeature` with a `<title>`
+  child, no `data-title`); the Circular Map is for plasmids. Switching view keeps the selection.
+- `homologousRecombinationTour.js` needs the pLannotate service (`PLANNOTATE_URL` for the backend, e.g.
+  the `manulera/plannotate-api-v2` image; Docker needs `dockerd` started in the cloud container) and NCBI.
+- pFA6a-natMX6 (Euroscarf P30437) has no single cassette feature; pLannotate annotates it as one `natMX6`
+  gene (113..1235).
 
 ## Testing with Cypress
 
@@ -117,9 +143,9 @@ Pitfalls in specs:
 - Steps with `showButtons: ['close']` have a hidden Next button: assert `not.be.visible`.
 - **Timing: Electron is not Chrome.** Something that works in Cypress can fail in the user's browser
   because timeouts and frames come in another order. To reproduce "frame before timeout", stub the
-  page's `setTimeout` to add 100 ms before the action (see "Save file" in the main tour test). Check that
-  the test fails without the fix. Cypress's Electron is not Chrome: ask the user to try it in their browser
-  too.
+  page's `setTimeout` to add 100 ms before the action (see the save step of `tour_first_steps.cy.js`). Check
+  that the test fails without the fix. Cypress's Electron is not Chrome: ask the user to try it in their
+  browser too.
 
 Debugging tricks that worked:
 - To see which steps the tour went through, push to `window.__tourLog` in `onHighlighted`,

@@ -1,5 +1,8 @@
-import { findVisible } from './runTour';
-import { openCloningTab, saveAsJsonSteps, selectValue, sequenceBox, startingSource } from './commonSteps';
+import { findVisible, html } from './runTour';
+import {
+  childSource, editorTabs, editorViewActive, euroscarfImportSteps, openCloningTab, renameSequenceSteps, saveAsJsonSteps,
+  sequenceBox, startingSource, tabButton, tabSelected,
+} from './commonSteps';
 
 // Tour of the Cloning and Primers tabs: import a plasmid from Euroscarf, look at it in the sequence editor,
 // add two primers, amplify a gene from the plasmid by PCR, and save the PCR product with its history.
@@ -25,13 +28,6 @@ function uniquePrimerName(name) {
   }
   return unique;
 }
-
-// The button of a tab of the app, and whether it is the selected tab
-const tabButton = (index) => findVisible(`#tab-${index}`);
-const tabSelected = (index) => tabButton(index)?.getAttribute('aria-selected') === 'true';
-
-// The tab of a view of the main sequence editor (e.g. 'SequenceMap'), if it is the active one
-const activeEditorView = (view) => findVisible(`.main-editor-tab-pannel .veTabActive.veTab${view}`);
 
 // Two steps: the user clicks "Add Primer", the tour types the primer in the form, and the user saves it.
 // If the user closes the form without saving, the tour goes back to "Add Primer".
@@ -62,35 +58,12 @@ function addPrimerSteps({ buttonPopover, formPopover, name, sequence }) {
 export function firstStepsTourSteps() {
   // The source that imports the plasmid
   const source = startingSource();
-  // The id of the PCR source (also the id of the PCR product)
-  let pcrSourceId = null;
+  // The PCR source, that the user adds under the plasmid
+  const pcr = childSource(source.id);
   const forwardPrimerName = uniquePrimerName('fwd');
   const reversePrimerName = uniquePrimerName('rvs');
 
-  const repositorySelect = () => findVisible(`#source-${source.id()} [data-tour="repository-select"]`);
-  const euroscarfChosen = () => {
-    const select = repositorySelect();
-    return Boolean(select) && selectValue(select) === 'EuroscarfSource';
-  };
-
-  // The source that the user adds under the plasmid: it takes the plasmid as input, so the plasmid is
-  // inside it in the tree
-  const pcrSourceTypeSelect = () => {
-    if (pcrSourceId === null) {
-      const sourceNode = document.getElementById(`sequence-${source.id()}`)?.parentElement.closest('.source-node');
-      if (!sourceNode) {
-        return null;
-      }
-      pcrSourceId = sourceNode.id.replace('source-', '');
-    }
-    return findVisible(`#source-${pcrSourceId} [data-tour="source-type-select"]`);
-  };
-  const pcrForm = () => findVisible(`#source-${pcrSourceId} .pcr_or_hybridization`);
-  // Dialogs are forms (see FormDialog)
-  const renameDialog = () => findVisible('#sequence_rename')?.closest('form') ?? null;
-  const pcrProductRenamed = () => Boolean(findVisible(sequenceBox(pcrSourceId))?.textContent.includes(PCR_PRODUCT_NAME));
-
-  const editorTabs = () => findVisible('.main-editor-tab-pannel .ve-draggable-tabs');
+  const pcrForm = () => findVisible(`#source-${pcr.id()} .pcr_or_hybridization`);
 
   return [
     {
@@ -109,43 +82,22 @@ export function firstStepsTourSteps() {
         description: 'The app is organised in tabs. In the <b>Cloning</b> tab, you can load sequences from files and from online repositories, and plan cloning using different methods (PCR, Gibson, Golden Gate, etc.).',
       },
     },
-    {
-      element: source.typeSelect,
-      popover: {
+    ...euroscarfImportSteps({
+      source,
+      euroscarfId: EUROSCARF_ID,
+      typeSelectPopover: {
         title: 'Import a sequence',
         description: 'Every cloning strategy starts with one or more sequences, that you can import from a file, a repository, a genome... Open this menu and choose <b>Repository</b>.',
-        showButtons: ['close'],
-        // Not below the select, where its options open
-        side: 'right',
-        align: 'start',
       },
-      data: { advanceWhen: () => Boolean(repositorySelect()) },
-    },
-    {
-      element: repositorySelect,
-      popover: {
+      repositoryPopover: {
         title: 'Choose a repository',
         description: 'OpenCloning imports sequences from plasmid repositories and from GenBank. Choose <b>Euroscarf</b>.',
-        showButtons: ['close'],
-        side: 'right',
-        align: 'start',
       },
-      data: { advanceWhen: euroscarfChosen },
-    },
-    {
-      element: () => findVisible(`#source-${source.id()} form`),
-      popover: {
+      formPopover: {
         title: 'Import pKT128',
-        description: `We typed <b>${EUROSCARF_ID}</b> for you: the Euroscarf ID of pKT128, a plasmid that contains yEGFP, a GFP optimised for yeast. Click <b>Submit</b>.`,
-        showButtons: ['close'],
+        description: html`We typed <b>${EUROSCARF_ID}</b> for you: the Euroscarf ID of pKT128, a plasmid that contains yEGFP, a GFP optimised for yeast. Click <b>Submit</b>.`,
       },
-      data: {
-        autoType: (form) => [[form.querySelector(`#repository-id-${source.id()}`), EUROSCARF_ID]],
-        advanceWhen: () => Boolean(document.getElementById(`sequence-${source.id()}`)),
-        // The user chose another repository
-        backWhen: () => !euroscarfChosen(),
-      },
-    },
+    }),
     {
       element: () => findVisible(`#source-${source.id()} .select-source`),
       popover: {
@@ -183,7 +135,7 @@ export function firstStepsTourSteps() {
         description: 'The editor has several views: click <b>Sequence Map</b> to see the bases, with the features and their translations.',
         showButtons: ['close'],
       },
-      data: { advanceWhen: () => Boolean(activeEditorView('SequenceMap')) },
+      data: { advanceWhen: () => editorViewActive('SequenceMap') },
     },
     {
       element: editorTabs,
@@ -192,7 +144,7 @@ export function firstStepsTourSteps() {
         description: 'pKT128 is a plasmid: click <b>Circular Map</b> to see it as a circle.',
         showButtons: ['close'],
       },
-      data: { advanceWhen: () => Boolean(activeEditorView('CircularMap')) },
+      data: { advanceWhen: () => editorViewActive('CircularMap') },
     },
     {
       // The yEGFP feature in the map (its data-title is e.g. "CDS - yEGFP - Start: 5 End: 721")
@@ -261,7 +213,7 @@ export function firstStepsTourSteps() {
       },
     },
     {
-      element: pcrSourceTypeSelect,
+      element: pcr.typeSelect,
       popover: {
         title: 'Choose the step',
         description: 'Choose <b>PCR</b>.',
@@ -275,56 +227,42 @@ export function firstStepsTourSteps() {
       element: pcrForm,
       popover: {
         title: 'PCR',
-        description: `Choose <b>${forwardPrimerName}</b> as the forward primer and <b>${reversePrimerName}</b> as the reverse primer, then click <b>Perform PCR</b>.`,
+        description: html`Choose <b>${forwardPrimerName}</b> as the forward primer and <b>${reversePrimerName}</b> as the reverse primer, then click <b>Perform PCR</b>.`,
         showButtons: ['close'],
         // Not below the selects, where their options open
         side: 'right',
         align: 'start',
       },
-      data: { advanceWhen: () => Boolean(document.getElementById(`sequence-${pcrSourceId}`)) },
+      data: { advanceWhen: () => Boolean(document.getElementById(`sequence-${pcr.id()}`)) },
     },
     {
-      element: () => findVisible(`#source-${pcrSourceId} .select-source`),
+      element: () => findVisible(`#source-${pcr.id()} .select-source`),
       popover: {
         title: 'The source of the PCR product',
         description: 'The PCR is now the source of a new sequence: it records its input, pKT128 (above), and the primers that you used.',
       },
     },
     {
-      element: () => findVisible(sequenceBox(pcrSourceId)),
+      element: () => findVisible(sequenceBox(pcr.id())),
       popover: {
         title: 'Your PCR product',
         description: 'This is yEGFP, amplified from pKT128. Following the sources up the tree, OpenCloning keeps the history of how each sequence was made: here, the plasmid, the primers and the PCR.',
       },
     },
-    {
-      element: () => findVisible(`${sequenceBox(pcrSourceId)} [data-tour="rename-sequence"]`),
-      advanceOn: 'click',
-      popover: {
+    ...renameSequenceSteps({
+      sequenceId: pcr.id,
+      name: PCR_PRODUCT_NAME,
+      buttonPopover: {
         title: 'Rename it',
         description: 'Give the PCR product a name that says what it is: click the pencil.',
-        showButtons: ['close'],
       },
-    },
-    {
-      element: renameDialog,
-      popover: {
+      dialogPopover: {
         title: 'The new name',
-        description: `We typed <b>${PCR_PRODUCT_NAME}</b> for you. Click <b>Rename</b>.`,
-        showButtons: ['close'],
-        side: 'right',
-        align: 'start',
+        description: html`We typed <b>${PCR_PRODUCT_NAME}</b> for you. Click <b>Rename</b>.`,
       },
-      data: {
-        autoType: (form) => [[form.querySelector('#sequence_rename'), PCR_PRODUCT_NAME]],
-        // The dialog closes once the backend has renamed the sequence
-        advanceWhen: pcrProductRenamed,
-        // The user closed the dialog without renaming
-        backWhen: () => !renameDialog() && !pcrProductRenamed(),
-      },
-    },
+    }),
     ...saveAsJsonSteps({
-      sequenceId: () => pcrSourceId,
+      sequenceId: pcr.id,
       saveDescription: 'Click the download icon to save the PCR product to a file.',
       contents: 'the plasmid, the primers and the PCR',
     }),
