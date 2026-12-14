@@ -140,6 +140,10 @@ You can configure website analytics using umami by setting the env var `VITE_UMA
 
 The URL of the OpenCloning MCP server (used to load strategies via `?source=mcp&strategy=...`) is set at build time with the env var `VITE_MCP_SERVER_URL`, for example in a `.env` file for the dev server, or as a docker build argument (`--build-arg VITE_MCP_SERVER_URL=...`). The same URL is added to the whitelist of external requests. If unset, loading from an MCP server is disabled.
 
+### Guided tours
+
+The guided tours (the tab on the left edge of the page) are in the app only when the env var `VITE_ENABLE_GUIDED_TOURS` is `true` at build time: in a `.env` file, or as a docker build argument (`--build-arg VITE_ENABLE_GUIDED_TOURS=true`). Otherwise their code, and driver.js, are left out of the build. The dev server (`yarn start`) has them on, from `apps/opencloning/.env.development`: set `VITE_ENABLE_GUIDED_TOURS=false` in the shell to turn them off.
+
 ### Recording video with cypress
 
 ```

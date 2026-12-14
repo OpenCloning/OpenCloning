@@ -19,6 +19,10 @@ ARG BASE_URL="/"
 ARG VITE_MCP_SERVER_URL=""
 ENV VITE_MCP_SERVER_URL=$VITE_MCP_SERVER_URL
 
+# "true" to include the guided tours in the build (otherwise their code is left out of it)
+ARG VITE_ENABLE_GUIDED_TOURS=""
+ENV VITE_ENABLE_GUIDED_TOURS=$VITE_ENABLE_GUIDED_TOURS
+
 RUN yarn build --base "$BASE_URL"
 
 # Stage 2: Create a lightweight production image

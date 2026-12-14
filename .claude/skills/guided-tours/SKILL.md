@@ -18,6 +18,14 @@ visit a hint (`.tours-hint`) points at it, until the user opens the tours or cli
 (`opencloning-tours-hint-dismissed` in localStorage). `cypress/support/e2e.js` dismisses it before every
 page load, unless the test sets `{ expose: { showToursHint: true } }`.
 
+**Build variable.** The tours are in the app only when `VITE_ENABLE_GUIDED_TOURS` is `'true'` at build time
+(on in the dev server, and so in the e2e tests, through `apps/opencloning/.env.development`; off in `yarn build`
+unless set). `MainAppBar` loads `ToursSideTab` with `React.lazy` behind that check, and it is the only import of
+`ToursSideTab` and `tours/`: without the variable the bundler drops the `import()`, and with it the tours and
+driver.js. Don't import them from anywhere else, or they end up in every build. To check, run `yarn build` and grep
+`apps/opencloning/build/assets` for `tours-side-tab` or `driver-popover`: nothing should match (then restore
+`apps/opencloning/public/config.json`, which a production build overwrites with `config.prod.json`).
+
 **Analytics.** `runTour` gives every step an Umami event (`addTourEvents` in `tourEvents.js`):
 `tour-<id>-step-<n>`, and `tour-<id>-last-step`, sent with `window.umami?.track` when the step is first
 shown (once per run). Not `data-umami-event` attributes: they only count clicks, and most steps move on
