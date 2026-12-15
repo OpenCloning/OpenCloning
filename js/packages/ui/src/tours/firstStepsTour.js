@@ -15,19 +15,11 @@ const EUROSCARF_ID = 'P30174';
 const FORWARD_PRIMER_SEQUENCE = 'ATGTCTAAAGGTGAAGAATTATTCA';
 const REVERSE_PRIMER_SEQUENCE = 'TTATTTGTACAATTCATCCATACCA';
 const PCR_PRODUCT_NAME = 'eGFP-PCR';
+// The tour starts from an empty strategy (see ToursSideTab), so these names are free
+const FORWARD_PRIMER_NAME = 'fwd';
+const REVERSE_PRIMER_NAME = 'rvs';
 
-const primerRowsSelector = '[data-tour="primer-table"] tbody tr';
 const primerFormSelector = '[data-tour="primer-form"]';
-
-// `name`, or `name_2`, `name_3`... if a primer has that name already (primer names must be unique)
-function uniquePrimerName(name) {
-  const names = Array.from(document.querySelectorAll(`${primerRowsSelector} td.name`), (cell) => cell.textContent);
-  let unique = name;
-  for (let i = 2; names.includes(unique); i += 1) {
-    unique = `${name}_${i}`;
-  }
-  return unique;
-}
 
 // Two steps: the user clicks "Add Primer", the tour types the primer in the form, and the user saves it.
 // If the user closes the form without saving, the tour goes back to "Add Primer".
@@ -60,8 +52,6 @@ export function firstStepsTourSteps() {
   const source = startingSource();
   // The PCR source, that the user adds under the plasmid
   const pcr = childSource(source.id);
-  const forwardPrimerName = uniquePrimerName('fwd');
-  const reversePrimerName = uniquePrimerName('rvs');
 
   const pcrForm = () => findVisible(`#source-${pcr.id()} .pcr_or_hybridization`);
 
@@ -172,7 +162,7 @@ export function firstStepsTourSteps() {
         title: 'The forward primer',
         description: `We typed the forward primer for you: it binds the start of yEGFP, from its start codon (ATG). Click the green tick to save it.`,
       },
-      name: forwardPrimerName,
+      name: FORWARD_PRIMER_NAME,
       sequence: FORWARD_PRIMER_SEQUENCE,
     }),
     ...addPrimerSteps({
@@ -184,7 +174,7 @@ export function firstStepsTourSteps() {
         title: 'The reverse primer',
         description: `The reverse primer binds the end of yEGFP on the other strand, so its sequence starts with the reverse complement of the stop codon (TAA). Click the green tick to save it.`,
       },
-      name: reversePrimerName,
+      name: REVERSE_PRIMER_NAME,
       sequence: REVERSE_PRIMER_SEQUENCE,
     }),
     {
@@ -227,7 +217,7 @@ export function firstStepsTourSteps() {
       element: pcrForm,
       popover: {
         title: 'PCR',
-        description: html`Choose <b>${forwardPrimerName}</b> as the forward primer and <b>${reversePrimerName}</b> as the reverse primer, then click <b>Perform PCR</b>.`,
+        description: html`Choose <b>${FORWARD_PRIMER_NAME}</b> as the forward primer and <b>${REVERSE_PRIMER_NAME}</b> as the reverse primer, then click <b>Perform PCR</b>.`,
         showButtons: ['close'],
         // Not below the selects, where their options open
         side: 'right',

@@ -81,16 +81,13 @@ export function euroscarfImportSteps({ source, euroscarfId, typeSelectPopover, r
   ];
 }
 
-// For the `beforeNext` of the first step: shows the Cloning tab, with an "Import a sequence" box (it adds
-// one if there is none)
+// For the `beforeNext` of the first step: shows the Cloning tab. Tours start from an empty strategy (see
+// ToursSideTab), so it has an "Import a sequence" box.
 export function openCloningTab() {
   // Not findVisible: React shows the Cloning tab after this click returns, so its elements are still hidden.
-  // If an element is missing, the tour moves on anyway and waits for the element of the next step: throwing
+  // If the tab is missing, the tour moves on anyway and waits for the element of the next step: throwing
   // here would leave the user on this step, with a Next button that does nothing.
   document.querySelector('#tab-0')?.click();
-  if (!findEmptyStartingSource()) {
-    document.querySelector('[data-tour="add-source"]')?.click();
-  }
 }
 
 /**

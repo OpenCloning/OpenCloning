@@ -122,6 +122,24 @@ describe('Guided tour: homologous recombination', () => {
     cy.get('.driver-popover').should('not.exist');
   });
 
+  it('goes back to the annotate icon if the user cancels pLannotate', { scrollBehavior: 'nearest', viewportWidth: 1366, viewportHeight: 900 }, () => {
+    startTour('Gene deletion by homologous recombination');
+    clickTourNext();
+    cy.get('#source-1 [data-tour="source-type-select"] .MuiInputBase-root').click();
+    cy.get('li[data-value="RepositoryIdSource"]').click();
+    cy.get('#source-1 [data-tour="repository-select"] .MuiInputBase-root').click();
+    cy.get('li[data-value="EuroscarfSource"]').click();
+    checkTourStep('Import pFA6a-natMX6');
+    cy.get('#source-1 button').contains('Submit').click();
+    checkTourStep('Improve the annotation');
+    cy.get('#sequence-1 [data-tour="annotate-sequence"]').click();
+    cy.get('#sequence-1 [data-tour="annotate-sequence"]').trigger('mouseout', { force: true });
+    checkTourStep('pLannotate');
+    // Cancel is not a successful annotation
+    cy.get('.annotate-sequence-dialog button').contains('Cancel').click();
+    checkTourStep('Improve the annotation');
+  });
+
   it('can be closed at any step', () => {
     startTour('Gene deletion by homologous recombination');
     clickTourNext();

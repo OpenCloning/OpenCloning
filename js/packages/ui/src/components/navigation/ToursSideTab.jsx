@@ -1,9 +1,12 @@
 import React from 'react';
 import { Box, Button, Stack, Tooltip, Typography } from '@mui/material';
 import { HelpOutlined as HelpOutlinedIcon } from '@mui/icons-material';
+import { useDispatch, useSelector } from 'react-redux';
+import { cloningActions } from '@opencloning/store/cloning';
 import error2String from '@opencloning/utils/error2String';
 import useCloningAlerts from '../../hooks/useCloningAlerts';
 import { tours, startTour } from '../../tours';
+import FormDialog from '../common/FormDialog';
 import SelectFromListDialog from './SelectFromListDialog';
 
 // Set in localStorage when the user has opened the tours, or asked not to see the hint again. It stays in
@@ -57,7 +60,13 @@ const tabSx = (theme) => ({
 function ToursSideTab() {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [showHint, setShowHint] = React.useState(() => !hintDismissed());
+  // The tour chosen in the list, while the user confirms that the cloning strategy can be cleared
+  const [tourToConfirm, setTourToConfirm] = React.useState(null);
   const { addAlert } = useCloningAlerts();
+  const dispatch = useDispatch();
+  // Nothing to lose: no source has a type yet (so there are no sequences), no primers and no description
+  const strategyIsEmpty = useSelector(({ cloning }) => cloning.sources.every((source) => source.type === null)
+    && cloning.primers.length === 0 && cloning.description === '');
 
   const hideHint = () => {
     dismissHint();
@@ -69,16 +78,26 @@ function ToursSideTab() {
     setDialogOpen(true);
   };
 
-  const onDialogClose = async (tour) => {
+  // Tours start from an empty cloning strategy, so that they don't depend on what the user had (primer
+  // names that are taken, a form left open, buttons of other sources)
+  const start = async (tour) => {
+    try {
+      await startTour(tour, () => dispatch(cloningActions.reset()));
+    } catch (e) {
+      console.error(e);
+      addAlert({ message: `Could not start the tour: ${error2String(e)}`, severity: 'error' });
+    }
+  };
+
+  const onDialogClose = (tour) => {
     setDialogOpen(false);
     if (!tour) {
       return;
     }
-    try {
-      await startTour(tour);
-    } catch (e) {
-      console.error(e);
-      addAlert({ message: `Could not start the tour: ${error2String(e)}`, severity: 'error' });
+    if (strategyIsEmpty) {
+      start(tour);
+    } else {
+      setTourToConfirm(tour);
     }
   };
 
@@ -125,6 +144,22 @@ function ToursSideTab() {
         className="tours-dialog"
         itemClassName="tours-dialog-item"
       />
+      <FormDialog
+        open={tourToConfirm !== null}
+        onClose={() => setTourToConfirm(null)}
+        onSubmit={() => {
+          start(tourToConfirm);
+          setTourToConfirm(null);
+        }}
+        title="Clear the cloning strategy?"
+        submitLabel="Clear and start"
+        className="tours-clear-dialog"
+      >
+        <Typography>
+          The tour starts from an empty cloning strategy: your sequences and primers will be removed.
+          To keep them, cancel and save them first (<b>File</b> &gt; <b>Save cloning history to file</b>).
+        </Typography>
+      </FormDialog>
     </>
   );
 }

@@ -62,6 +62,10 @@ export function homologousRecombinationTourSteps() {
   const recombination = childSource(pcr.id);
 
   const annotateDialog = () => findVisible('.annotate-sequence-dialog');
+  // The dialog closes when pLannotate returns, in the same render as this alert (see AnnotateSequenceDialog),
+  // and on Cancel without it. If pLannotate fails, the dialog stays open and shows the error.
+  const annotated = () => Array.from(document.querySelectorAll('#global-error-message-wrapper .MuiAlert-root'))
+    .some((alert) => alert.textContent.includes('Sequence annotated with pLannotate'));
   // The last one: the box at the end of the tree, that starts a new lane
   const addLaneButton = () => findAllVisible('[data-tour="add-source"]').at(-1) ?? null;
 
@@ -121,8 +125,11 @@ export function homologousRecombinationTourSteps() {
         description: 'This finds the features of the sequence with <b>pLannotate</b>, a tool that annotates plasmids. We keep <b>Replace the current features</b> selected. Click <b>Annotate</b> (it takes a few seconds).',
         showButtons: ['close'],
       },
-      // The dialog closes when pLannotate returns (it replaces the sequence in place, same bases and name)
-      data: { advanceWhen: () => !annotateDialog() },
+      // pLannotate replaces the sequence in place (same bases and name). If the user cancels, back to the wand.
+      data: {
+        advanceWhen: () => !annotateDialog() && annotated(),
+        backWhen: () => !annotateDialog() && !annotated(),
+      },
     },
     {
       element: () => findVisible(sequenceBox(cassette.id())),

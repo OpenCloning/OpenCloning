@@ -18,8 +18,14 @@ export const tours = [
   },
 ];
 
-/** Starts a tour of `tours`, and stops the one that is running, if any */
-export async function startTour(tour) {
+/**
+ * Starts a tour of `tours`, and stops the one that is running, if any.
+ * @param {Object} tour - an item of `tours`
+ * @param {() => void} [beforeStart] - runs once the tour is loaded, before it starts (e.g. clear the cloning
+ *   strategy: if loading fails, nothing is cleared)
+ */
+export async function startTour(tour, beforeStart = () => {}) {
   const [{ runTour }, getSteps] = await Promise.all([import('./runTour'), tour.loadSteps()]);
+  beforeStart();
   return runTour(tour.id, getSteps());
 }

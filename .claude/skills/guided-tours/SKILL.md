@@ -12,6 +12,11 @@ copy them. Each tour module exports a function that returns its steps (`firstSte
 add a new tour there. `startTour(tour)` loads the tour and driver.js on demand and calls
 `runTour(tour.id, steps)`.
 
+**Tours start from an empty cloning strategy.** `ToursSideTab` clears it (`cloningActions.reset`, after the
+tour is loaded) and asks first if there are sequences or primers (`.tours-clear-dialog`). So steps can
+assume a single "Import a sequence" box (source 1), free primer names, and no other sources whose buttons
+(Perform PCR, Recombine...) a global `visibleButton` lookup could find. Don't add code for leftovers.
+
 Users start tours from `ToursSideTab` (`components/navigation/`): a tab on the left edge of the page
 (`.tours-side-tab`), rendered by `MainAppBar`, that opens a `SelectFromListDialog` of the tours. On a first
 visit a hint (`.tours-hint`) points at it, until the user opens the tours or clicks "Don't show again"

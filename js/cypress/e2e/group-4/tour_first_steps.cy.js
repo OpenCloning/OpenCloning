@@ -1,5 +1,5 @@
 import {
-  addPrimer, checkTourStep, clickIconWithTooltip, clickTourNext, manuallyTypeSequence, startTour,
+  addPrimer, checkTourStep, clickIconWithTooltip, clickTourNext, deleteSourceById, manuallyTypeSequence, startTour,
 } from '../common_functions';
 
 // Replaces Umami (see tourEvents.js) with a stub, before the page loads
@@ -7,9 +7,9 @@ function stubUmami(win) {
   win.umami = { track: cy.stub().as('umamiTrack') };
 }
 
-// Chooses a primer in the PCR form of source 5 (the menu closes when an option is chosen)
+// Chooses a primer in the PCR form of source 4 (the menu closes when an option is chosen)
 function choosePrimer(label, name) {
-  cy.get('li#source-5').contains(label).siblings('div').first().click();
+  cy.get('li#source-4').contains(label).siblings('div').first().click();
   cy.get('[role="listbox"] li').contains(new RegExp(`^${name}$`)).click();
   cy.get('[role="listbox"]').should('not.exist');
 }
@@ -29,9 +29,10 @@ describe('Guided tour: getting started', () => {
   // The size of a laptop screen: in the default viewport (1000x660), there is no room next to the download
   // dialog for the popover
   it('imports a plasmid, adds primers, does a PCR and saves the product to a file', { scrollBehavior: 'nearest', viewportWidth: 1366, viewportHeight: 768 }, () => {
-    // The tour does not use the names of existing primers
+    // The tour starts from an empty strategy: the user confirms, and the primer is gone
     addPrimer('fwd', 'ACGTACGT');
     startTour('Getting started');
+    cy.get('.tours-clear-dialog button').contains('Clear and start').click();
     checkTourStep('Getting started');
     clickTourNext();
     checkTourStep('The Cloning tab');
@@ -79,7 +80,7 @@ describe('Guided tour: getting started', () => {
     checkTourStep('Add a primer');
     cy.get('[data-tour="add-primer"]').click();
     checkTourStep('The forward primer');
-    cy.get('form.primer-row input#name').should('have.value', 'fwd_2');
+    cy.get('form.primer-row input#name').should('have.value', 'fwd');
     cy.get('form.primer-row input#sequence').should('have.value', 'ATGTCTAAAGGTGAAGAATTATTCA');
     cy.get('form.primer-row [data-testid="CheckCircleIcon"]').click();
 
@@ -96,7 +97,8 @@ describe('Guided tour: getting started', () => {
     cy.get('form.primer-row [data-testid="CheckCircleIcon"]').click();
 
     checkTourStep('Your primers');
-    cy.get('.primer-table-container tbody tr').should('have.length', 3);
+    // The table shows the new primer once primer_details returns
+    cy.get('.primer-table-container tbody tr', { timeout: 20000 }).should('have.length', 2);
     clickTourNext();
 
     // The PCR, back in the Cloning tab
@@ -105,37 +107,37 @@ describe('Guided tour: getting started', () => {
     checkTourStep('Use the plasmid');
     cy.get('#sequence-1 [data-tour="use-sequence"]').click();
     checkTourStep('Choose the step');
-    cy.get('#source-5 [data-tour="source-type-select"] .MuiInputBase-root').click();
+    cy.get('#source-4 [data-tour="source-type-select"] .MuiInputBase-root').click();
     cy.get('li[data-value="PCRSource"]').click();
     checkTourStep('PCR');
-    cy.get('.driver-popover-description').contains('Choose fwd_2 as the forward primer and rvs as the reverse primer');
+    cy.get('.driver-popover-description').contains('Choose fwd as the forward primer and rvs as the reverse primer');
     // Not clickMultiSelectOption: its click on the body, to close the menu, scrolls the form out of view
-    choosePrimer('Forward primer', 'fwd_2');
+    choosePrimer('Forward primer', 'fwd');
     choosePrimer('Reverse primer', 'rvs');
-    cy.get('#source-5 button').contains('Perform PCR').click();
+    cy.get('#source-4 button').contains('Perform PCR').click();
 
     checkTourStep('The source of the PCR product');
-    cy.get('#source-5').contains('PCR with primers fwd_2 and rvs');
+    cy.get('#source-4').contains('PCR with primers fwd and rvs');
     clickTourNext();
     checkTourStep('Your PCR product');
-    cy.get('#sequence-5').contains('717 bps');
+    cy.get('#sequence-4').contains('717 bps');
     clickTourNext();
 
     // The tour types the new name, the user renames it
     checkTourStep('Rename it');
-    clickIconWithTooltip('#sequence-5 > :first-child [data-tour="rename-sequence"]');
+    clickIconWithTooltip('#sequence-4 > :first-child [data-tour="rename-sequence"]');
     checkTourStep('The new name');
     cy.get('#sequence_rename').should('have.value', 'eGFP-PCR');
     cy.get('.MuiDialog-root button').contains('Rename').click();
     checkTourStep('Save your work');
-    cy.get('#sequence-5 > :first-child').contains('eGFP-PCR');
+    cy.get('#sequence-4 > :first-child').contains('eGFP-PCR');
 
     // Closing the download dialog without saving goes back to the download icon
-    openDownloadDialog(5);
+    openDownloadDialog(4);
     checkTourStep('File formats');
     cy.get('.MuiDialog-root button').contains('Cancel').click();
     checkTourStep('Save your work');
-    openDownloadDialog(5);
+    openDownloadDialog(4);
     checkTourStep('File formats');
     cy.get('[data-tour="sequence-file-format"] input[value=".json"]').check();
     // The file is named after the sequence
@@ -169,22 +171,25 @@ describe('Guided tour: getting started', () => {
     cy.reload();
     cy.get('li#source-1').should('exist');
     cy.get('div.cloning-history').selectFile(filePath, { action: 'drag-drop' });
-    cy.get('#sequence-5', { timeout: 20000 }).contains('717 bps');
-    cy.get('#sequence-5 #sequence-1').contains('pKT128');
-    cy.get('#source-5').contains('PCR with primers fwd_2 and rvs');
+    cy.get('#sequence-4', { timeout: 20000 }).contains('717 bps');
+    cy.get('#sequence-4 #sequence-1').contains('pKT128');
+    cy.get('#source-4').contains('PCR with primers fwd and rvs');
   });
 
-  it('adds an "Import a sequence" box if there is none', () => {
+  it('asks before clearing the cloning strategy, and keeps it if the user cancels', () => {
     manuallyTypeSequence('ACGT');
     startTour('Getting started');
-    clickTourNext();
-    clickTourNext();
-    checkTourStep('Import a sequence');
-    cy.get('#source-2 [data-tour="source-type-select"]').should('have.class', 'driver-active-element');
-    cy.get('#source-2 [data-tour="source-type-select"] .MuiInputBase-root').click();
-    cy.get('li[data-value="RepositoryIdSource"]').click();
-    checkTourStep('Choose a repository');
-    cy.get('#source-2 [data-tour="repository-select"]').should('have.class', 'driver-active-element');
+    cy.get('.tours-clear-dialog').contains('your sequences and primers will be removed');
+    cy.get('.tours-clear-dialog button').contains('Cancel').click();
+    cy.get('.tours-clear-dialog').should('not.exist');
+    cy.get('.driver-popover').should('not.exist');
+    cy.get('#sequence-1').should('exist');
+    // Starting from an empty strategy does not ask
+    deleteSourceById(1);
+    cy.get('#sequence-1').should('not.exist');
+    startTour('Getting started');
+    cy.get('.tours-clear-dialog').should('not.exist');
+    checkTourStep('Getting started');
   });
 
   it('can be closed at any step', () => {
