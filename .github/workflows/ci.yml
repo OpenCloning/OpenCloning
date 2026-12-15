@@ -289,11 +289,12 @@ jobs:
         # app: cloning = cloning API + OpenCloning frontend
         #      db      = combined API + OpenCloningDB frontend, test OIDC provider
         #      clerk   = combined API + OpenCloningDB frontend, real Clerk login
+        # plannotate: run the pLannotate API, for the tests that call it (the homologous recombination tour)
         include:
           - { group: '1', app: cloning, start: yarn start }
           - { group: '2', app: cloning, start: yarn start }
           - { group: '3', app: cloning, start: yarn start }
-          - { group: '4', app: cloning, start: yarn start }
+          - { group: '4', app: cloning, start: yarn start, plannotate: true }
           - { group: opencloningdb1, app: db, start: 'yarn workspace opencloningdb dev:test --port 3000' }
           - { group: opencloningdb2, app: db, start: 'yarn workspace opencloningdb dev:test --port 3000' }
           - { group: opencloningdb-clerk, app: clerk, start: 'yarn workspace opencloningdb dev --port 3000' }
@@ -308,7 +309,7 @@ jobs:
       # Variables passed to the backend container (-e VAR takes the value from the step's env;
       # unset ones are left unset)
       BACKEND_ENV: >-
-        -e NCBI_API_KEY -e ADDGENE_TOKEN -e OPENCLONING_TESTING -e OPENCLONING_DB_URL
+        -e NCBI_API_KEY -e ADDGENE_TOKEN -e OPENCLONING_TESTING -e OPENCLONING_DB_URL -e PLANNOTATE_URL
         -e OIDC_TEST_MODE -e OIDC_ISSUER_URL -e OIDC_AUTHORIZED_PARTIES -e OIDC_SUBJECT_CLAIM
         -e OIDC_EMAIL_CLAIM -e OIDC_NAME_CLAIM -e CLERK_SECRET_KEY
     steps:
@@ -323,6 +324,16 @@ jobs:
           path: ${{ runner.temp }}
       - name: Load backend image
         run: docker load -i "$RUNNER_TEMP"/backend-*.tar
+
+      # Before the backend, which reads PLANNOTATE_URL when it starts. Only in the groups that need it:
+      # elsewhere PLANNOTATE_URL stays unset (set but empty, the backend would use an empty URL).
+      # No health endpoint: /openapi.json answers once the server is up.
+      - name: Start pLannotate
+        if: matrix.plannotate
+        run: |
+          docker run -d --name plannotate -p 8010:8000 manulera/plannotate-api-v2
+          curl -sf --retry 60 --retry-delay 2 --retry-all-errors http://127.0.0.1:8010/openapi.json > /dev/null
+          echo "PLANNOTATE_URL=http://127.0.0.1:8010" >> "$GITHUB_ENV"
 
       - name: Start Postgres
         if: matrix.app != 'cloning'

@@ -135,6 +135,11 @@ Run `just cypress-e2e --spec cypress/e2e/group-4/tour_first_steps.cy.js`. It nee
 backend, and network access for the Euroscarf import. Check that the running vite serves your edits
 (`curl -s localhost:3000/@fs/workspace/js/packages/ui/src/tours/<file> | grep <new code>`).
 
+`tour_homologous_recombination.cy.js` also needs pLannotate (not mocked: its answer may change):
+`docker run -d -p 8010:8000 manulera/plannotate-api-v2`, and start the backend with
+`PLANNOTATE_URL=http://127.0.0.1:8010`. In CI, the e2e job starts it only for group 4 (`plannotate: true`
+in the matrix of `.github/workflows/ci.yml`): put specs that need it in group 4.
+
 `checkStep(title)` also checks that the popover doesn't cover the highlighted element. Keep it: it
 catches real layout problems.
 
