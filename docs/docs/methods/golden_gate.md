@@ -1,12 +1,12 @@
 ---
-description: Complete guide to Golden Gate Assembly in OpenCloning. Learn about MoClo modular cloning, type II restriction enzymes like BsaI, and how to plan multi-fragment assemblies.
+description: Complete guide to Golden Gate Assembly in OpenCloning. Learn about MoClo modular cloning, type IIS restriction enzymes like BsaI, and how to plan multi-fragment assemblies.
 ---
 
 # Golden Gate Assembly
 
 ## What is Golden Gate Assembly?
 
-A Golden Gate Assembly is just a restriction / ligation reaction that uses type II restriction enzymes, like BsaI. In these enzymes, the recognition site is different from the cut site, so you can generate any type of overhang for them. See the example below for BsaI, where the recognition site `GGTCTC` is different from the place they cut.
+A Golden Gate Assembly is just a restriction / ligation reaction that uses type IIS restriction enzymes, like BsaI. These enzymes cut outside their recognition site (unlike EcoRI, for instance, which cuts inside it), so you can generate any type of overhang with them. See the example below for BsaI, where the recognition site `GGTCTC` is different from the place they cut.
 
 <div markdown style="max-width: 400px" class="img-container">
 ![Diagram showing BsaI type II restriction enzyme recognition site and cut site](../assets/methods/golden_gate_BsaI.png)
@@ -14,7 +14,7 @@ A Golden Gate Assembly is just a restriction / ligation reaction that uses type 
 
 ### MoClo / Modular cloning
 
-MoClo kits contain plasmids that follow a convention or "syntax". Sets of plasmids within the kit contain the same type of "part". For instance: promoters, coding sequences, RBS, terminators, etc. Plasmids containing parts of the same type, when cut with a type II restriction enzyme, always generate the same overhangs.
+MoClo kits contain plasmids that follow a convention or "syntax". Sets of plasmids within the kit contain the same type of "part". For instance: promoters, coding sequences, RBS, terminators, etc. Plasmids containing parts of the same type, when cut with a type IIS restriction enzyme, always generate the same overhangs.
 
 For example, in the [CIDAR kit](https://doi.org/10.1021/acssynbio.5b00124), plasmids that contain promoters always produce a fragment containing the promoter flanked with `GGAG` and `ATGA` 5' overhangs when cut with BsaI.
 

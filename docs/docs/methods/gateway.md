@@ -60,7 +60,7 @@ Think of the BP reaction as a domestication step, similar to the one for [Golden
 ## How to plan Gateway Cloning using OpenCloning?
 
 * Like any other cloning method, click on the plus icon below a sequence in the `Cloning` tab and select `Gateway`.
-* Then, select the sequences to use in the `Assembly inputs` field.
+* Then, select the sequences to use in the `Assembly inputs` field, and the `Reaction type` (`BP` or `LR`). The `Submit` button only appears once a reaction type is selected.
 * For the BP reaction, select your PCR product and the donor plasmid.
 * For the LR reaction, select all the "Entry Clones" and the destination vector.
 * If you want to design primers with attB sites for Gateway Cloning, see [Primer design](../primer_design.md#primer-design-for-gateway-cloning).

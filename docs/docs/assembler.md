@@ -71,7 +71,7 @@ If you click on the `Download Assemblies` button at the top of the table, you wi
 
 ### Using your own sequences in the Assembler
 
-You can use your own sequences in the Assembler by loading them from files. You can do this by clicking on the `Add plasmids` at the top of the Assembler tab. Once you upload the files, you will see up to two tables:
+You can use your own sequences in the Assembler by loading them from files. You can do this by clicking on `Load Plasmids` at the top of the Assembler tab, and then on `From files`. Once you upload the files, you will see up to two tables:
 
 <!-- CIRCULAR NOTICE - START-->
 
