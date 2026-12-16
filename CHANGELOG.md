@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.0](https://github.com/OpenCloning/OpenCloning/compare/v3.1.0...v3.2.0) (2026-12-16)
+
+
+### Features
+
+* add guided tours ([#321](https://github.com/OpenCloning/OpenCloning/issues/321)) ([a61ba99](https://github.com/OpenCloning/OpenCloning/commit/a61ba99e5a2a16d35be8f8943690619fd962ab9f))
+
 ## [3.1.0](https://github.com/OpenCloning/OpenCloning/compare/v3.0.0...v3.1.0) (2026-12-10)
 
 
