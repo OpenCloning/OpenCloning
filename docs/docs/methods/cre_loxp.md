@@ -33,7 +33,7 @@ Normally, Cre integration/excision is a reversible process. However, some system
 
 ## How to plan Cre/LoxP recombination using OpenCloning?
 
-* Like any other cloning method, click on the plus icon below a sequence in the `Cloning` tab and select `Cre/LoxP`.
+* Like any other cloning method, click on the plus icon below a sequence in the `Cloning` tab and select `Cre/Lox recombination`.
 * Then, select the sequences that contain LoxP sites in the `Assembly inputs` field.
 
 !!! info "Sequence topology"

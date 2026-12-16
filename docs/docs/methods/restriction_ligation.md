@@ -61,7 +61,7 @@ Then, to ligate the restriction products, click on the plus icon below one of th
 
 If your fragment contains an internal restriction site that you did not notice, the products including it will be filtered out by OpenCloning, because they correspond to partial digestion rather than complete digestion of a single molecule.
 
-If you intentionally want to model the product resulting from partial digestion, you can do so by passing the same input sequence twice. This lets OpenCloning combine products coming from two independently digested copies of the same starting sequence.
+If you intentionally want to model the product resulting from partial digestion, you can do so by [copying the sequence](../importing_sequences.md#copying-an-existing-sequence-reusing-a-sequence), and using one fragment from each copy. This lets OpenCloning combine products coming from two independently digested copies of the same starting sequence.
 
 <!--partially-digested-products-end-->
 

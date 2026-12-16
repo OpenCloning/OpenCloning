@@ -14,7 +14,7 @@ In-Fusion is an overlap-based assembly method that joins DNA fragments sharing s
 
 ## How to plan In-Fusion using OpenCloning
 
-Like any other cloning method, click on the plus icon below a sequence in the `Cloning` tab and select `In-Fusion Cloning`. Then, select the sequences to combine in the `Assembly inputs` field. OpenCloning evaluates adjacent fragments for sufficient homologous overlaps in the intended orientation and proposes valid assemblies.
+Like any other cloning method, click on the plus icon below a sequence in the `Cloning` tab and select `In-Fusion`. Then, select the sequences to combine in the `Assembly inputs` field. The `Minimal homology length` is 20 bp by default: lower it to 15 if your overlaps are 15 bp long. OpenCloning evaluates adjacent fragments for sufficient homologous overlaps in the intended orientation and proposes valid assemblies.
 
 <!-- TODO: capture an animation of the In-Fusion Cloning workflow (methods/in_fusion.gif) -->
 

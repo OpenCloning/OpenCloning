@@ -9,9 +9,9 @@ description: Learn how to plan In Vivo Assembly (IVA) cloning in OpenCloning. Us
 In Vivo Assembly (IVA) uses the host cell's homologous recombination machinery to join multiple DNA fragments that share short homologous overlaps at their ends. Instead of assembling the DNA in a tube (like Gibson), fragments are co-transformed and the cell repairs and stitches them together.
 
 <div markdown style="max-width: 400px" class="img-container">
-![Schematic diagram showing in vivo assembly of plasmids using 60 bp synthetic homologous overlaps](../assets/methods/in_vivo_assembly.gif)
+![Schematic diagram showing in vivo assembly of plasmids using 60 bp synthetic homologous overlaps](../assets/methods/in_vivo_assembly_kuijpers.jpg){ loading=lazy }
 <div markdown class="img-footer">
-From [doi:10.1186/1475-2859-12-47](https://doi.org/10.1186/1475-2859-12-47)
+From Kuijpers et al. 2013 [doi:10.1186/1475-2859-12-47](https://doi.org/10.1186/1475-2859-12-47) [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
 </div>
 </div>
 
@@ -27,7 +27,7 @@ Like any other cloning method, click on the plus icon below a sequence in the `C
 ![Animation demonstrating In Vivo Assembly workflow in OpenCloning interface](../assets/methods/in_vivo_assembly.gif)
 </div>
 
-If you need to add overlaps to your fragments by PCR before IVA, see [Primer design for Gibson assembly](../primer_design.md#primer-design-for-gibson-assembly). The process is similar, simply select "In Vivo Assembly" in the primer design form.
+If you need to add overlaps to your fragments by PCR before IVA, see [Primer design for Gibson assembly](../primer_design.md#primer-design-for-gibson-assembly). The process is similar, simply select `In vivo Assembly` in the primer design form.
 
 ### Tips and troubleshooting
 

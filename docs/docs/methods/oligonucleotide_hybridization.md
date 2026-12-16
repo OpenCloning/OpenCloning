@@ -15,7 +15,7 @@ If a polymerase is added, it can fill in the 5' overhangs to create a fully doub
 Unlike other cloning methods, Oligonucleotide hybridization does not require any input sequence:
 
 * From the root `Import a Sequence` form, select `Oligonucleotide hybridization`.
-* Provide two oligos that are complementary on their 3' ends as inputs. To see how to add oligos to the session, see [creating primers](../primers.md#creating-primers).
+* Provide two oligos that are complementary at their ends as inputs (usually their 3' ends, leaving 5' overhangs). To see how to add oligos to the session, see [creating primers](../primers.md#creating-primers).
 * OpenCloning simulates annealing by aligning complementary regions and reports the resulting double‑stranded product, including any remaining single‑stranded overhangs if present.
 
 <div markdown style="max-width: 700px" class="img-container">
