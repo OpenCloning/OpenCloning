@@ -52,9 +52,17 @@ export default ({ mode }) => {
         transformIndexHtml() {
           const websiteId = env.VITE_UMAMI_WEBSITE_ID;
           if (!websiteId) return;
+          // data-exclude-search: page views are recorded without the query string, which can hold the token of an
+          // MCP strategy (?source=mcp&strategy=...), enough to download it
           return [{
             tag: 'script',
-            attrs: { async: true, defer: true, src: 'https://cloud.umami.is/script.js', 'data-website-id': websiteId },
+            attrs: {
+              async: true,
+              defer: true,
+              src: 'https://cloud.umami.is/script.js',
+              'data-website-id': websiteId,
+              'data-exclude-search': 'true',
+            },
             injectTo: 'head',
           }];
         },
