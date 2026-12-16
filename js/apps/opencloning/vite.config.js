@@ -46,7 +46,8 @@ export default ({ mode }) => {
         cwd: resolve(import.meta.dirname, '../..'),
       }),
       {
-        // Include umami analytics only when a website id is configured
+        // Include umami analytics only when a website id is configured. The privacy policy of the public instance
+        // (docs/docs/privacy.md) says what the analytics record: update it when you add events
         name: 'umami-analytics',
         transformIndexHtml() {
           const websiteId = env.VITE_UMAMI_WEBSITE_ID;

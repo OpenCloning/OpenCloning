@@ -49,6 +49,7 @@ PROXY_CERT_FILE = os.environ.get('PROXY_CERT_FILE')
 ADDGENE_TOKEN = os.environ.get('ADDGENE_TOKEN')
 
 # Allowed external URLs ===========================================
+# The privacy policy of the public instance (docs/docs/privacy.md) lists these services: update it with this list
 default_allowed_urls = [
     'https://www.addgene.org/',
     'https://media.addgene.org/',

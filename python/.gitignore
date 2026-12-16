@@ -19,6 +19,8 @@ frontend/
 
 batch_cloning_output/
 .pytest_cache/
+# Downloads of the privacy plugin of the docs (just docs-build runs from python/)
+.cache/
 
 # build artifacts
 dist/

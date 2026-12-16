@@ -13,7 +13,7 @@ In some of these videos, the interface might be slightly different, but the func
 
 <div class="video-sizer">
     <div class="video-wrapper">
-    <iframe src="https://www.youtube.com/embed/BpD_fnxpeuI" frameborder="0" allowfullscreen></iframe>
+    <iframe src="https://www.youtube-nocookie.com/embed/BpD_fnxpeuI" frameborder="0" allowfullscreen></iframe>
     </div>
 </div>
 
@@ -26,7 +26,7 @@ You can design primers to add homology arms when amplifying the donor sequence, 
 
 <div class="video-sizer">
     <div class="video-wrapper">
-    <iframe src="https://www.youtube.com/embed/GhBHjQ8IkTE" frameborder="0" allowfullscreen></iframe>
+    <iframe src="https://www.youtube-nocookie.com/embed/GhBHjQ8IkTE" frameborder="0" allowfullscreen></iframe>
     </div>
 </div>
 
@@ -55,6 +55,6 @@ Coming soon
 
 <div class="video-sizer">
     <div class="video-wrapper">
-    <iframe src="https://www.youtube.com/embed/-wjOY4i6mjg" frameborder="0" allowfullscreen></iframe>
+    <iframe src="https://www.youtube-nocookie.com/embed/-wjOY4i6mjg" frameborder="0" allowfullscreen></iframe>
     </div>
 </div>

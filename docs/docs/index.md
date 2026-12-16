@@ -18,6 +18,6 @@ The best way to get a feeling of what OpenCloning can do is to watch this demo v
 
 <div class="video-sizer">
     <div class="video-wrapper">
-    <iframe src="https://www.youtube.com/embed/n0hedzvpW88" frameborder="0" allowfullscreen></iframe>
+    <iframe src="https://www.youtube-nocookie.com/embed/n0hedzvpW88" frameborder="0" allowfullscreen></iframe>
     </div>
 </div>
