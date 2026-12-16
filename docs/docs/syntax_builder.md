@@ -70,7 +70,7 @@ For each part, you can define:
 - **Name**: the human‑readable name of the part (e.g. `Promoter`, `CDSx`).
 - **Info**: an optional longer description.
 - **Glyph**: the icon that will be associated with the part in the assembly representation. They are taken from the [SBOL-visual glyphs](https://sbolstandard.org/visual-glyphs/). If you want to add more options, reach out via [email](mailto:manuel.lera-ramirez@ucl.ac.uk).
-- **Left / right overhangs**: the 4‑bp sequences that define where this part can connect to its neighbours in the assembly graph.
+- **Left / right overhangs**: sequences of at least 3 DNA bases (ACGT) that define where this part can connect to its neighbours in the assembly graph.
 - **Left / right inside**: if your parts always include a particular sequence (primer binding, restriction site, etc.) on their left or right end, you can add it here.
 - **Left / right codon start**: if you want to indicate that the overhangs or inside sequences should be in a particular translation frame, you can change the starting codon here.
 - **Color**: the color used to display the part in maps and diagrams. These can be hex colors or named colors, but they must be valid [CSS colors](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value). I recommend using [this website](https://htmlcolorcodes.com/image-color-picker/), which lets you pick several colors at once, and copy their hex codes.
@@ -81,7 +81,7 @@ Below is an example illustrating the meaning of the different options for the `C
 ![Screenshot showing the OpenCloning Syntax Builder](assets/syntax_builder/syntax_builder_parts_example.png)
 </div>
 
-You can also download the parts as a tabular file, if you prefer to edit in a spreadsheet rather than the interface by clicking on `Download parts table`.
+You can also download the parts as a tabular file, if you prefer to edit in a spreadsheet rather than the interface by clicking on `Download Parts Table`.
 
 
 !!! info "IMPORTANT: You do not have to define EVERY possible overhang combination"
@@ -90,12 +90,12 @@ You can also download the parts as a tabular file, if you prefer to edit in a sp
 
 #### Validation
 
-The app checks a handful of things to make sure the syntax is valid:
+The app checks that the parts make a valid syntax: a single circular assembly, which can have internal branching paths. If they don't, it shows a warning (it does not stop you from going to the next step):
 
-* All overhangs are connected.
-* Only one main circular assemble is defined, which can have internal branching paths, but not two separate cycles.
+* Parts that are not part of a complete assembly.
+* Overhangs that cannot be reached from the first overhang. This happens, for instance, if the parts form two separate cycles.
 
-If you struggle to understand why you are getting an error about cycles, you can click on `Copy Mermaid String`, and paste it in [Mermaid Live Editor](https://mermaid.live/) to see the graph. That can help identify the problem.
+If you struggle to understand a warning, you can click on `Copy Mermaid String`, and paste it in [Mermaid Live Editor](https://mermaid.live/) to see the graph. That can help identify the problem.
 
 ### Naming overhangs
 
@@ -116,7 +116,7 @@ You can also provide:
 
 > For this to work, you must have selected the correct Assembly enzyme (see above section).
 
-Once you have defined your syntax, you may want to check that it makes sense for the plasmids that are associated with it. You can do this by clicking on `Update linked plasmids` at the bottom of the page.
+Once you have defined your syntax, you may want to check that it makes sense for the plasmids that are associated with it. You can do this by clicking on `Upload linked plasmids`, in the `Linked plasmids` section, and selecting the plasmid files.
 
 {%
     include-markdown "./assembler.md"

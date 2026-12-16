@@ -25,9 +25,9 @@ You can manually annotate a sequence in the `Sequence` tab.
 
 [pLannotate](https://github.com/mmcguffi/pLannotate) is a tool that can automatically annotate sequences with features. It is integrated into OpenCloning, and you can use it to find features in your sequences.
 
-* Go to the `Cloning` tab and click on the plus icon below a sequence to open the form.
-* Select `Annotate features`, then `pLannotate`, then click the `Annotate` button.
-* You will get the annotated sequence as a product, and you can see more info about the annotation in the `See Report` button (above the sequence in the `Cloning` tab).
+* Go to the `Cloning` tab and click on the `Annotate sequence` icon of a sequence (the magic wand icon on the sequence).
+* Select `pLannotate` as the `Annotation tool`, then choose whether to `Replace the current features` (the default) or `Keep the current features`, and click the `Annotate` button.
+* The features are added to the sequence itself: no new sequence is created. You can see more info about the annotation with the `See summary` button, in the box that describes how the sequence was made (above the sequence in the `Cloning` tab).
 
 <div markdown style="max-width: 600px" class="img-container">
 ![Animation showing automatic annotation using pLannotate in OpenCloning](assets/annotation_pLannotate.gif)

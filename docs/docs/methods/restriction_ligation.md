@@ -53,6 +53,8 @@ For that, click on the plus icon below a sequence in the `Cloning` tab and selec
     </div>
 </div>
 
+Then, to ligate the restriction products, click on the plus icon below one of them and select `Ligation (sticky / blunt)`. Select all the fragments to ligate in the `Assembly inputs` field, and click `Submit`. If there are several possible products, choose the one you want as above.
+
 <!--partially-digested-products-start-->
 
 ## Partially digested products / internal restriction sites
