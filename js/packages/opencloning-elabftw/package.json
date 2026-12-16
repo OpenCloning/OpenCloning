@@ -28,6 +28,7 @@
         "registry": "https://registry.npmjs.org/"
     },
     "devDependencies": {
+        "@reduxjs/toolkit": "^2.16.0",
         "lodash-es": "^4.18.1"
     }
 }

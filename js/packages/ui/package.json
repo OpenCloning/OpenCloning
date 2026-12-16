@@ -45,7 +45,7 @@
         "@mui/x-data-grid": "^9.19.0",
         "@opencloning/store": "workspace:*",
         "@opencloning/tg-oss-bio-parsers": "^1.0.3",
-        "@opencloning/tg-oss-ove": "^2.0.3",
+        "@opencloning/tg-oss-ove": "^2.0.4",
         "@opencloning/tg-oss-range-utils": "^1.0.1",
         "@opencloning/tg-oss-sequence-utils": "^1.0.2",
         "@opencloning/utils": "workspace:*",
@@ -57,7 +57,7 @@
         "lodash-es": "^4.18.1"
     },
     "peerDependencies": {
-        "@tanstack/react-query": "^5.108.4",
+        "@tanstack/react-query": "^5.108.7",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
         "react-redux": "^9.3.1"
@@ -66,7 +66,7 @@
         "registry": "https://registry.npmjs.org/"
     },
     "devDependencies": {
-        "@tanstack/react-query": "^5.108.4"
+        "@tanstack/react-query": "^5.108.7"
     },
     "peerDependenciesMeta": {
         "@tanstack/react-query": {
