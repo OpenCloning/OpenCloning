@@ -74,6 +74,11 @@ jobs:
             echo "::error::Invalid docs version '$version': use X.Y, X.Y.Z or dev"
             exit 1
           fi
+          # The deploy publishes whatever the run checked out: only from reviewed code
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != refs/heads/master && "$GITHUB_REF" != refs/tags/* ]]; then
+            echo "::error::Run this workflow from master or a release tag, not $GITHUB_REF"
+            exit 1
+          fi
           if [[ "$version" == dev && "$INPUT_LATEST" == true ]]; then
             echo "::error::dev can't be the latest version"
             exit 1
@@ -104,20 +109,27 @@ jobs:
           if [[ "$VERSION" == dev ]]; then
             "${mike[@]}" deploy "${common[@]}" --title "dev (unreleased)" dev
           elif [[ "$LATEST" == true ]]; then
-            # Redirect aliases: GitHub Pages doesn't serve symlinks reliably, and copies would double the size
-            "${mike[@]}" deploy "${common[@]}" --update-aliases --alias-type redirect "$VERSION" latest
+            # Aliases are redirects (alias_type in mkdocs.yml), for every deploy: mike rewrites a version's
+            # existing aliases each time it deploys it
+            "${mike[@]}" deploy "${common[@]}" --update-aliases "$VERSION" latest
             "${mike[@]}" set-default "${common[@]}" latest
           else
             "${mike[@]}" deploy "${common[@]}" "$VERSION"
           fi
 
-      # The custom domain and the 404 page that redirects unversioned links (old links, and the app's)
-      # to `latest`. mike leaves files at the root of gh-pages alone.
+      # The custom domain, robots.txt and the 404 page that redirects unversioned links (old links, and the
+      # app's) to `latest`. mike leaves files at the root of gh-pages alone.
       - name: Update the files at the root of gh-pages
         run: |
           git worktree add ../gh-pages gh-pages
           cp -r docs/gh-pages-root/. ../gh-pages/
           cd ../gh-pages
+          # Each version has its own sitemap, and `latest` only redirects HTML pages: point to the sitemap of
+          # the version that `latest` stands for (none before the first release)
+          latest_version=$(jq -r '.[] | select(.aliases | index("latest")) | .version' versions.json)
+          if [[ -n "$latest_version" ]]; then
+            echo "Sitemap: https://docs.opencloning.org/${latest_version}/sitemap.xml" >> robots.txt
+          fi
           git add -A
           if git diff --cached --quiet; then
             echo "Root files already up to date"

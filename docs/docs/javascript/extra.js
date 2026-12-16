@@ -21,5 +21,5 @@ footer.appendChild(message)
 
 const editIcon = document.querySelector('a[title="Edit this page"]')
 const editMessage = document.createElement('span')
-editMessage.textContent = 'Found a mistake? Fix it in on GitHub!'
+editMessage.textContent = 'Found a mistake? Fix it on GitHub!'
 editIcon.insertBefore(editMessage, editIcon.firstChild)

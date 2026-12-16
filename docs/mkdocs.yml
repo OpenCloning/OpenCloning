@@ -31,6 +31,10 @@ extra_javascript:
   - javascript/extra.js
 
 plugins:
+  # mike adds itself when it deploys; listed here for its settings, which every mike command then uses.
+  # Redirect aliases (`latest`): GitHub Pages doesn't serve symlinks reliably, and copies would double the size.
+  - mike:
+      alias_type: redirect
   - search
   - macros
   - include-markdown

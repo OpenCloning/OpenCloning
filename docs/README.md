@@ -30,10 +30,10 @@ The site is versioned with [mike](https://github.com/jimporter/mike): one versio
 
 - A push to `master` that changes the docs updates `dev`.
 - A release updates its `X.Y` version and `latest`.
-- Running the workflow by hand deploys any version.
+- Running the workflow by hand (from `master` or a release tag) deploys any version.
 
-`gh-pages-root/` holds the files copied to the root of the `gh-pages` branch (the custom domain and a 404 page
-that redirects unversioned links to `latest`).
+`gh-pages-root/` holds the files copied to the root of the `gh-pages` branch: the custom domain, `robots.txt`
+(the deploy adds the sitemap of the `latest` version to it) and a 404 page that redirects unversioned links to `latest`.
 
 ## Adding content
 

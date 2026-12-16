@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# The Sitemap line is added when deploying (.github/workflows/docs-deploy.yml)
