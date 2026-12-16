@@ -75,12 +75,12 @@ docker run -p 8000:8000 manulera/opencloning
 
 This repository contains the whole application:
 
-* [`python/`](python/): the backend, a web API built with FastAPI, and the Python packages (`opencloning`, `opencloning-db`, `opencloning-cli`, `opencloning-mcp`). See its [README](python/README.md).
-* [`js/`](js/): the frontend, a React application (the "family tree builder" that you see in your browser), and the `@opencloning/*` npm packages. See its [README](js/README.md).
+* [`python/`](https://github.com/OpenCloning/OpenCloning/tree/master/python): the backend, a web API built with FastAPI, and the Python packages (`opencloning`, `opencloning-db`, `opencloning-cli`, `opencloning-mcp`). See its [README](https://github.com/OpenCloning/OpenCloning/blob/master/python/README.md).
+* [`js/`](https://github.com/OpenCloning/OpenCloning/tree/master/js): the frontend, a React application (the "family tree builder" that you see in your browser), and the `@opencloning/*` npm packages. See its [README](https://github.com/OpenCloning/OpenCloning/blob/master/js/README.md).
 
 ### Development
 
-The easiest way to work on the code is the dev container in [`.devcontainer/`](.devcontainer/) (see its [README](.devcontainer/README.md)), which has everything installed. Common tasks are recipes in the [`justfile`](justfile); run `just` to list them, for example:
+The easiest way to work on the code is the dev container in [`.devcontainer/`](https://github.com/OpenCloning/OpenCloning/tree/master/.devcontainer) (see its [README](https://github.com/OpenCloning/OpenCloning/blob/master/.devcontainer/README.md)), which has everything installed. Common tasks are recipes in the [`justfile`](https://github.com/OpenCloning/OpenCloning/blob/master/justfile); run `just` to list them, for example:
 
 ```bash
 just install        # install Python and JS dependencies

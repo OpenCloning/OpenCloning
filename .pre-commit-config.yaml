@@ -25,6 +25,8 @@ repos:
     hooks:
       - id: trailing-whitespace
         exclude: ^js/apps/opencloning/public/examples/
+        # keep the two trailing spaces that mark a line break in markdown
+        args: [--markdown-linebreak-ext=md]
       - id: check-yaml
       - id: end-of-file-fixer
         exclude: ^js/apps/opencloning/public/examples/
