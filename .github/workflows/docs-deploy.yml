@@ -3,7 +3,8 @@
 # mike commits each built version into a folder of the `gh-pages` branch, which lives in
 # OpenCloning/OpenCloning_docs (served by GitHub Pages) rather than in this repo, so that clones of the
 # monorepo don't download a copy of the site per version. Pushing there needs the DOCS_PAGES_TOKEN secret:
-# a fine-grained token with Contents read/write on OpenCloning_docs only.
+# a fine-grained token with Contents read/write on OpenCloning_docs only, stored in the `docs` environment,
+# whose deployment rules let only master and release tags use it.
 #
 # - Push to master that changes the docs: deploys `dev` (unreleased docs, docs.opencloning.org/dev/).
 # - Release (called from release.yml): deploys X.Y and moves the `latest` alias (the default version) to it.
@@ -44,10 +45,15 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # Every deploy is a commit on gh-pages: run them one at a time, and never cancel one halfway
+    # Holds DOCS_PAGES_TOKEN (see the top of this file)
+    environment: docs
+    # Every deploy is a commit on gh-pages: run them one at a time, and never cancel one halfway.
+    # queue: max keeps every waiting deploy: by default only the last one waits, so a dev deploy could
+    # replace a release one
     concurrency:
       group: docs-deploy
       cancel-in-progress: false
+      queue: max
     env:
       PAGES_REPO: OpenCloning/OpenCloning_docs
     steps:
