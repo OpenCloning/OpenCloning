@@ -31,6 +31,7 @@
         "registry": "https://registry.npmjs.org/"
     },
     "devDependencies": {
+        "@reduxjs/toolkit": "^2.16.0",
         "@tanstack/react-query": "^5.108.7"
     }
 }
