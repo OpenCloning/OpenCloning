@@ -18,6 +18,15 @@ import GithubCornerRight from './GithubCornerRight';
 
 const { setCurrentTab } = cloningActions;
 
+// The guided tours are in the build only when VITE_ENABLE_GUIDED_TOURS is 'true' (see js/README.md): otherwise the
+// condition is false at build time, and the bundler leaves out ToursSideTab, the tours and driver.js. This is the
+// only import of the tours: keep it that way, or they end up in every build.
+const ToursSideTab = import.meta.env.VITE_ENABLE_GUIDED_TOURS === 'true' ? React.lazy(() => import('./ToursSideTab').catch((e) => {
+    // Without the tab, the app still works: a failed import would otherwise unmount it
+    console.error('Could not load the guided tours', e);
+    return { default: () => null };
+  })) : null;
+
 const DOCUMENTATION_URL = 'https://docs.opencloning.org';
 const GITHUB_URL = 'https://github.com/OpenCloning/OpenCloning';
 
@@ -201,6 +210,8 @@ function MainAppBar() {
       <FeedbackDialog open={openFeedbackDialog} setOpen={setOpenFeedbackDialog} />
       {openCloningStrategyDialog && <DownloadCloningStrategyDialog open={openCloningStrategyDialog} setOpen={setOpenCloningStrategyDialog} />}
       <VersionDialog open={openVersionDialog} setOpen={setOpenVersionDialog} />
+      {/* The guided tours, on the left edge of the page */}
+      {ToursSideTab && <React.Suspense fallback={null}><ToursSideTab /></React.Suspense>}
     </AppBar>
   );
 }

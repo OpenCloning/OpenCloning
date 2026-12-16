@@ -74,16 +74,16 @@ function MainSequenceCheckBox({ id }) {
       </Tooltip>
       {/* Always shown: primers can be mapped without pLannotate */}
       <Tooltip title="Annotate sequence" placement="top">
-        <AnnotateIcon onClick={() => setAnnotateDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
+        <AnnotateIcon onClick={() => setAnnotateDialogOpen(true)} type="button" data-tour="annotate-sequence" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
       </Tooltip>
       <Tooltip title="Change name" placement="top">
-        <EditIcon onClick={() => setEditNameDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
+        <EditIcon onClick={() => setEditNameDialogOpen(true)} type="button" data-tour="rename-sequence" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
       </Tooltip>
       <Tooltip title={tooltipText} placement="top">
-        <VisibilityIcon onClick={toggleMain} type="button" className="node-corner-icon" sx={{ cursor: 'pointer', color: (id === mainSequenceId) ? 'success.main' : 'action.active', '&:hover': { filter: 'brightness(70%)' } }} />
+        <VisibilityIcon onClick={toggleMain} type="button" data-tour="view-sequence" className="node-corner-icon" sx={{ cursor: 'pointer', color: (id === mainSequenceId) ? 'success.main' : 'action.active', '&:hover': { filter: 'brightness(70%)' } }} />
       </Tooltip>
       <Tooltip title="Download sequence" placement="top">
-        <DownloadIcon onClick={() => setDownloadDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
+        <DownloadIcon onClick={() => setDownloadDialogOpen(true)} type="button" data-tour="download-sequence" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
       </Tooltip>
     </Box>
   );

@@ -25,7 +25,13 @@ function NewSourceBox({ inputSequencesIds = [] }) {
   };
   const tooltipText = <div className="tooltip-text">Add source</div>;
   return (
-    <IconButton type="submit" sx={{ height: 'fit-content' }} onClick={onClick}>
+    <IconButton
+      type="submit"
+      sx={{ height: 'fit-content' }}
+      onClick={onClick}
+      // Either the box at the end of the tree, that starts a new lane, or the one under a sequence, that uses it as input
+      data-tour={inputSequencesIds.length === 0 ? 'add-source' : 'use-sequence'}
+    >
       <Tooltip title={tooltipText} placement="bottom">
         <AddCircleIcon sx={{ fontSize: '1.8em' }} className="node-corner-icon" color="success" />
       </Tooltip>

@@ -32,6 +32,13 @@ function PrimerList() {
     setAddingPrimer(false);
   };
   const editingPrimer = primers.find((p) => p.id === editingPrimerId);
+  // The primer was removed while the user edited it (e.g. a cloning strategy was loaded, or a tour cleared it):
+  // close the form, or it would open again for a new primer that gets the same id
+  React.useEffect(() => {
+    if (editingPrimerId !== null && !editingPrimer) {
+      setEditingPrimerId(null);
+    }
+  }, [editingPrimerId, editingPrimer]);
   const switchAddingPrimer = () => setAddingPrimer(!addingPrimer);
   // We don't allow used primers to be deleted
   const primerIdsInUse = useSelector(
@@ -51,7 +58,7 @@ function PrimerList() {
         <RequestStatusWrapper requestStatus={primerDetailsRequestStatus} retry={() => { retryGetPrimerDetails(); retryGetPCRDetails(); }}>
           <RequestStatusWrapper requestStatus={pcrDetailsRequestStatus} retry={retryGetPCRDetails} />
         </RequestStatusWrapper>
-        <Table size="small">
+        <Table size="small" data-tour="primer-table">
           <TableHead>
             <TableRow sx={{ whiteSpace: 'nowrap' }}>
               <TableCell sx={{ width: '15%' }} />
@@ -77,7 +84,7 @@ function PrimerList() {
         </Table>
       </Box>
       <Box className="primer-form-container" sx={containerSx}>
-        {(editingPrimerId && (
+        {(editingPrimer && (
           <PrimerForm
             key="primer-edit"
             submitPrimer={editPrimer}
@@ -104,6 +111,7 @@ function PrimerList() {
               <ButtonGroup>
               <Button
                 onClick={switchAddingPrimer}
+                data-tour="add-primer"
               >
                 Add Primer
               </Button>

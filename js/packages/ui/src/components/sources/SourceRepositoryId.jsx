@@ -296,7 +296,7 @@ function SourceRepositoryId({ source, requestStatus, sendSourceRequest }) {
   const helperText = error || (repositoryMeta?.example && `Example: ${repositoryMeta.example}`);
   return (
     <>
-      <FormControl fullWidth>
+      <FormControl fullWidth data-tour="repository-select">
         <InputLabel id={`select-repository-${sourceId}-label`}>Select repository</InputLabel>
         <Select
           value={repositoryType}

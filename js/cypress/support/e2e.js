@@ -22,5 +22,13 @@ import './common-tests';
 
 addClerkCommands({ Cypress, cy });
 
+// The hint that invites first-time users to take a guided tour (see ToursSideTab) would show in every test,
+// over the page: tests that check it expose `showToursHint`
+Cypress.on('window:before:load', (win) => {
+  if (!Cypress.expose('showToursHint')) {
+    win.localStorage.setItem('opencloning-tours-hint-dismissed', 'true');
+  }
+});
+
 // Alternatively you can use CommonJS syntax:
 // require('./commands')
