@@ -7,7 +7,7 @@ description: Guide to planning CRISPR-HDR (Homology Directed Repair) genome engi
 ## What is CRISPR-HDR?
 
 * CRISPR-HDR (Homology Directed Repair) is a method of genome engineering that uses CRISPR-Cas9 to cut the genome at a specific sequence, and then use homology to repair the cut from a donor sequence that is transformed into the cell.
-* The cutting specificity is given by gRNAs, that recognize a specific sequence in the genome through their protospacer, and recruit Cas9 to the site through their protospacer adjacent motif (PAM).
+* The cutting specificity is given by gRNAs, which bind to a specific sequence in the genome (the protospacer) and bring Cas9 to it. Cas9 only cuts if the protospacer is followed by a short sequence in the genome, the protospacer adjacent motif (PAM, `NGG` for the most common Cas9).
 * The Cas9 nuclease then cuts the genome at the protospacer sequence
 * The homology arms of the donor sequence are used to repair the cut, which is then integrated into the genome.
 

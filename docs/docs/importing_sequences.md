@@ -17,7 +17,7 @@ You can load sequences into OpenCloning from many places. You can either drag-an
 The easiest way to load your files is to drag and drop your files into the application. You can drop:
 
 * Multiple sequence files: FASTA (`.fasta`, `.fa`), GenBank (`.gb`, `.gbk`), SnapGene (`.dna`), ApE (`.ape`).
- > ⚠️ If a FASTA or GenBank file dropped contains multiple sequences, only the first one will be loaded.
+ > If a FASTA or GenBank file contains multiple sequences, all of them are loaded.
 * A single `.json` or `.zip` file containing a cloning strategy (see [exporting docs](./exporting.md#download-cloning-history)).
 * If you import a single `.dna` file, OpenCloning will try to parse the SnapGene history. If it does not contain manual edits (only cloning steps), it will be able to do so.
 
