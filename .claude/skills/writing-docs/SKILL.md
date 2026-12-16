@@ -13,7 +13,7 @@ The site is a [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/
 - `docs/CONTRIBUTING.md`: more examples (banners, footer tips, search).
 
 Check every change with `just docs-build`: a strict build, as CI runs it, that fails on broken links
-and missing images (a page missing from `nav` is only reported). `just docs-serve` serves the site on port 8002.
+and missing images (a page missing from `nav` is only reported). `just docs-serve` serves the site on port 8003.
 
 ## Text written once
 

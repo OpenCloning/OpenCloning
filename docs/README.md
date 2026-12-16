@@ -18,7 +18,7 @@ From the root of the repository (the dependencies are the `docs` group of the [u
 just docs-serve
 ```
 
-Go to http://localhost:8002/ and you should see the page; it updates as you edit. `just docs-build` builds the
+Go to http://localhost:8003/ and you should see the page; it updates as you edit. `just docs-build` builds the
 site in strict mode, as CI does, which fails on broken links and missing images.
 
 ## Versions and deployment
@@ -41,4 +41,5 @@ There is some extra info in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Content license
 
-The content of this website is licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0).
+The content of this website is licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0),
+except the figures credited to others, which keep their own license (given in their caption).

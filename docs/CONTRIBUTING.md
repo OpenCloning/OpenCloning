@@ -51,9 +51,11 @@ For a youtube video, replace the last bit of the url (`zyB7wpZypRQ` in the examp
 
 To set the size of images, the best solution I have found is below. Note the usage of the `markdown` attribute in the div, this is so that the markdown inside the div is rendered as markdown and not plain text.
 
-<div markdown style="max-width: 400px">
-      ![](assets/diploid_genotype.png)
+```html
+<div markdown style="max-width: 400px" class="img-container">
+![Screenshot of the settings menu](assets/settings.png)
 </div>
+```
 
 ## Adding a tip to the footer
 

@@ -1,5 +1,5 @@
 ---
-description: Learn how to use polymerase extension of overhangs in OpenCloning. Fill in 3' overhangs of partially double-stranded molecules with DNA polymerase, typically used after oligonucleotide hybridization.
+description: Learn how to use polymerase extension of overhangs in OpenCloning. Fill in 5' overhangs of partially double-stranded molecules with DNA polymerase, typically used after oligonucleotide hybridization.
 ---
 
 # Polymerase extension of overhangs

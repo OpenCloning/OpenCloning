@@ -13,6 +13,7 @@
     8000,
     8001,
     8002,
+    8003,
     3000
   ],
   "portsAttributes": {
@@ -24,6 +25,9 @@
     },
     "8002": {
       "label": "MCP server"
+    },
+    "8003": {
+      "label": "docs site"
     },
     "3000": {
       "label": "opencloning frontend"

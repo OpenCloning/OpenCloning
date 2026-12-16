@@ -111,11 +111,11 @@ cypress-open *args:
     fi
     yarn cypress open {{args}}
 
-# Docs site dev server (8002), reloads as you edit
+# Docs site dev server (8003), reloads as you edit
 [working-directory: 'python']
 [group('docs')]
 docs-serve *args:
-    uv run mkdocs serve -f ../docs/mkdocs.yml -a localhost:8002 {{args}}
+    uv run mkdocs serve -f ../docs/mkdocs.yml -a localhost:8003 {{args}}
 
 # Build the docs site in strict mode, as CI does (fails on broken links and missing images)
 [working-directory: 'python']
