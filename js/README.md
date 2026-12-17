@@ -144,6 +144,10 @@ The URL of the OpenCloning MCP server (used to load strategies via `?source=mcp&
 
 The guided tours (the tab on the left edge of the page) are in the app only when the env var `VITE_ENABLE_GUIDED_TOURS` is `true` at build time: in a `.env` file, or as a docker build argument (`--build-arg VITE_ENABLE_GUIDED_TOURS=true`). Otherwise their code, and driver.js, are left out of the build. The dev server (`yarn start`) has them on, from `apps/opencloning/.env.development`: set `VITE_ENABLE_GUIDED_TOURS=false` in the shell to turn them off.
 
+### Privacy policy
+
+When the env var `VITE_PRIVACY_POLICY_URL` is set at build time, the About menu links to it. The public instance sets it to the docs page (`docs/docs/privacy.md`), which describes what that instance collects: when you add an external service or analytics event, update that page. Leave it unset for other instances, whose operator has their own policy.
+
 ### Recording video with cypress
 
 ```

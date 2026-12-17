@@ -29,6 +29,9 @@ const ToursSideTab = import.meta.env.VITE_ENABLE_GUIDED_TOURS === 'true' ? React
 
 const DOCUMENTATION_URL = 'https://docs.opencloning.org';
 const GITHUB_URL = 'https://github.com/OpenCloning/OpenCloning';
+// Set at build time for the public instance only (see js/README.md): a self-hosted instance has its own operator,
+// so it must not link to the policy of the public one
+const PRIVACY_POLICY_URL = import.meta.env.VITE_PRIVACY_POLICY_URL;
 
 // rem, not em or unitless: the height of the app bar must not depend on the page's body font
 // (OpenCloning.jsx subtracts a fixed app bar height from 100vh)
@@ -104,6 +107,7 @@ function MainAppBar() {
     { display: 'GitHub repository', href: GITHUB_URL },
     { display: 'Demo videos', href: 'https://www.youtube.com/watch?v=n0hedzvpW88&list=PLpv3x-ensLZkJToD2E6ejefADmHcUPYSJ&index=1' },
     { display: 'App version', onClick: () => setOpenVersionDialog(true) },
+    ...(PRIVACY_POLICY_URL ? [{ display: 'Privacy policy', href: PRIVACY_POLICY_URL }] : []),
   ];
 
   const onFileChange = async (event) => {

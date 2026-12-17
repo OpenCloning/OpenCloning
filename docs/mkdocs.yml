@@ -36,6 +36,12 @@ plugins:
   - mike:
       alias_type: redirect
   - search
+  # Downloads external assets (the Google Fonts of the theme) at build time and serves them from the site, so
+  # visitors' browsers don't contact Google (see privacy.md). Umami's script is left alone: self-hosted, it would
+  # send the analytics to this site instead of to Umami. The YouTube embeds use youtube-nocookie.com.
+  - privacy:
+      assets_exclude:
+        - cloud.umami.is/*
   - macros
   - include-markdown
 
@@ -81,5 +87,6 @@ nav:
   - Templates: templates.md
   - Running your own instance: running_your_own_instance.md
   - Contributing: contributing.md
+  - Privacy policy: privacy.md
   - Misc:
     - How does GoldenBraid assembly work?: goldenbraid.md

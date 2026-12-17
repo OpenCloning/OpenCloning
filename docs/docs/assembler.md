@@ -10,7 +10,7 @@ The OpenCloning Assembler is a tool that allows you to clone with MoClo and Gold
 
 <div class="video-sizer">
     <div class="video-wrapper">
-    <iframe src="https://www.youtube.com/embed/ecd9WUIz6O8" frameborder="0" allowfullscreen></iframe>
+    <iframe src="https://www.youtube-nocookie.com/embed/ecd9WUIz6O8" frameborder="0" allowfullscreen></iframe>
     </div>
 </div>
 

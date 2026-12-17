@@ -270,6 +270,7 @@ jobs:
           VITE_UMAMI_WEBSITE_ID: ${{ secrets.VITE_UMAMI_WEBSITE_ID }}
           VITE_MCP_SERVER_URL: https://mcp.opencloning.org
           VITE_ENABLE_GUIDED_TOURS: 'true'
+          VITE_PRIVACY_POLICY_URL: https://docs.opencloning.org/latest/privacy/
         run: yarn build
       - name: Publish to Netlify
         working-directory: js

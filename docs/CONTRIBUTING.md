@@ -39,12 +39,12 @@ Are generated with the following code:
 
 See the examples in the markdown files in the `docs` folder. Do not use `index.md` as the example, because the paths to things in that file work differently from others.
 
-For a youtube video, replace the last bit of the url (`zyB7wpZypRQ` in the example below) by the id of the video. You can get this id from the youtube url, for instance, for the url `https://www.youtube.com/watch?v=K5DmS35mw40&t=268s&ab_channel=PomBase`, the id is `K5DmS35mw40`.
+For a youtube video, replace the last bit of the url (`zyB7wpZypRQ` in the example below) by the id of the video. You can get this id from the youtube url, for instance, for the url `https://www.youtube.com/watch?v=K5DmS35mw40&t=268s&ab_channel=PomBase`, the id is `K5DmS35mw40`. Keep the `youtube-nocookie.com` address: YouTube then sets no cookies until the video is played (see the privacy policy, `docs/privacy.md`).
 
 ```html
 <div class="video-sizer">
     <div class="video-wrapper">
-    <iframe src="https://www.youtube.com/embed/zyB7wpZypRQ" frameborder="0" allowfullscreen></iframe>
+    <iframe src="https://www.youtube-nocookie.com/embed/zyB7wpZypRQ" frameborder="0" allowfullscreen></iframe>
     </div>
 </div>
 ```

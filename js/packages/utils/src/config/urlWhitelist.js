@@ -1,5 +1,8 @@
 /* istanbul ignore file */
 
+// The privacy policy of the public instance (docs/docs/privacy.md) lists the services that the browser contacts:
+// update it with this list
+
 export default [
   // GitHub repository for OpenCloning templates
   'https://assets.opencloning.org/OpenCloning-submission',
