@@ -1,7 +1,10 @@
 name: Semantic PR Title
 
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on public repositories by default
+# (https://gh.io/securely-using-pull_request_target), and this check only reads the PR title, which needs no
+# write token or secrets.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
