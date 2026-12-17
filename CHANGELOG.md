@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.1](https://github.com/OpenCloning/OpenCloning/compare/v3.3.0...v3.3.1) (2026-12-17)
+
+
+### Performance Improvements
+
+* release the tg-oss upgrade with faster alignment selection, and dedupe yarn.lock ([#336](https://github.com/OpenCloning/OpenCloning/issues/336)) ([6a72411](https://github.com/OpenCloning/OpenCloning/commit/6a7241189bdc6e15e2d10a2d0397bd34a6362921))
+
 ## [3.3.0](https://github.com/OpenCloning/OpenCloning/compare/v3.2.0...v3.3.0) (2026-12-17)
 
 
