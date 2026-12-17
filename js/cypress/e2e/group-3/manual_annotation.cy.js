@@ -17,12 +17,12 @@ describe('Test manual annotation', () => {
     cy.get('[data-testid="annotation-changed-alert"]').should('exist');
 
     // Undo - redo
-    cy.get('span[data-test="veRedoTool"]').parent().should('have.class', 'bp3-disabled');
+    cy.get('span[data-test="veRedoTool"]').parent().should('have.class', 'bp6-disabled');
     cy.get('span[data-test="veUndoTool"]').click({force: true});
     cy.get('[data-testid="annotation-changed-alert"]').should('not.exist');
     cy.get('.veLabelText').should('not.exist');
 
-    cy.get('span[data-test="veUndoTool"]').parent().should('have.class', 'bp3-disabled');
+    cy.get('span[data-test="veUndoTool"]').parent().should('have.class', 'bp6-disabled');
     cy.get('span[data-test="veRedoTool"]').click({force: true});
     cy.get('[data-testid="annotation-changed-alert"]').should('exist');
     cy.get('.veLabelText').contains('feature_name').should('exist');
@@ -34,7 +34,7 @@ describe('Test manual annotation', () => {
     // Going back to sequence tab should have kept the feature and history
     cy.get('svg[data-testid="VisibilityIcon"]').click();
     cy.get('.veLabelText').contains('feature_name').should('exist');
-    cy.get('span[data-test="veRedoTool"]').parent().should('have.class', 'bp3-disabled');
+    cy.get('span[data-test="veRedoTool"]').parent().should('have.class', 'bp6-disabled');
     cy.get('span[data-test="veUndoTool"]').parent().should('not.be.disabled');
 
     // Save the history
@@ -56,8 +56,8 @@ describe('Test manual annotation', () => {
     cy.get('[data-testid="annotation-changed-alert"] button').contains('Cancel').click();
     cy.get('[data-testid="annotation-changed-alert"]').should('not.exist');
     cy.get('.veLabelText').should('not.exist');
-    cy.get('span[data-test="veRedoTool"]').parent().should('have.class', 'bp3-disabled');
-    cy.get('span[data-test="veUndoTool"]').parent().should('have.class', 'bp3-disabled');
+    cy.get('span[data-test="veRedoTool"]').parent().should('have.class', 'bp6-disabled');
+    cy.get('span[data-test="veUndoTool"]').parent().should('have.class', 'bp6-disabled');
     cy.get('.veLabelText').should('not.exist');
   });
   it('Switching sequences removes editor history', () => {
@@ -69,8 +69,8 @@ describe('Test manual annotation', () => {
     changeTab('Cloning');
     cy.get('li#sequence-2 svg[data-testid="VisibilityIcon"]').click();
     cy.get('.cloning-history .veLabelText').should('not.exist');
-    cy.get('span[data-test="veRedoTool"]').parent().should('have.class', 'bp3-disabled');
-    cy.get('span[data-test="veUndoTool"]').parent().should('have.class', 'bp3-disabled');
+    cy.get('span[data-test="veRedoTool"]').parent().should('have.class', 'bp6-disabled');
+    cy.get('span[data-test="veUndoTool"]').parent().should('have.class', 'bp6-disabled');
   });
   it('Initially does not show annotation changed alert', () => {
     changeTab('Sequence');

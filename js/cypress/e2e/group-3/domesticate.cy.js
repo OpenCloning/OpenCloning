@@ -16,7 +16,7 @@ describe('Domesticate flow', () => {
 
     // Right-click ase1 feature and open the domesticate dialog
     cy.contains('.veLabelText', 'ase1').trigger("contextmenu", { force: true });
-    cy.get('a.bp3-menu-item').contains('Domesticate (experimental)').click();
+    cy.get('a.bp6-menu-item').contains('Domesticate (experimental)').click();
     cy.get('.MuiDialog-root').contains('Domesticate (experimental)').should('be.visible');
 
     // Fill minimum required fields for a valid submit

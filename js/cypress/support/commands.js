@@ -247,15 +247,15 @@ Cypress.Commands.add('sequenceEditorCreateFeature', (name, start, end, isPrimer 
   cy.get(`.veAxisTick[data-test="${start}"]`).first().click({ force: true });
   cy.get(`.veAxisTick[data-test="${end}"]`).first().click({ force: true, shiftKey: true });
   cy.get('div.veSelectionLayer').rightclick();
-  cy.get('.bp3-submenu').contains('Create').trigger('mouseover');
-  cy.get('a.bp3-menu-item').contains(isPrimer ? 'New Primer' : 'New Feature').click();
-  cy.get('.bp3-dialog input').first().type(name, { delay: 0 });
-  cy.get('.bp3-dialog button[type="submit"]').click();
+  cy.get('.bp6-submenu').contains('Create').trigger('mouseover');
+  cy.get('a.bp6-menu-item').contains(isPrimer ? 'New Primer' : 'New Feature').click();
+  cy.get('.bp6-dialog input').first().type(name, { delay: 0 });
+  cy.get('.bp6-dialog button[type="submit"]').click();
 });
 
 Cypress.Commands.add('sequenceEditorDeleteFeature', (name) => {
   cy.get('g').filter(`:contains("${name}")`).rightclick();
-  cy.get('a.bp3-menu-item').contains('Delete Feature').click();
+  cy.get('a.bp6-menu-item').contains('Delete Feature').click();
 });
 
 Cypress.Commands.add('sequenceEditorChangeTab', (tabName) => {
