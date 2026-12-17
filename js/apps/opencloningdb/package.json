@@ -31,6 +31,6 @@
     "seguid": "patch:seguid@npm%3A0.2.0#~/.yarn/patches/seguid-npm-0.2.0-77bfeb023a.patch"
   },
   "devDependencies": {
-    "@zip.js/zip.js": "^2.25.1"
+    "@zip.js/zip.js": "^2.27.0"
   }
 }
