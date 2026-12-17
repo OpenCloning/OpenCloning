@@ -45,7 +45,7 @@
         "@mui/x-data-grid": "^9.19.0",
         "@opencloning/store": "workspace:*",
         "@opencloning/tg-oss-bio-parsers": "^1.0.3",
-        "@opencloning/tg-oss-ove": "^2.0.4",
+        "@opencloning/tg-oss-ove": "^2.0.5",
         "@opencloning/tg-oss-range-utils": "^1.0.1",
         "@opencloning/tg-oss-sequence-utils": "^1.0.2",
         "@opencloning/utils": "workspace:*",

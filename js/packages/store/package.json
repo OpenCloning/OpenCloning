@@ -16,7 +16,7 @@
     },
     "dependencies": {
         "@opencloning/tg-oss-bio-parsers": "^1.0.3",
-        "@opencloning/tg-oss-ove": "^2.0.4",
+        "@opencloning/tg-oss-ove": "^2.0.5",
         "@opencloning/tg-oss-range-utils": "^1.0.1",
         "@opencloning/tg-oss-ui": "^1.0.4",
         "@opencloning/utils": "workspace:*",

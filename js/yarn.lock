@@ -1653,7 +1653,7 @@ __metadata:
   resolution: "@opencloning/store@workspace:packages/store"
   dependencies:
     "@opencloning/tg-oss-bio-parsers": "npm:^1.0.3"
-    "@opencloning/tg-oss-ove": "npm:^2.0.4"
+    "@opencloning/tg-oss-ove": "npm:^2.0.5"
     "@opencloning/tg-oss-range-utils": "npm:^1.0.1"
     "@opencloning/tg-oss-ui": "npm:^1.0.4"
     "@opencloning/utils": "workspace:*"
@@ -1694,9 +1694,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-ove@npm:^2.0.4":
-  version: 2.0.4
-  resolution: "@opencloning/tg-oss-ove@npm:2.0.4"
+"@opencloning/tg-oss-ove@npm:^2.0.5":
+  version: 2.0.5
+  resolution: "@opencloning/tg-oss-ove@npm:2.0.5"
   dependencies:
     "@blueprintjs/core": "npm:3.54.0"
     "@hello-pangea/dnd": "npm:16.2.0"
@@ -1736,7 +1736,7 @@ __metadata:
     reselect: "npm:^4.1.7"
     tg-use-local-storage-state: "npm:^16.0.3"
     use-debounce: "npm:^8.0.4"
-  checksum: 10/d926b8d3df85fe5c734d0c4d3d65a9950702dbb0004398b10e48e82330105e866ddb09f88354a8db7abbae1ed4d8355062a0905b4408b6a128b1d995b122b850
+  checksum: 10/39a9502eab25c91d7c7a34fd6acf6afc3fe1ede957d6e44bdd042b7aa7facf8b13978fa6e505f1826771dc497de8372fe0bcee080088e2a4825973e3d5d72e52
   languageName: node
   linkType: hard
 
@@ -1813,7 +1813,7 @@ __metadata:
     "@mui/x-data-grid": "npm:^9.19.0"
     "@opencloning/store": "workspace:*"
     "@opencloning/tg-oss-bio-parsers": "npm:^1.0.3"
-    "@opencloning/tg-oss-ove": "npm:^2.0.4"
+    "@opencloning/tg-oss-ove": "npm:^2.0.5"
     "@opencloning/tg-oss-range-utils": "npm:^1.0.1"
     "@opencloning/tg-oss-sequence-utils": "npm:^1.0.2"
     "@opencloning/utils": "workspace:*"
