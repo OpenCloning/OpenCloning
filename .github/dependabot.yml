@@ -1,7 +1,8 @@
 # Commit prefixes make the PR titles conventional commits (required by semantic-pr-title.yml):
 # runtime dependencies use `deps` (a patch release, listed under "Dependencies" by release-please),
 # dev dependencies use `chore` (no release).
-# Minor and patch updates are grouped into one PR per ecosystem; major updates get their own PRs.
+# Minor and patch updates are grouped into one PR per ecosystem; major updates get their own PRs,
+# except those of packages that must move together (react-major below).
 version: 2
 updates:
   # Python dependencies (uv workspace in python/)
@@ -25,6 +26,12 @@ updates:
       prefix: "deps"
       prefix-development: "chore"
     groups:
+      # react and react-dom only work at the same version, so a major bump of one is useless without
+      # the other. A dependency goes to the first group it matches: this one must stay above
+      # js-minor-patch, and only takes majors, so their minor and patch updates stay in js-minor-patch.
+      react-major:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: ["major"]
       js-minor-patch:
         update-types: ["minor", "patch"]
 
