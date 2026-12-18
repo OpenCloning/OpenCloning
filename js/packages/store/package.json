@@ -15,10 +15,10 @@
         "directory": "js/packages/store"
     },
     "dependencies": {
-        "@opencloning/tg-oss-bio-parsers": "^1.0.3",
-        "@opencloning/tg-oss-ove": "^3.0.0",
+        "@opencloning/tg-oss-bio-parsers": "^1.0.4",
+        "@opencloning/tg-oss-ove": "^3.0.1",
         "@opencloning/tg-oss-range-utils": "^1.0.1",
-        "@opencloning/tg-oss-ui": "^2.0.0",
+        "@opencloning/tg-oss-ui": "^2.0.1",
         "@opencloning/utils": "workspace:*",
         "@reduxjs/toolkit": "^2.16.0",
         "redux": "^5.0.1",
