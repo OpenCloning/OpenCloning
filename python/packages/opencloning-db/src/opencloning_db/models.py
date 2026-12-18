@@ -129,9 +129,14 @@ class Workspace(Base):
         back_populates='workspace',
         cascade='all, delete-orphan',
     )
-    input_entities: Mapped[List['InputEntity']] = relationship(back_populates='workspace')
-    tags: Mapped[List['Tag']] = relationship(back_populates='workspace')
-    lines: Mapped[List['Line']] = relationship(back_populates='workspace')
+    # Deleting a workspace deletes everything in it (no delete-orphan: that would delete an entity moved to
+    # another workspace). The database has no ON DELETE CASCADE, so that it still refuses to delete an entity
+    # that something else uses, e.g. a primer used in a PCR.
+    input_entities: Mapped[List['InputEntity']] = relationship(
+        back_populates='workspace', cascade='save-update, merge, delete'
+    )
+    tags: Mapped[List['Tag']] = relationship(back_populates='workspace', cascade='save-update, merge, delete')
+    lines: Mapped[List['Line']] = relationship(back_populates='workspace', cascade='save-update, merge, delete')
 
 
 class WorkspaceMembership(Base):
@@ -827,6 +832,7 @@ class Line(Base):
 
     sequences_in_line: Mapped[List['SequenceInLine']] = relationship(
         back_populates='line',
+        cascade='all, delete-orphan',
     )
 
     tags: Mapped[List['Tag']] = relationship(
@@ -951,12 +957,23 @@ def _validate_tag_links_workspace(session: SASession) -> None:
                     )
 
 
+def _validate_line_parent_workspace(session: SASession) -> None:
+    """Validate that the parents and children of a Line are in the workspace of the Line."""
+    for line in [*session.new, *session.dirty]:
+        if not isinstance(line, Line):
+            continue
+        for relative in [*line.parents, *line.children]:
+            if relative.workspace_id != line.workspace_id:
+                raise ValueError('Line parents and children must be in the same workspace as the line.')
+
+
 @event.listens_for(SASession, 'before_flush')
 def _validate_cross_workspace_invariants(session, *_):
     _validate_sequence_sample_workspace(session)
     _validate_sequence_in_line_workspace(session)
     _validate_source_input_workspace(session)
     _validate_tag_links_workspace(session)
+    _validate_line_parent_workspace(session)
 
 
 def require_real_sequence(

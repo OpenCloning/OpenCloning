@@ -484,9 +484,7 @@ def delete_line(
             status_code=409,
             detail=f"Cannot delete line '{line.uid}' because it has children",
         )
-    for sil in list(line.sequences_in_line):
-        session.delete(sil)
-
+    # Its sequences_in_line are deleted with it (ORM cascade)
     session.delete(line)
     session.commit()
     return DeletedResponse(deleted=line_id)

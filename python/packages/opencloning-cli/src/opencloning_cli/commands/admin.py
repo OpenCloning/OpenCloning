@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, Callable
+
 import typer
 
 from .. import admin_db
@@ -68,6 +70,100 @@ def set_instance_admin_command(
         _handle_runtime_error(exc)
     typer.echo(
         f"user_id={result['user_id']} email={result['email']} " f"is_instance_admin={result['is_instance_admin']}"
+    )
+
+
+def _echo_counts(counts: dict[str, tuple[int, int]]) -> None:
+    typer.echo('Rows per table (before -> after):')
+    for table, (before, after) in counts.items():
+        typer.echo(f"  {table}: {before} -> {after}")
+
+
+def _preview_then_apply(
+    run: Callable[[bool], dict[str, Any]],
+    echo_result: Callable[[dict[str, Any]], None],
+    *,
+    dry_run: bool,
+    yes: bool,
+    question: str,
+) -> None:
+    """Show what *run* would change (a dry run), then ask before running it for real, unless *yes*."""
+    try:
+        preview = run(True)
+    except RuntimeError as exc:
+        _handle_runtime_error(exc)
+    echo_result(preview)
+    if dry_run:
+        typer.echo('Dry run: nothing was changed.')
+        return
+    if not yes:
+        typer.confirm(question, abort=True)
+    try:
+        run(False)
+    except RuntimeError as exc:
+        _handle_runtime_error(exc)
+    typer.echo('Done.')
+
+
+DryRunOption = typer.Option(False, '--dry-run', help='Show what would be deleted, and change nothing.')
+YesOption = typer.Option(False, '--yes', '-y', help='Do not ask for confirmation.')
+
+
+@admin_app.command('delete-workspace')
+def delete_workspace_command(
+    workspace_id: int = typer.Argument(help='Id of the workspace to delete.'),
+    dry_run: bool = DryRunOption,
+    yes: bool = YesOption,
+) -> None:
+    """Delete a workspace and all its data (sequences, primers, samples, lines, tags, memberships). Users are kept."""
+
+    def echo_result(result: dict[str, Any]) -> None:
+        workspace = result['workspace']
+        typer.echo(f"Workspace to delete: {workspace['id']}\t{workspace['name']}")
+        _echo_counts(result['counts'])
+
+    _preview_then_apply(
+        lambda dry: admin_db.delete_workspace(workspace_id, dry_run=dry),
+        echo_result,
+        dry_run=dry_run,
+        yes=yes,
+        question=f"Delete workspace {workspace_id} and all its data?",
+    )
+
+
+@admin_app.command('prune')
+def prune_command(
+    keep_workspace: list[int] = typer.Option(
+        ..., '--keep-workspace', help='Id of a workspace to keep (repeat for several).'
+    ),
+    dry_run: bool = DryRunOption,
+    yes: bool = YesOption,
+) -> None:
+    """Delete every workspace except the ones kept, and the users left without a workspace.
+
+    Use it on a copy of the database, to make an instance with only some of the workspaces.
+
+    A user without a workspace who created data that is kept is not deleted.
+    """
+
+    def echo_result(result: dict[str, Any]) -> None:
+        typer.echo('Workspaces to delete:')
+        for workspace in result['deleted_workspaces']:
+            typer.echo(f"  {workspace['id']}\t{workspace['name']}")
+        typer.echo('Users to delete:')
+        for user in result['deleted_users']:
+            typer.echo(f"  {user}")
+        typer.echo('Users kept without a workspace, because they created data that is kept:')
+        for user in result['kept_users']:
+            typer.echo(f"  {user}")
+        _echo_counts(result['counts'])
+
+    _preview_then_apply(
+        lambda dry: admin_db.prune(keep_workspace, dry_run=dry),
+        echo_result,
+        dry_run=dry_run,
+        yes=yes,
+        question='Delete these workspaces and users?',
     )
 
 
