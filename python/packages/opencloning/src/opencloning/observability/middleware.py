@@ -35,23 +35,26 @@ async def internal_error_handler(request: Request, exc: Exception) -> JSONRespon
     return JSONResponse(internal_error_body(), status_code=500)
 
 
-async def server_error_http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
+def record_server_error_detail(status_code: int, detail: str) -> None:
     """Remember why a request failed with a handled 5xx, so ``request_completed`` can report it.
 
-    The response is FastAPI's default one. Details of 4xx responses are not recorded: they often
-    echo user input, and 401/403 have their own events.
+    Details of 4xx responses are not recorded: they often echo user input, and 401/403 have their
+    own events.
     """
     ctx = get_request_context()
-    if exc.status_code >= 500 and ctx is not None:
-        ctx.error_detail = str(exc.detail)
+    if status_code >= 500 and ctx is not None:
+        ctx.error_detail = detail
+
+
+async def server_error_http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
+    """Record the reason of a handled 5xx; the response is FastAPI's default one."""
+    record_server_error_detail(exc.status_code, str(exc.detail))
     return await http_exception_handler(request, exc)
 
 
 async def external_service_error_handler(request: Request, exc: ExternalServiceError) -> JSONResponse:
     """Timeouts, connection errors, etc. of requests to external services (see ``http_client``)."""
-    ctx = get_request_context()
-    if exc.status_code >= 500 and ctx is not None:
-        ctx.error_detail = str(exc)
+    record_server_error_detail(exc.status_code, str(exc))
     return JSONResponse({'detail': str(exc)}, status_code=exc.status_code)
 
 

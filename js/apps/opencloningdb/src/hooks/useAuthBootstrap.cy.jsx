@@ -198,6 +198,21 @@ describe('useAuthBootstrap', () => {
       .should('deep.equal', { message: 'Internal server error', retryable: true });
   });
 
+  it('shows the reason when the database is not at the migration the backend needs', () => {
+    localStorage.setItem('token', 'bootstrap-token');
+    // The detail is written by the backend (check_schema_is_current)
+    const detail = 'The database schema (revision abc) is older than this version of OpenCloningDB, '
+      + 'which needs revision def. An administrator must run "opencloning-cli db migrate".';
+
+    cy.intercept('GET', `${DB_URL}${endpoints.authMe}`, { statusCode: 503, body: { detail } }).as('authMe');
+
+    mountHook();
+
+    cy.wait('@authMe');
+    cy.wrap(store).invoke('getState').its('auth.sessionError')
+      .should('deep.equal', { message: detail, retryable: true });
+  });
+
   it('stores a session error when the user has no workspaces', () => {
     localStorage.setItem('token', 'bootstrap-token');
 

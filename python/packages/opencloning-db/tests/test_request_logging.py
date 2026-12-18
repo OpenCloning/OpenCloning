@@ -1,6 +1,7 @@
 """Request IDs, CORS exposure and auth logging on the DB / combined apps.
 
-These tests do not need a database: authentication fails before any query is made.
+These tests do not need a database: authentication fails before any query is made, or the schema check
+and the user lookup are stubbed.
 """
 
 import asyncio
@@ -22,6 +23,7 @@ from opencloning_db.api import create_app as create_db_app
 from opencloning_db.combined import create_app
 from opencloning_db.config import Config, OidcConfig, _peek_config
 from opencloning_db.db import reset_runtime_state
+from opencloning_db.migrations import SchemaNotCurrentError
 from opencloning_db.models import WorkspaceRole
 from opencloning_db.workspace_auth import assert_workspace_access
 
@@ -167,7 +169,9 @@ def test_not_found_has_request_id(combined_client, log_output):
 
 
 def test_authenticated_request_logs_user_id(combined_client, log_output, monkeypatch):
-    # Happy path through the real middleware and auth wrapper; only the user lookup is stubbed (no database)
+    # Happy path through the real middleware and auth wrapper; only the schema check and the user lookup
+    # are stubbed (no database)
+    monkeypatch.setattr(deps, 'check_schema_is_current', lambda engine: None)
     monkeypatch.setattr(deps, 'resolve_oidc_user', lambda session, config, identity: SimpleNamespace(id=1))
     response = combined_client.get(
         '/cloning/version', headers={'Authorization': 'Bearer test:user_2abc|jane@example.com|Jane Doe'}
@@ -186,14 +190,31 @@ def test_authenticated_request_logs_user_id(combined_client, log_output, monkeyp
     assert 'Jane Doe' not in log_output.text
 
 
+@pytest.mark.parametrize('path', ['/cloning/version', '/db/auth/me'])
+def test_schema_not_current_is_logged(combined_client, log_output, monkeypatch, path):
+    def schema_not_current(engine):
+        raise SchemaNotCurrentError('The database schema is old')
+
+    monkeypatch.setattr(deps, 'check_schema_is_current', schema_not_current)
+    response = combined_client.get(path, headers={'Authorization': 'Bearer test:user_2abc|Jane Doe'})
+
+    assert response.status_code == 503
+    assert response.json()['detail'] == 'The database schema is old'
+    [completed] = log_output.by_message('request_completed')
+    assert completed['status'] == 503
+    assert completed['detail'] == 'The database schema is old'
+
+
 def test_successful_auth_binds_subject(monkeypatch):
     user = SimpleNamespace(id=1)
+    monkeypatch.setattr(deps, 'check_schema_is_current', lambda engine: None)
     monkeypatch.setattr(deps, 'resolve_oidc_user', lambda session, config, identity: user)
     ctx = RequestContext(request_id='rid')
     token = set_request_context(ctx)
     try:
+        session = SimpleNamespace(get_bind=lambda: None)
         result = asyncio.run(
-            deps.resolve_user_from_token('test:user_2abc|Jane Doe', session=None, config=_TEST_CONFIG)
+            deps.resolve_user_from_token('test:user_2abc|Jane Doe', session=session, config=_TEST_CONFIG)
         )
     finally:
         reset_request_context(token)

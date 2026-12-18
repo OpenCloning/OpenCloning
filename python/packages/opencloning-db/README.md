@@ -129,6 +129,8 @@ uv run alembic -c "$ALEMBIC_CFG" current
 
 To migrate a different database (for example the test DB), set `OPENCLONING_DB_URL` to that database before running Alembic.
 
+**The API checks the migration.** The app does not migrate the database itself: run `opencloning-cli db migrate` when you deploy a new version. Until the database is at the head revision of the installed package, authenticated requests to `/db` and `/cloning` answer **503** with a message that gives both revisions and says what to do (`opencloning-cli db migrate` if the database is older, update OpenCloningDB if it is newer). The OpenCloningDB frontend shows that message after the user logs in. Once the database is at head the check is not repeated, so migrating takes effect without restarting the app, but downgrading a database the app is using needs a restart to be noticed.
+
 **Schema already up to date?** If the live database already has the objects a migration would add (for example after a manual change or an older deploy), `upgrade` may fail with “already exists”. Mark the database as migrated without running SQL:
 
 ```bash

@@ -13,6 +13,7 @@ from opencloning_db.auth.oidc import verify_oidc_bearer_token
 from opencloning_db.auth.provisioning import resolve_oidc_user
 from opencloning_db.config import Config, get_config
 from opencloning_db.db import get_engine
+from opencloning_db.migrations import SchemaNotCurrentError, check_schema_is_current
 from opencloning_db.models import User
 
 # auto_error=False: the scheme is only declared here (for the OpenAPI docs). The header itself is
@@ -54,6 +55,11 @@ async def resolve_user_from_token(token: str, session: Session, config: Config) 
         logger.warning('auth_failed', extra=extra)
         raise credentials_exception()
     bind_user_to_request_context(identity.subject)
+    # After the token check, so that only signed-in users are told about the schema
+    try:
+        check_schema_is_current(session.get_bind())
+    except SchemaNotCurrentError as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
     return resolve_oidc_user(session, config, identity)
 
 
