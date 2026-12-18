@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
+from opencloning.observability.middleware import record_server_error_detail
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -26,6 +27,7 @@ class AuthenticatedSubApp:
         try:
             await self.verify_request(headers)
         except HTTPException as exc:
+            record_server_error_detail(exc.status_code, str(exc.detail))
             response = JSONResponse(
                 {'detail': exc.detail},
                 status_code=exc.status_code,

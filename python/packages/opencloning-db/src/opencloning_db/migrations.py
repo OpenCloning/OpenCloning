@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import functools
 import logging
+import weakref
 from pathlib import Path
 
 from alembic import command
 from alembic.config import Config as AlembicConfig
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from alembic.util import CommandError
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
@@ -22,10 +27,17 @@ def _alembic_root() -> Path:
     raise RuntimeError('Could not locate alembic.ini next to opencloning-db package')  # pragma: no cover
 
 
-def _alembic_config(database_url: str) -> AlembicConfig:
+def _alembic_config(database_url: str | None = None) -> AlembicConfig:
     cfg = AlembicConfig(str(_alembic_root() / 'alembic.ini'))
-    cfg.set_main_option('sqlalchemy.url', database_url)
+    if database_url is not None:
+        cfg.set_main_option('sqlalchemy.url', database_url)
     return cfg
+
+
+@functools.cache
+def _script_directory() -> ScriptDirectory:
+    """The revisions shipped with this package (they do not change while the app runs)."""
+    return ScriptDirectory.from_config(_alembic_config())
 
 
 def _quiet_alembic_logs() -> None:
@@ -49,6 +61,56 @@ def downgrade_to(engine: Engine, revision: str) -> None:
     """Downgrade the database to a specific Alembic revision."""
     _quiet_alembic_logs()
     command.downgrade(_alembic_config(engine.url.render_as_string(hide_password=False)), revision)
+
+
+class SchemaNotCurrentError(Exception):
+    """The database is not at the Alembic revision(s) that this version of the code needs."""
+
+
+# Engines whose database was found at head, so that it is checked once, not on every request
+_engines_at_head: weakref.WeakSet[Engine] = weakref.WeakSet()
+
+
+def _is_known_revision(script: ScriptDirectory, revision: str) -> bool:
+    try:
+        return script.get_revision(revision) is not None
+    except CommandError:
+        return False
+
+
+def check_schema_is_current(engine: Engine) -> None:
+    """Raise ``SchemaNotCurrentError`` unless the database is at the head revision(s) of this package.
+
+    Once an engine's database is found at head it is not checked again: the app does not migrate
+    the database while it runs. Until then it is checked on every call, so that running
+    ``opencloning-cli db migrate`` takes effect without restarting the app.
+    """
+    if engine in _engines_at_head:
+        return
+    script = _script_directory()
+    expected = set(script.get_heads())
+    with engine.connect() as conn:
+        current = set(MigrationContext.configure(conn).get_current_heads())
+    if current == expected:
+        _engines_at_head.add(engine)
+        return
+
+    needed = ', '.join(sorted(expected))
+    if not current:
+        raise SchemaNotCurrentError(
+            'The database has no OpenCloningDB schema. '
+            'An administrator must run "opencloning-cli db migrate" to create it.'
+        )
+    found = ', '.join(sorted(current))
+    if not all(_is_known_revision(script, revision) for revision in current):
+        raise SchemaNotCurrentError(
+            f'The database schema (revision {found}) is newer than this version of OpenCloningDB, '
+            f'which needs revision {needed}. An administrator must update OpenCloningDB.'
+        )
+    raise SchemaNotCurrentError(
+        f'The database schema (revision {found}) is older than this version of OpenCloningDB, '
+        f'which needs revision {needed}. An administrator must run "opencloning-cli db migrate".'
+    )
 
 
 def recreate_public_schema(engine: Engine) -> None:
