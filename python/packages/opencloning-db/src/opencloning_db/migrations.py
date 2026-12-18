@@ -67,7 +67,10 @@ class SchemaNotCurrentError(Exception):
     """The database is not at the Alembic revision(s) that this version of the code needs."""
 
 
-# Engines whose database was found at head, so that it is checked once, not on every request
+# Engines whose database was found at head, so that it is checked once, not on every request.
+# A WeakSet does not keep its members alive: when an engine is replaced (get_engine builds a new one
+# if the settings change) and the old one is garbage collected, it drops out of the set by itself,
+# and the new engine is checked again.
 _engines_at_head: weakref.WeakSet[Engine] = weakref.WeakSet()
 
 
