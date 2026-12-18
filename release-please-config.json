@@ -22,6 +22,21 @@
                     "path": "python/packages/opencloning-cli/pyproject.toml"
                 },
                 {
+                    "type": "toml",
+                    "path": "python/uv.lock",
+                    "jsonpath": "$.package[?(@.name.value=='opencloning')].version"
+                },
+                {
+                    "type": "toml",
+                    "path": "python/uv.lock",
+                    "jsonpath": "$.package[?(@.name.value=='opencloning-db')].version"
+                },
+                {
+                    "type": "toml",
+                    "path": "python/uv.lock",
+                    "jsonpath": "$.package[?(@.name.value=='opencloning-cli')].version"
+                },
+                {
                     "type": "json",
                     "path": "js/packages/store/package.json",
                     "jsonpath": "$.version"

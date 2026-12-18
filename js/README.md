@@ -208,5 +208,6 @@ The whole monorepo is released together, with a single version, by [release-plea
 * PR titles must follow [conventional commits](https://www.conventionalcommits.org/) (`feat: ...`, `fix: ...`); this is checked on every PR. PRs are squash-merged, so the title becomes the commit message, which determines the version bump and the changelog entry.
 * Every push to `master` updates a release PR with the version bumps and `CHANGELOG.md`.
 * Merging that PR publishes the `@opencloning/*` npm packages, the Python packages, the Docker images and the Netlify site.
+* Each release also gets a `release/vX.Y.Z` branch at its tag, for deployments that can only follow a branch. Only the release GitHub App can create `v*` tags and `release/**` branches, and nobody can move or delete them: see the comment at the top of the [release workflow](../.github/workflows/release.yml).
 
 The npm packages are published with [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no token): each package on npmjs.com trusts `release.yml` in this repository. If publishing fails, re-run the `publish-npm` job of the release workflow; versions that are already on npm are skipped.
