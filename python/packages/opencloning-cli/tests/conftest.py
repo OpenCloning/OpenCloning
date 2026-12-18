@@ -11,6 +11,8 @@ import pytest
 
 from opencloning_db.config import Config, OidcConfig, _peek_config
 import opencloning_db.db as db_module
+from opencloning_db.init_db import load_seed_data
+from opencloning_db.migrations import reset_database
 
 _TEST_DATABASE_URL = os.environ.get(
     'OPENCLONING_TEST_DATABASE_URL',
@@ -36,3 +38,13 @@ def temp_workspace() -> Generator[tuple[Path, Config], None, None]:
         workspace = Path(tmp)
         yield workspace, config
     db_module.reset_runtime_state(default_config)
+
+
+@pytest.fixture
+def seeded_engine(temp_workspace):
+    """Engine of the test database, reset and loaded with the seed data."""
+    _, config = temp_workspace
+    engine = db_module.get_engine(config)
+    reset_database(engine)
+    load_seed_data(engine)
+    return engine

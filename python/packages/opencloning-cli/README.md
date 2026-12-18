@@ -69,8 +69,24 @@ To move some workspaces to a new instance (e.g. the people of one workshop), cop
 4. In the new database, run `admin prune --dry-run` with `--keep-workspace` for each workspace that moves, check the output, then run it without `--dry-run`.
 5. In the old database, run `admin prune` with `--keep-workspace` for each workspace that stays. A user who is in workspaces of both instances is kept in both.
 6. Check who is instance admin in each database (`admin set-instance-admin EMAIL --grant` or `--revoke`).
-7. Configure the new instance with the same OIDC issuer URL as the old one. Users are matched to their account by the identity provider (from the issuer's hostname) and their subject at that provider: with another provider, users get a new, empty account, or cannot log in if their email is already taken.
+7. Set up login on the new instance. Users are matched to their account by the identity provider (`oidc:` and the hostname of `OIDC_ISSUER_URL`) and their subject at that provider (e.g. their Clerk user id):
+   - With the same issuer URL as the old instance (e.g. the same Clerk application), there is nothing to do.
+   - With another one (e.g. a new Clerk application), run `admin unlink-identities` in the new database (see below). Otherwise users cannot log in: their email already belongs to an account linked to the old provider.
 8. Run `VACUUM FULL` on both databases: Postgres keeps the disk space of the deleted rows (including sequencing files) until then.
+
+### Unlink users from their identity provider
+
+```bash
+uv run opencloning-cli admin unlink-identities
+```
+
+Removes the link between every user and their account at the identity provider. At their next login, each user is linked again to the account with their email, and keeps their workspaces and data. Use it when an instance moves to another identity provider or application (step 7 above):
+
+- Users must sign up at the new provider with the same email as before.
+- Linking by email trusts the email in the login token, so the new provider must verify emails at sign-up (in Clerk, require email verification). Otherwise whoever signs up first with someone's email gets their account.
+- Users without an email cannot be linked again: the command lists them.
+
+Like the commands above, it first prints the users it would unlink and asks for confirmation; `--dry-run` and `--yes` (`-y`) work the same way.
 
 ## Generate DB Stubs
 

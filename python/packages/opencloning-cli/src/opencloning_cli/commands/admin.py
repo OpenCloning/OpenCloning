@@ -167,4 +167,34 @@ def prune_command(
     )
 
 
+@admin_app.command('unlink-identities')
+def unlink_identities_command(
+    dry_run: bool = typer.Option(False, '--dry-run', help='Show which users would be unlinked, and change nothing.'),
+    yes: bool = YesOption,
+) -> None:
+    """Unlink every user from their account at the identity provider, so that they are linked again by email.
+
+    Use it on a copy of the database for an instance that uses another identity provider, or another
+    application of the same one (e.g. a new Clerk application). At their next login, each user is linked to
+    the account with their email, and keeps their workspaces and data.
+    """
+
+    def echo_result(result: dict[str, Any]) -> None:
+        typer.echo('Users to unlink:')
+        for user in result['unlinked_users']:
+            typer.echo(f"  {user}")
+        if result['users_without_email']:
+            typer.echo('Users without an email, who cannot be linked again:')
+            for user in result['users_without_email']:
+                typer.echo(f"  {user}")
+
+    _preview_then_apply(
+        lambda dry: admin_db.unlink_identities(dry_run=dry),
+        echo_result,
+        dry_run=dry_run,
+        yes=yes,
+        question='Unlink these users?',
+    )
+
+
 __all__ = ['admin_app']

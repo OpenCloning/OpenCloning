@@ -11,14 +11,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typer.testing import CliRunner
 
-import opencloning_db.db as db_module
 import opencloning_db.init_db as init_db_module
 from opencloning_cli import admin_db
 from opencloning_cli.main import app
 from opencloning_db.context import WriteContext
 from opencloning_db.db import cloning_strategy_to_db, create_sequencing_file
-from opencloning_db.init_db import load_seed_data
-from opencloning_db.migrations import reset_database
 from opencloning_db.models import (
     Base,
     Line,
@@ -39,15 +36,6 @@ runner = CliRunner()
 _SEED_DATA_DIR = Path(init_db_module.__file__).resolve().parent / 'init_db'
 # Tables that hold rows outside any workspace
 _TABLES_OUTSIDE_WORKSPACES = {'user', 'workspace', 'workspace_membership'}
-
-
-@pytest.fixture
-def seeded_engine(temp_workspace):
-    _, config = temp_workspace
-    engine = db_module.get_engine(config)
-    reset_database(engine)
-    load_seed_data(engine)
-    return engine
 
 
 def _workspace_id(session: Session, name: str) -> int:

@@ -198,3 +198,31 @@ def prune(keep_workspace_ids: list[int], *, dry_run: bool = False) -> dict[str, 
         'kept_users': kept_users,
         'counts': counts,
     }
+
+
+def unlink_identities(*, dry_run: bool = False) -> dict[str, Any]:
+    """Remove the link between every user and their account at the identity provider.
+
+    For a copy of the database that moves to another identity provider (or another application of the same
+    one, e.g. a new Clerk application), where users get a new subject. At their next login, users are linked
+    again by email (see ``opencloning_db.auth.provisioning``), and keep their data.
+
+    Returns the users that were unlinked, and those of them without an email, who cannot be linked again.
+    """
+    config = get_config()
+    with Session(db_module.get_engine(config)) as session:
+        users = session.scalars(
+            select(User)
+            .where((User.auth_provider.is_not(None)) | (User.external_subject.is_not(None)))
+            .order_by(User.id.asc())
+        ).all()
+        for user in users:
+            user.auth_provider = None
+            user.external_subject = None
+        result = {
+            'unlinked_users': [_user_label(user) for user in users],
+            'users_without_email': [_user_label(user) for user in users if not user.email],
+        }
+        session.flush()
+        _finish(session, dry_run)
+    return result
