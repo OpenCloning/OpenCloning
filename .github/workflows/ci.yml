@@ -116,8 +116,10 @@ jobs:
       - name: Re-resolve dependencies
         if: matrix.mode == 'fresh'
         run: rm uv.lock && uv lock
+      # --locked: fails if uv.lock does not match the pyproject.toml files (e.g. a version bump not
+      # recorded in the lock), where --frozen would install from the stale lock
       - name: Install dependencies
-        run: uv sync --frozen
+        run: uv sync --locked
 
       - name: Start Postgres
         run: docker compose -f docker/docker-compose.postgres.yml up -d --wait postgres

@@ -2,11 +2,23 @@
 #
 # 1. Every push to master updates the release PR (version bumps + CHANGELOG.md, from the
 #    conventional-commit PR titles, see semantic-pr-title.yml).
+#    The versions of the workspace packages in python/uv.lock are bumped by release-please too
+#    (extra-files in release-please-config.json; its TOML parser needs the `.value` in their jsonpath),
+#    so the release job runs no build tool. CI's `uv sync --locked` fails if the lock is out of date.
 # 2. Merging the release PR tags vX.Y.Z, creates the GitHub release and publishes everything:
 #    PyPI and npm packages, Docker images (backend, frontend, then the combined app built from those
 #    exact images), and the Netlify site. The site is deployed only after the backend images are pushed,
 #    so that the new frontend does not go live before the backend it talks to.
 #    The docs site (docs-deploy.yml) gets a new X.Y version, which becomes `latest`.
+#    A release/vX.Y.Z branch is created at the tag, for deployments that can only follow a branch.
+#
+# Tags and release branches are created with a token of the "release" GitHub App, never with a
+# personal token or GITHUB_TOKEN, so that repository rulesets can let only this app create them:
+# - v* tags and release/** branches: creation restricted, with the app as the only bypass actor.
+# - The same refs: update and deletion restricted, with no bypass actor at all.
+# The app's client ID is the RELEASE_APP_CLIENT_ID variable and its private key the
+# RELEASE_APP_PRIVATE_KEY secret, both in the `release` environment, which only master can deploy to:
+# a workflow pushed to another branch cannot get the key.
 name: Release
 
 on:
@@ -25,45 +37,58 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    environment: release
+    # Everything is done with the app token
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: read
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
       version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
+      # An app token also makes CI run on the release PR (pushes made with GITHUB_TOKEN trigger no workflows)
+      # The token is only given to release-please: no other code runs in this job.
+      - name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          # Also covers the labels and comments release-please adds to the release PR (issues API)
+          permission-pull-requests: write
       - name: Run release-please
         id: release
         uses: googleapis/release-please-action@v5
         with:
-          # A PAT / app token, so that CI runs on the release PR (pushes made with GITHUB_TOKEN trigger no workflows)
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      # release-please bumps the versions in the pyproject.toml files, which uv.lock also records
-      - name: Check out the release PR
-        if: steps.release.outputs.prs_created == 'true'
-        uses: actions/checkout@v7
+  # release/vX.Y.Z branch at the release tag, for deployments that can only follow a branch, not a tag
+  # or a commit.
+  release-branch:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@v3
         with:
-          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
-      - uses: ./.github/actions/setup-python
-        if: steps.release.outputs.prs_created == 'true'
-      - name: Sync uv.lock on the release PR
-        if: steps.release.outputs.prs_created == 'true'
-        run: |
-          uv lock --directory python
-          if git diff --quiet -- python/uv.lock; then
-            echo "uv.lock already up to date"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: sync uv.lock for release" -- python/uv.lock
-          git push
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Create release branch
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          SHA: ${{ needs.release-please.outputs.sha }}
+        run: >-
+          gh api -X POST repos/${{ github.repository }}/git/refs
+          -f "ref=refs/heads/release/$TAG" -f "sha=$SHA"
 
   # ---------------------------------------------------------------------------
   # Packages
