@@ -741,6 +741,45 @@ class TestCrossWorkspaceHooks(_MemoryDbTestCase):
             with self.assertRaisesRegex(ValueError, 'Sequence tag workspace mismatch between Sequence and tag'):
                 session.flush()
 
+    def test_line_parent_workspace_mismatch_raises(self):
+        with Session(self.engine) as session:
+            w1 = Workspace(name='W1')
+            w2 = Workspace(name='W2')
+            session.add_all([w1, w2])
+            session.flush()
+            line = Line(workspace_id=w1.id, uid='L', created_by_id=1)
+            parent_w2 = Line(workspace_id=w2.id, uid='P', created_by_id=1)
+            session.add_all([line, parent_w2])
+            session.flush()
+            line.parents.append(parent_w2)
+            with self.assertRaisesRegex(ValueError, 'Line parents and children must be in the same workspace'):
+                session.flush()
+
+    def test_line_child_workspace_mismatch_raises(self):
+        with Session(self.engine) as session:
+            w1 = Workspace(name='W1')
+            w2 = Workspace(name='W2')
+            session.add_all([w1, w2])
+            session.flush()
+            line = Line(workspace_id=w1.id, uid='L', created_by_id=1)
+            child_w2 = Line(workspace_id=w2.id, uid='C', created_by_id=1)
+            session.add_all([line, child_w2])
+            session.flush()
+            line.children.append(child_w2)
+            with self.assertRaisesRegex(ValueError, 'Line parents and children must be in the same workspace'):
+                session.flush()
+
+    def test_line_parent_same_workspace_passes(self):
+        with Session(self.engine) as session:
+            w1 = Workspace(name='W1')
+            session.add(w1)
+            session.flush()
+            line = Line(workspace_id=w1.id, uid='L', created_by_id=1)
+            parent = Line(workspace_id=w1.id, uid='P', created_by_id=1)
+            line.parents.append(parent)
+            session.add_all([line, parent])
+            session.flush()
+
     def test_line_and_entity_tag_same_workspace_pass(self):
         with Session(self.engine) as session:
             w1 = Workspace(name='W1')
