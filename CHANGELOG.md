@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.4.0](https://github.com/OpenCloning/OpenCloning/compare/v3.3.1...v3.4.0) (2026-12-19)
+
+
+### Features
+
+* **cli:** add admin commands to split an instance (delete-workspace, prune, unlink-identities) ([#346](https://github.com/OpenCloning/OpenCloning/issues/346)) ([c4be443](https://github.com/OpenCloning/OpenCloning/commit/c4be4434bb22718102504b4344a0ae96d54ecf02))
+* show an error when the OpenCloningDB database is not at the latest migration ([#345](https://github.com/OpenCloning/OpenCloning/issues/345)) ([d7704f4](https://github.com/OpenCloning/OpenCloning/commit/d7704f479693959e6c90f90035745c834a420cca))
+
+
+### Bug Fixes
+
+* import GenBank files with qualifiers named like Object.prototype members (tg-oss bio-parsers 1.0.4) ([#343](https://github.com/OpenCloning/OpenCloning/issues/343)) ([ca17321](https://github.com/OpenCloning/OpenCloning/commit/ca17321091ca901bf4b0c4e89c653416344139c7))
+
 ## [3.3.1](https://github.com/OpenCloning/OpenCloning/compare/v3.3.0...v3.3.1) (2026-12-17)
 
 
