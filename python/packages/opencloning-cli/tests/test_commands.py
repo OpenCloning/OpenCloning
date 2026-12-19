@@ -58,6 +58,7 @@ class TestHelpAndTree:
         assert 'set-instance-admin' in result.output
         assert 'delete-workspace' in result.output
         assert 'prune' in result.output
+        assert 'unlink-identities' in result.output
 
 
 class TestMigrateCommand:
