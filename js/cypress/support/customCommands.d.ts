@@ -18,7 +18,7 @@ declare namespace Cypress {
         deleteSourceByContent(content: any): Chainable<any>;
         manuallyTypeSequence(seq: any, circular?: boolean, overhangs?: any[]): Chainable<any>;
         waitForEnzymes(parentSelector?: string): Chainable<any>;
-        loadExample(name: any): Chainable<any>;
+        loadExample(name: any, options?: { replaceExisting?: boolean }): Chainable<any>;
         changeTab(tabName: any, extraSelector?: string): Chainable<any>;
         closeAlerts(): Chainable<any>;
         openCloningAlertsAreEmpty(): Chainable<any>;

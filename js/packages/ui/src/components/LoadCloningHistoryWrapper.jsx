@@ -1,26 +1,23 @@
 import React from 'react';
-import { useStore } from 'react-redux';
 import useCloningAlerts from '../hooks/useCloningAlerts';
 import useCloningHistoryLoader from '../hooks/useCloningHistoryLoader';
+import useApplyCloningStrategyOrAsk from '../hooks/useApplyCloningStrategyOrAsk';
 import HistoryLoadedDialog from './HistoryLoadedDialog';
 import useLoadingTask from '../hooks/useLoadingTask';
 
 function LoadCloningHistoryWrapper({ fileList, clearFiles, children }) {
   const { addAlert } = useCloningAlerts();
-  const store = useStore();
   const { loadHistoryFromFile, loadSequenceFiles, loadSnapgeneHistory } = useCloningHistoryLoader();
-  const [fileLoaderFunctions, setFileLoaderFunctions] = React.useState(null);
+  const { applyOrAsk, pendingChoice } = useApplyCloningStrategyOrAsk();
   const withLoading = useLoadingTask();
 
   React.useEffect(() => {
     if (fileList.length === 0) {
       return;
     }
-    setFileLoaderFunctions(null);
     const files = Array.from(fileList);
     clearFiles();
     const processFileSubmission = async () => {
-      const cloningState = store.getState().cloning;
       const isZipFile = files.length === 1 && files[0].name.endsWith('.zip');
       const isJsonFile = files.length === 1 && files[0].name.endsWith('.json');
       // If the file is a zip or json file, load the history file
@@ -30,25 +27,8 @@ function LoadCloningHistoryWrapper({ fileList, clearFiles, children }) {
           return;
         }
 
-        const errorWrapper = (fn) => async () => {
-          try {
-            await fn();
-          } catch {
-            // Error already reported by applyCloningStrategy, which restores the previous state
-          }
-        };
-        // If there are no sequences in the cloning state, load the history file
-        if (cloningState.sequences.length === 0) {
-          await errorWrapper(validated.replace)();
-        } else {
-          setFileLoaderFunctions({
-            addState: errorWrapper(validated.merge),
-            replaceState: errorWrapper(validated.replace),
-            clear: () => setFileLoaderFunctions(null),
-          });
-        }
-        // If there are sequences in the cloning state, give the option to merge or replace
-
+        // Replaced if there are no sequences, otherwise the user chooses to replace or add to them
+        await applyOrAsk(validated);
         return;
         // You cannot drop a zip or json file and a sequence file at the same time
       } else if (files.some((file) => file.name.endsWith('.json') || file.name.endsWith('.zip'))) {
@@ -71,7 +51,7 @@ function LoadCloningHistoryWrapper({ fileList, clearFiles, children }) {
   }, [fileList]);
   return (
     <>
-      {fileLoaderFunctions && <HistoryLoadedDialog fileLoaderFunctions={fileLoaderFunctions} />}
+      {pendingChoice && <HistoryLoadedDialog fileLoaderFunctions={pendingChoice} />}
       {children}
     </>
   );

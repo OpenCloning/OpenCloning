@@ -2,9 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import {
-  TableContainer,
-  TablePagination,
-  Paper,
   CircularProgress,
   Alert,
   Typography,
@@ -28,6 +25,7 @@ import TopButtonSection from '../components/TopButtonSection';
 import AddToCloningButton from '../components/AddToCloningButton';
 import BulkActionsButton from '../components/bulk_upload/BulkActionsButton';
 import PageContainer from '../components/PageContainer';
+import ListTableContainer from '../components/ListTableContainer';
 import SequenceTable from '../components/SequenceTable';
 import SamplesTable from '../components/SamplesTable';
 import CreateTemplateSequenceButton from '../components/CreateTemplateSequenceButton';
@@ -184,7 +182,12 @@ function SequencesPageContent({ view }) {
           Add to Design Tab
         </AddToCloningButton>
       </TopButtonSection>
-      <TableContainer component={Paper}>
+      <ListTableContainer
+        total={data?.total ?? 0}
+        {...{ page, setPage, rowsPerPage, setRowsPerPage }}
+        filters={params}
+        itemsName={view === 'samples' ? 'samples' : 'sequences'}
+      >
         {view === 'samples' ? (
           <SamplesTable
             samples={items}
@@ -204,19 +207,7 @@ function SequencesPageContent({ view }) {
             toggleRow={toggleRow}
           />
         )}
-        <TablePagination
-          component="div"
-          count={data?.total ?? 0}
-          page={page}
-          onPageChange={(_, newPage) => setPage(newPage)}
-          rowsPerPage={rowsPerPage}
-          onRowsPerPageChange={(e) => {
-            setRowsPerPage(parseInt(e.target.value, 10));
-            setPage(0);
-          }}
-          rowsPerPageOptions={[10, 25, 50]}
-        />
-      </TableContainer>
+      </ListTableContainer>
     </PageContainer>
   );
 }

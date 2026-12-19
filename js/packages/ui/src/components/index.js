@@ -9,3 +9,4 @@ export { default as ChipMultiSelect } from './form/ChipMultiSelect';
 export { default as QueryStatusWrapper } from './form/QueryStatusWrapper';
 export { default as TextFieldQueryValidated } from './form/TextFieldQueryValidated';
 export { default as useDebouncedSearchQuery } from '../hooks/useDebouncedSearchQuery';
+export { getSourceTypeLabel } from './sources/sourceTypeLabels';

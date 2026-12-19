@@ -1,29 +1,17 @@
 import React from 'react';
 import { Link } from '@mui/material';
-import { useHref, useNavigate } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import { sampleUidLabelSx } from '@opencloning/opencloningdb';
 
-/** Link to a page of the app, if newTab is true it opens in a new tab (e.g. from a modal, to keep its state). */
+/**
+ * Link to a page of the app. A real link (<a href>), so that it can be opened in a new tab (with ctrl / cmd / middle
+ * click) or copied. If newTab is true it always opens in a new tab (e.g. from a modal, to keep its state).
+ */
 function NavigateLink({ to, children, sx, newTab = false }) {
-  const navigate = useNavigate();
-  const href = useHref(to);
   const linkSx = { textDecoration: 'underline', textAlign: 'left', ...sx };
-
-  if (newTab) {
-    return (
-      <Link href={href} target="_blank" rel="noopener noreferrer" variant="body2" sx={linkSx}>
-        {children}
-      </Link>
-    );
-  }
-
+  const newTabProps = newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
   return (
-    <Link
-      component="button"
-      variant="body2"
-      onClick={() => navigate(to)}
-      sx={linkSx}
-    >
+    <Link component={RouterLink} to={to} variant="body2" sx={linkSx} {...newTabProps}>
       {children}
     </Link>
   );

@@ -1,23 +1,16 @@
 import React from 'react';
-import { Checkbox, Table, TableBody, TableCell, TableHead, TableRow, Box } from '@mui/material';
+import { Table, TableBody, TableCell, TableHead, TableRow, Box } from '@mui/material';
 import { SequenceLink } from './EntityLinks';
 import TagChipList from './TagChipList';
 import SequenceTypeChip from './SequenceTypeChip';
 import SelectAllCheckbox from './SelectAllCheckbox';
 import { SampleUidLabel } from '@opencloning/opencloningdb';
+import SelectRowCheckboxCell from './SelectRowCheckboxCell';
 
 function SequenceTableRow({ seq, withCheckbox, showSampleUids, showType, showCreatedBy, showCreatedAt, selectedIds, toggleRow }) {
   return (
     <TableRow key={seq.id}>
-      {withCheckbox && (
-        <TableCell padding="checkbox">
-          <Checkbox
-            size="small"
-            checked={selectedIds.has(seq.id)}
-            onChange={(e) => toggleRow(seq.id, e)}
-          />
-        </TableCell>
-      )}
+      {withCheckbox && <SelectRowCheckboxCell id={seq.id} name={seq.name} selectedIds={selectedIds} toggleRow={toggleRow} />}
       {showSampleUids && (
         <TableCell>
           {seq.sample_uids?.length > 0 ? (

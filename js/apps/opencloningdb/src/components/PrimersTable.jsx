@@ -1,9 +1,10 @@
 import React from 'react';
-import { Checkbox, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import { PrimerLink } from './EntityLinks';
 import TagChipList from './TagChipList';
 import SelectAllCheckbox from './SelectAllCheckbox';
 import { SampleUidLabel } from '@opencloning/opencloningdb';
+import SelectRowCheckboxCell from './SelectRowCheckboxCell';
 
 function PrimersTable({ primers, showCreatedBy = false, showCreatedAt = false, withCheckbox, selectedIds, toggleRow}) {
   const ids = primers.map((primer) => primer.id);
@@ -33,15 +34,7 @@ function PrimersTable({ primers, showCreatedBy = false, showCreatedAt = false, w
       <TableBody>
         {primers.map((primer) => (
           <TableRow key={primer.id}>
-            {withCheckbox && (
-              <TableCell padding="checkbox">
-                <Checkbox
-                  size="small"
-                  checked={selectedIds.has(primer.id)}
-                  onChange={(e) => toggleRow(primer.id, e)}
-                />
-              </TableCell>
-            )}
+            {withCheckbox && <SelectRowCheckboxCell id={primer.id} name={primer.name} selectedIds={selectedIds} toggleRow={toggleRow} />}
             <TableCell>{primer.uid ? <SampleUidLabel uid={primer.uid} /> : '—'}</TableCell>
             <TableCell>
               <PrimerLink id={primer.id} name={primer.name} />

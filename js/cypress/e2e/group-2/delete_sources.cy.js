@@ -33,7 +33,7 @@ describe('Test delete source functionality', () => {
 
 
     // // Does not delete parents if the last child is deleted
-    loadExample('homologous recombination');
+    loadExample('homologous recombination', { replaceExisting: true });
     cy.get('.open-cloning').contains('Homologous recombination').parent('div.select-source').find('[data-testid="DeleteIcon"]')
       .click();
     // No dialog opens
@@ -61,6 +61,7 @@ describe('Test delete source functionality', () => {
     deleteSourceById(1);
     changeTab('Sequence');
     cy.get('.main-sequence-editor').contains('4 bps').should('not.exist');
+    cy.get('.main-sequence-editor').contains('No sequence selected').should('be.visible');
     // Create a new sequence and check that the main sequence is not set
     changeTab('Cloning');
     addLane();

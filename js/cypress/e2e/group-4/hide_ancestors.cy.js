@@ -31,7 +31,7 @@ describe('Tests primer functionality', () => {
     // Hide again, and make sure that when changing cloning strategy, the hidden ancestors are
     // reset
     cy.contains('li', 'Homologous recombination').find('[aria-label="Hide ancestors"] svg').first().click();
-    loadExample('Gateway');
+    loadExample('Gateway', { replaceExisting: true });
     cy.get('.tab-panels-container').scrollTo('top');
     cy.contains('li', 'Genome region').should('be.visible');
     cy.contains('li', 'Plasmid pDONR221 from SnapGene').should('be.visible');

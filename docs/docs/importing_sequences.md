@@ -45,6 +45,8 @@ If you want to load a `.json` or `.zip` file containing a cloning strategy, you 
 ![Screenshot showing File menu with Load cloning history from file option](assets/importing_sequences_load_cloning_history.png)
 </div>
 
+If the `Cloning` tab already has sequences, you will be asked what to do with them: `Replace existing` discards your current cloning strategy, and `Add to existing` adds the loaded one next to it. You get the same choice when you drop a cloning strategy file on the `Cloning` tab, or open a strategy from the `Examples` or `Templates` menus.
+
 ## Copying an existing sequence / reusing a sequence.
 
 !!! info "Ideas to improve this feature?"

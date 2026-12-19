@@ -13,6 +13,8 @@ import useCloningAlerts from '../../hooks/useCloningAlerts';
 import DownloadCloningStrategyDialog from '../DownloadCloningStrategyDialog';
 import LoadCloningHistoryWrapper from '../LoadCloningHistoryWrapper';
 import useCloningHistoryLoader from '../../hooks/useCloningHistoryLoader';
+import useApplyCloningStrategyOrAsk from '../../hooks/useApplyCloningStrategyOrAsk';
+import HistoryLoadedDialog from '../HistoryLoadedDialog';
 import useLoadingTask from '../../hooks/useLoadingTask';
 import GithubCornerRight from './GithubCornerRight';
 
@@ -53,6 +55,7 @@ function MainAppBar() {
   const dispatch = useDispatch();
   const { addAlert } = useCloningAlerts();
   const { loadHistoryFromUrl } = useCloningHistoryLoader();
+  const { applyOrAsk, pendingChoice } = useApplyCloningStrategyOrAsk();
   const withLoading = useLoadingTask();
 
   // Hidden input field, used to load files.
@@ -77,13 +80,8 @@ function MainAppBar() {
     if (!validated) {
       return;
     }
-    try {
-      await validated.replace();
-    } catch {
-      // Error already reported by applyCloningStrategy, which restores the previous state
-      return;
-    }
-    dispatch(setCurrentTab(0));
+    // Asks before replacing the user's work
+    await applyOrAsk(validated, { onApplied: () => dispatch(setCurrentTab(0)) });
   };
 
   const handleCloseDialog = async (url, isTemplate) => {
@@ -211,6 +209,7 @@ function MainAppBar() {
       <SelectExampleDialog onClose={handleCloseDialog} open={openExampleDialog} />
       {/* Conditional, since we only want to make request to github if templates want to be used */}
       {openTemplateDialog && <SelectTemplateDialog onClose={handleCloseDialog} open={openTemplateDialog} />}
+      {pendingChoice && <HistoryLoadedDialog fileLoaderFunctions={pendingChoice} />}
       <FeedbackDialog open={openFeedbackDialog} setOpen={setOpenFeedbackDialog} />
       {openCloningStrategyDialog && <DownloadCloningStrategyDialog open={openCloningStrategyDialog} setOpen={setOpenCloningStrategyDialog} />}
       <VersionDialog open={openVersionDialog} setOpen={setOpenVersionDialog} />

@@ -22,9 +22,9 @@ describe('Tests primer functionality', () => {
       'Integration of cassette by homologous recombination',
       'Templateless PCR',
       'CRISPR HDR',
-    ].forEach((example) => {
+    ].forEach((example, index) => {
       cy.get('button.MuiTab-root').contains('Cloning').click();
-      loadExample(example);
+      loadExample(example, { replaceExisting: index > 0 });
       cy.get('button.MuiTab-root').contains('Primers').click();
       // Hover over the delete icon
       cy.get('.primer-table-container [data-testid="DeleteIcon"]').first().trigger('mouseover');

@@ -10,7 +10,7 @@ function HistoryLoadedDialog({ fileLoaderFunctions }) {
       open
       onClose={clear}
       className="history-loaded-dialog"
-      title="History loaded"
+      title="Replace or add to your cloning strategy?"
       submitLabel="Select"
       onSubmit={() => {
         if (selectedOption === 'replace') {

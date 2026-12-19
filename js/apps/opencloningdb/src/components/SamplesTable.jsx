@@ -1,10 +1,11 @@
 import React from 'react';
-import { Checkbox, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import { SequenceLink } from './EntityLinks';
 import TagChipList from './TagChipList';
 import SequenceTypeChip from './SequenceTypeChip';
 import SelectAllCheckbox from './SelectAllCheckbox';
 import { SampleUidLabel } from '@opencloning/opencloningdb';
+import SelectRowCheckboxCell from './SelectRowCheckboxCell';
 
 /** One row per sample (output of GET /sequence_samples), with the sequence it points to. */
 function SamplesTable({ samples, withCheckbox = false, selectedIds = new Set(), toggleRow = () => {} }) {
@@ -37,15 +38,7 @@ function SamplesTable({ samples, withCheckbox = false, selectedIds = new Set(), 
       <TableBody>
         {samples.map((sample) => (
           <TableRow key={sample.id} hover data-testid="samples-table-row">
-            {withCheckbox && (
-              <TableCell padding="checkbox">
-                <Checkbox
-                  size="small"
-                  checked={selectedIds.has(sample.id)}
-                  onChange={(e) => toggleRow(sample.id, e)}
-                />
-              </TableCell>
-            )}
+            {withCheckbox && <SelectRowCheckboxCell id={sample.id} name={sample.uid} selectedIds={selectedIds} toggleRow={toggleRow} />}
             <TableCell>
               <SampleUidLabel uid={sample.uid} />
             </TableCell>
