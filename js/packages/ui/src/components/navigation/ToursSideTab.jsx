@@ -33,10 +33,11 @@ function dismissHint() {
 // Pixels of the tab that are off screen until the user hovers it (or focuses it with the keyboard)
 const HIDDEN_WIDTH = 16;
 
+// Near the bottom of the page, so that the tab and its hint do not cover the first cards of the cloning tab
 const tabSx = (theme) => ({
   position: 'fixed',
   left: 0,
-  top: '50%',
+  bottom: theme.spacing(4),
   zIndex: theme.zIndex.speedDial,
   minWidth: 0,
   // The icon and the label are in the part that is on screen
@@ -45,10 +46,10 @@ const tabSx = (theme) => ({
   py: 1.5,
   borderRadius: `0 ${theme.shape.borderRadius * 2}px ${theme.shape.borderRadius * 2}px 0`,
   boxShadow: theme.shadows[3],
-  transform: `translate(-${HIDDEN_WIDTH}px, -50%)`,
+  transform: `translateX(-${HIDDEN_WIDTH}px)`,
   transition: theme.transitions.create(['transform', 'box-shadow']),
   '&:hover, &.Mui-focusVisible': {
-    transform: 'translate(0, -50%)',
+    transform: 'translateX(0)',
     boxShadow: theme.shadows[6],
   },
 });
@@ -116,7 +117,7 @@ function ToursSideTab() {
       <Tooltip
         title={hint}
         open={showHint && !dialogOpen}
-        placement="right"
+        placement="right-end"
         disableHoverListener
         disableFocusListener
         disableTouchListener

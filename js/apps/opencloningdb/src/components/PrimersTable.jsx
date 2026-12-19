@@ -44,7 +44,8 @@ function PrimersTable({ primers, showCreatedBy = false, showCreatedAt = false, w
             </TableCell>
             <TableCell sx={{ typography: 'sequence' }}>{primer.sequence ?? '—'}</TableCell>
             {showCreatedBy && (
-              <TableCell>{primer.created_by?.display_name ?? '—'}</TableCell>
+              // The sequence column wraps, not the name of the user
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>{primer.created_by?.display_name ?? '—'}</TableCell>
             )}
             {showCreatedAt && (
               <TableCell>{primer.created_at ? new Date(primer.created_at).toLocaleDateString() : '—'}</TableCell>

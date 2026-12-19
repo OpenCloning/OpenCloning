@@ -77,6 +77,10 @@ class WorkspaceMemberAdd(ApiModel):
     role: WorkspaceRole
 
 
+class WorkspaceMemberRoleUpdate(ApiModel):
+    role: WorkspaceRole
+
+
 # --- Sequence sample ---
 class SequenceSampleCreate(ApiModel):
     uid: SampleUid

@@ -1,5 +1,6 @@
 import React from 'react'
-import { Button, Typography, Box, IconButton, Tooltip } from '@mui/material';
+import { Button, Typography, Box } from '@mui/material';
+import { TooltipIconButton } from '@opencloning/ui/components/common';
 import { ArrowBack as ArrowBackIcon, Edit as EditIcon, } from '@mui/icons-material';
 import TagChipList from './TagChipList';
 
@@ -33,11 +34,9 @@ function ResourceDetailHeader({
             {afterTitle && <Box variant="h5" sx={{ mx: 1 }}>&mdash;</Box>}
             {afterTitle}
             {EditorComponent !== null && (
-              <Tooltip title={editorIconToolTipText} placement="right">
-                <IconButton onClick={() => setIsEditing(true)}>
-                  <EditIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
+              <TooltipIconButton title={editorIconToolTipText} placement="right" onClick={() => setIsEditing(true)}>
+                <EditIcon fontSize="small" />
+              </TooltipIconButton>
             )}
             {afterEditorComponent}
           </>)}

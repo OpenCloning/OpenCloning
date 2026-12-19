@@ -112,6 +112,17 @@ describe('workspace and account (edit)', () => {
       cy.closeDbAlerts();
       cy.get('[data-testid="workspace-members-list"]').contains('Other Workspace User').should('exist');
 
+      // Change the role of a member in place
+      cy.intercept('PATCH', Cypress.getDbURL('/workspaces/', '*/users/*')).as('changeRole');
+      cy.contains('[data-testid^="workspace-member-"]', 'Other Workspace User').find('[role="combobox"]').click();
+      cy.get('[role="listbox"]').contains('li', 'Editor').click();
+      cy.wait('@changeRole').its('response.body.role').should('eq', 'editor');
+      cy.dbAlertExists('Other Workspace User is now editor');
+      cy.closeDbAlerts();
+      cy.contains('[data-testid^="workspace-member-"]', 'Other Workspace User').find('[role="combobox"]').should('contain', 'Editor');
+      // You cannot change your own role
+      cy.contains('[data-testid^="workspace-member-"]', 'Bootstrap User (you)').find('[role="combobox"]').should('have.attr', 'aria-disabled', 'true');
+
       cy.intercept('DELETE', Cypress.getDbURL('/workspaces/', `*/users/${viewOnlyMember.id}`)).as('removeWorkspaceUser');
       cy.get(`[data-testid="remove-member-${viewOnlyMember.id}"]`).click();
       cy.contains('.MuiDialog-root', 'Remove member').contains('button', 'Remove').click();

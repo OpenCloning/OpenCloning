@@ -8,7 +8,7 @@ describe('Test manual annotation', () => {
   });
   it('Creates a feature and undo / redo work', () => {
     manuallyTypeSequence('ATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGT');
-    cy.get('svg[data-testid="VisibilityIcon"]').click();
+    cy.get('.cloning-history svg[data-testid="VisibilityIcon"]').click();
     cy.get('[data-testid="annotation-changed-alert"]').should('not.exist');
     cy.get('.veLabelText').should('not.exist');
 
@@ -32,7 +32,7 @@ describe('Test manual annotation', () => {
     cy.get('.cloning-history .veLabelText').should('not.exist');
 
     // Going back to sequence tab should have kept the feature and history
-    cy.get('svg[data-testid="VisibilityIcon"]').click();
+    cy.get('.cloning-history svg[data-testid="VisibilityIcon"]').click();
     cy.get('.veLabelText').contains('feature_name').should('exist');
     cy.get('span[data-test="veRedoTool"]').parent().should('have.class', 'bp6-disabled');
     cy.get('span[data-test="veUndoTool"]').parent().should('not.be.disabled');
@@ -47,7 +47,7 @@ describe('Test manual annotation', () => {
   });
   it('Can cancel de annotation', () => {
     manuallyTypeSequence('ATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGT');
-    cy.get('svg[data-testid="VisibilityIcon"]').click();
+    cy.get('.cloning-history svg[data-testid="VisibilityIcon"]').click();
     cy.get('[data-testid="annotation-changed-alert"]').should('not.exist');
     cy.get('.veLabelText').should('not.exist');
 
@@ -78,7 +78,7 @@ describe('Test manual annotation', () => {
   });
   it('Can create primers', () => {
     manuallyTypeSequence('ATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGTATGT');
-    cy.get('svg[data-testid="VisibilityIcon"]').click();
+    cy.get('.cloning-history svg[data-testid="VisibilityIcon"]').click();
     cy.sequenceEditorCreateFeature('primer_name', 1, 30, true);
     cy.get('.veLabelText').contains('primer_name').should('exist');
     cy.get('[data-testid="annotation-changed-alert"] button').contains('Cancel').click();

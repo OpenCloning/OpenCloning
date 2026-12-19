@@ -12,6 +12,7 @@ from opencloning_db.apimodels import (
     UserWithRoleRef,
     WorkspaceCreate,
     WorkspaceMemberAdd,
+    WorkspaceMemberRoleUpdate,
     WorkspaceRef,
     WorkspaceRename,
     user_with_role_ref,
@@ -23,6 +24,38 @@ from opencloning_db.workspace_auth import assert_workspace_access, would_remove_
 from opencloning_db.db_utils import get_workspace_or_404
 
 router = APIRouter(tags=['workspaces'])
+
+
+def get_membership_or_404(session: Session, workspace_id: int, user_id: int) -> WorkspaceMembership:
+    membership = session.scalar(
+        select(WorkspaceMembership)
+        .options(selectinload(WorkspaceMembership.user))
+        .where(
+            WorkspaceMembership.user_id == user_id,
+            WorkspaceMembership.workspace_id == workspace_id,
+        )
+    )
+    if membership is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail='User is not a member of this workspace',
+        )
+    return membership
+
+
+def set_membership_role(
+    session: Session, workspace_id: int, membership: WorkspaceMembership, role: WorkspaceRole
+) -> None:
+    """Change the role of a member, unless that leaves the workspace without owners (409)."""
+    if membership.role == role:
+        return
+    if would_remove_last_owner(session, workspace_id, membership, role):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail='Workspace must have at least one owner',
+        )
+    membership.role = role
+    session.commit()
 
 
 @router.post('/workspaces', response_model=WorkspaceRef)
@@ -168,16 +201,7 @@ def add_or_update_workspace_user(
     )
 
     if existing is not None:
-        if existing.role == body.role:
-            response.status_code = status.HTTP_200_OK
-            return user_with_role_ref(user, existing.role)
-        if would_remove_last_owner(session, workspace_id, existing, body.role):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail='Workspace must have at least one owner',
-            )
-        existing.role = body.role
-        session.commit()
+        set_membership_role(session, workspace_id, existing, body.role)
         response.status_code = status.HTTP_200_OK
         return user_with_role_ref(user, existing.role)
 
@@ -201,6 +225,26 @@ def add_or_update_workspace_user(
     return user_with_role_ref(user, body.role)
 
 
+@router.patch('/workspaces/{workspace_id}/users/{user_id}', response_model=UserWithRoleRef)
+def change_workspace_user_role(
+    workspace_id: int,
+    user_id: int,
+    body: WorkspaceMemberRoleUpdate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> UserWithRoleRef:
+    get_workspace_or_404(session, workspace_id)
+    assert_workspace_access(
+        session,
+        current_user.id,
+        workspace_id,
+        WorkspaceRole.owner,
+    )
+    membership = get_membership_or_404(session, workspace_id, user_id)
+    set_membership_role(session, workspace_id, membership, body.role)
+    return user_with_role_ref(membership.user, membership.role)
+
+
 @router.delete('/workspaces/{workspace_id}/users/{user_id}', response_model=DeletedResponse)
 def remove_workspace_user(
     workspace_id: int,
@@ -221,17 +265,7 @@ def remove_workspace_user(
             detail='Cannot remove yourself from the workspace',
         )
 
-    membership = session.scalar(
-        select(WorkspaceMembership).where(
-            WorkspaceMembership.user_id == user_id,
-            WorkspaceMembership.workspace_id == workspace_id,
-        )
-    )
-    if membership is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail='User is not a member of this workspace',
-        )
+    membership = get_membership_or_404(session, workspace_id, user_id)
 
     # This should never be reached because self-removal is forbidden.
     if would_remove_last_owner(session, workspace_id, membership, WorkspaceRole.viewer):  # pragma: no cover

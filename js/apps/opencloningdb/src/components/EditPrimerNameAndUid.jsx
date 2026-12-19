@@ -107,7 +107,7 @@ function EditPrimerNameAndUid({ primer, onSave }) {
       >
         {patchMutation.isPending ? 'Submitting' : 'Save'}
       </Button>
-      <Button variant="text" color="error" onClick={() => onSave()} sx={{ mb: 3}}>
+      <Button variant="text" onClick={() => onSave()} sx={{ mb: 3}}>
         Cancel
       </Button>
     </Box>

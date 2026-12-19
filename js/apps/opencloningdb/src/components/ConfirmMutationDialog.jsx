@@ -13,7 +13,7 @@ function ConfirmMutationDialog({ open, onClose, mutation, title, content, confir
       submitDisabled={mutation.isPending}
       submitButtonProps={{ color: 'error', variant: 'contained' }}
       // Not red: the confirm button already is
-      cancelButtonProps={{ color: 'primary', disabled: mutation.isPending }}
+      cancelButtonProps={{ disabled: mutation.isPending }}
     >
       <Typography>
         {content}

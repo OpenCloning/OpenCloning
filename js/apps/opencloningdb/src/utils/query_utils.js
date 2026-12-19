@@ -50,15 +50,6 @@ export function parseStringArray(values) {
 
 export const VALID_SEQUENCE_TYPES = ['locus', 'allele', 'plasmid', 'pcr_product', 'restriction_fragment', 'linear_dna'];
 
-export const SEQUENCE_TYPE_COLORS = {
-  locus: { color: 'secondary.main' },
-  allele: { color: 'warning.main' },
-  plasmid: { color: 'primary.main' },
-  pcr_product: { color: 'error.main' },
-  restriction_fragment: { color: 'success.main' },
-  linear_dna: { color: 'text.primary' },
-};
-
 export { SEQUENCE_TYPE_LABELS };
 
 export const LINEAR_SEQUENCE_TYPES = {

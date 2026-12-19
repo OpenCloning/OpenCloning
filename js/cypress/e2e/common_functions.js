@@ -138,19 +138,11 @@ export function waitForEnzymes(parentSelector = 'body') {
   cy.get(`${parentSelector} .enzyme-multi-select`, { timeout: 20000 }).should('exist');
 }
 
-/**
- * Loads an example from the Examples menu. If there are sequences already, the app asks whether to replace them or
- * add to them: pass replaceExisting to replace them (the default choice).
- */
-export function loadExample(name, { replaceExisting = false } = {}) {
+export function loadExample(name) {
   cy.intercept('POST', '**/validate').as('validateHistory');
   cy.get('.MuiToolbar-root button.MuiButtonBase-root').contains('Examples').click();
   cy.get('.load-example-dialog .load-example-item').contains(name).click();
   cy.wait('@validateHistory');
-  if (replaceExisting) {
-    cy.get('.history-loaded-dialog').contains('Replace existing').click();
-    cy.get('.history-loaded-dialog button').contains('Select').click();
-  }
 }
 
 export function changeTab(tabName) {

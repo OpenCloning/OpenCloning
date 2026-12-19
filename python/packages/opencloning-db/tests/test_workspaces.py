@@ -591,3 +591,88 @@ def test_delete_workspace_user_removed_by_another_owner(workspaces_client):
     )
     assert remove_response.status_code == 200
     assert remove_response.json()['deleted'] == admin_id
+
+
+def test_patch_workspace_user_changes_role(workspaces_client):
+    """Owner can change the role of a member by user id."""
+    c = workspaces_client['client']
+    wid = workspaces_client['w1']
+    tok = workspaces_client['token_owner_w1']
+    user_id = workspaces_client['viewer_w1_id']
+    response = c.patch(_user_path(wid, user_id), headers=bearer_headers(tok), json={'role': 'editor'})
+    assert response.status_code == 200
+    body = response.json()
+    assert body['id'] == user_id
+    assert body['role'] == 'editor'
+
+    list_response = c.get(_users_path(wid), headers=bearer_headers(tok))
+    by_id = {user['id']: user for user in list_response.json()}
+    assert by_id[user_id]['role'] == 'editor'
+
+
+@readonly_db
+def test_patch_workspace_user_same_role(workspaces_client):
+    """PATCH with the role the member already has changes nothing."""
+    c = workspaces_client['client']
+    response = c.patch(
+        _user_path(workspaces_client['w1'], workspaces_client['viewer_w1_id']),
+        headers=bearer_headers(workspaces_client['token_owner_w1']),
+        json={'role': 'viewer'},
+    )
+    assert response.status_code == 200
+    assert response.json()['role'] == 'viewer'
+
+
+@readonly_db
+def test_patch_workspace_user_not_a_member_404(workspaces_client):
+    """PATCH for a user who is not a workspace member returns 404."""
+    c = workspaces_client['client']
+    response = c.patch(
+        _user_path(workspaces_client['w1'], workspaces_client['instance_admin_id']),
+        headers=bearer_headers(workspaces_client['token_owner_w1']),
+        json={'role': 'editor'},
+    )
+    assert response.status_code == 404
+    assert response.json()['detail'] == 'User is not a member of this workspace'
+
+
+@readonly_db
+def test_patch_workspace_user_forbidden_for_editor(workspaces_client):
+    """Workspace editor cannot change the role of members."""
+    c = workspaces_client['client']
+    response = c.patch(
+        _user_path(workspaces_client['w1'], workspaces_client['viewer_w1_id']),
+        headers=bearer_headers(workspaces_client['token_editor_w1']),
+        json={'role': 'owner'},
+    )
+    assert response.status_code == 403
+    assert 'Not allowed' in response.json()['detail']
+
+
+@readonly_db
+def test_patch_workspace_user_invalid_role_422(workspaces_client):
+    """PATCH rejects an invalid role value."""
+    c = workspaces_client['client']
+    response = c.patch(
+        _user_path(workspaces_client['w1'], workspaces_client['viewer_w1_id']),
+        headers=bearer_headers(workspaces_client['token_owner_w1']),
+        json={'role': 'superuser'},
+    )
+    assert response.status_code == 422
+
+
+def test_patch_workspace_user_last_owner_guard(workspaces_client):
+    """The sole owner cannot be demoted."""
+    c = workspaces_client['client']
+    admin_tok = workspaces_client['token_instance_admin']
+    create_response = c.post('/workspaces', headers=bearer_headers(admin_tok), json={'name': 'Sole Owner Workspace'})
+    assert create_response.status_code == 200
+    wid = create_response.json()['id']
+
+    response = c.patch(
+        _user_path(wid, workspaces_client['instance_admin_id']),
+        headers=bearer_headers(admin_tok),
+        json={'role': 'viewer'},
+    )
+    assert response.status_code == 409
+    assert response.json()['detail'] == 'Workspace must have at least one owner'

@@ -1,6 +1,6 @@
 import React from 'react';
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
-import { Box, Button, ButtonGroup, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Box, Button, ButtonGroup, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import PrimerForm from './PrimerForm';
 import PrimerTableRow from './PrimerTableRow';
 import { cloningActions } from '@opencloning/store/cloning';
@@ -54,7 +54,7 @@ function PrimerList() {
   const details = primerDetails.length > 0 ? primerDetails : primers.map((p) => ({ ...p, length: p.sequence.length }));
   return (
     <>
-      <Box className="primer-table-container" sx={[containerSx, { overflowX: 'scroll' }]}>
+      <Box className="primer-table-container" sx={[containerSx, { overflowX: 'auto' }]}>
         <RequestStatusWrapper requestStatus={primerDetailsRequestStatus} retry={() => { retryGetPrimerDetails(); retryGetPCRDetails(); }}>
           <RequestStatusWrapper requestStatus={pcrDetailsRequestStatus} retry={retryGetPCRDetails} />
         </RequestStatusWrapper>
@@ -82,6 +82,13 @@ function PrimerList() {
             ))}
           </TableBody>
         </Table>
+        {/* See PrimerDetailsTds */}
+        {pcrDetails.length > 0 && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'left' }} data-testid="primer-table-pcr-note">
+            For primers used in a PCR or an oligo hybridization, Length, Tm and GC% are those of the part that binds,
+            followed by those of the whole primer in brackets.
+          </Typography>
+        )}
       </Box>
       <Box className="primer-form-container" sx={containerSx}>
         {(editingPrimer && (

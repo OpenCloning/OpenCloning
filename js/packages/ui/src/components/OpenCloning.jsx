@@ -16,6 +16,7 @@ import Assembler from './assembler/Assembler';
 import { useConfig } from '../hooks/useConfig';
 import useCloningAlerts from '../hooks/useCloningAlerts';
 import OpenCloningThemeProvider from '../providers/ThemeProvider';
+import { APP_BAR_HEIGHT } from './navigation/appBarHeight';
 
 const { setCurrentTab } = cloningActions;
 
@@ -54,8 +55,8 @@ function OpenCloning({ themeOptions }) {
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          // The app bar is 114px high (+10px)
-          height: hasAppBar ? 'calc(100vh - 114px - 10px)' : '100vh',
+          // Leaves room for the app bar (+10px)
+          height: hasAppBar ? `calc(100vh - ${APP_BAR_HEIGHT}px - 10px)` : '100vh',
           bgcolor: 'background.default',
         }}
       >
@@ -66,7 +67,7 @@ function OpenCloning({ themeOptions }) {
           centered={!smallDevice}
           value={currentTab}
           onChange={changeTab}
-          sx={{ pb: 2, pt: 1 }}
+          sx={{ pb: 1 }}
           id="opencloning-app-tabs"
         >
           <CustomTab label="Cloning" index={0} />

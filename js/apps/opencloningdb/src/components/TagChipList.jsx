@@ -23,7 +23,7 @@ function TagChipList({tags, entityId=null, entityType=null, canDelete=false}) {
     if (entityId && entityType) {
       return <em>No tags</em>;
     }
-    return "-";
+    return '—';
   }, [entityId, entityType]);
   if (!Array.isArray(tags)) return <CircularProgress />;
   return <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }} data-testid="tag-chip-list">

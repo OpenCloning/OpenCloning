@@ -1,64 +1,63 @@
-import { Dialog, DialogContent, IconButton, Tooltip, Table, TableBody } from '@mui/material';
+import { Table, TableBody } from '@mui/material';
 import React from 'react';
 import { Info as InfoIcon, Warning as WarningIcon } from '@mui/icons-material';
 import { formatGcContent, formatMeltingTemperature, formatDeltaG } from './primerDetailsFormatting';
 import Primer3Figure from './Primer3Figure';
 import TableSection from './TableSection';
 import PCRTable from './PCRTable';
+import TooltipIconButton from '../../common/TooltipIconButton';
+import InfoDialog from '../../common/InfoDialog';
 
 export function PrimerInfoDialog({ primerDetails, open, onClose, pcrDetails }) {
   const relatedPcrDetails = pcrDetails.filter(({ fwdPrimer, rvsPrimer }) => fwdPrimer.id === primerDetails.id || rvsPrimer.id === primerDetails.id);
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogContent>
-
-        <Table size="small">
-          <TableBody>
+    <InfoDialog title={`Primer ${primerDetails.name}`} open={open} onClose={onClose} maxWidth="md" fullWidth>
+      <Table size="small">
+        <TableBody>
+          <TableSection
+            title="Full sequence"
+            values={[
+              ['Name', primerDetails.name],
+              ['Length', primerDetails.length],
+              ['Tm (full sequence)', `${formatMeltingTemperature(primerDetails.melting_temperature)} °C`],
+              ['GC% (full sequence)', `${formatGcContent(primerDetails.gc_content)}%`],
+            ]}
+          />
+          {/* TODO: Warning if length > 60 */}
+          {primerDetails.homodimer && (
+          <>
             <TableSection
-              title="Full sequence"
+              title="Homodimer"
               values={[
-                ['Name', primerDetails.name],
-                ['Length', primerDetails.length],
-                ['Tm (full sequence)', `${formatMeltingTemperature(primerDetails.melting_temperature)} °C`],
-                ['GC% (full sequence)', `${formatGcContent(primerDetails.gc_content)}%`],
+                ['Tm (homodimer)', `${formatMeltingTemperature(primerDetails.homodimer.melting_temperature)} °C`],
+                ['ΔG (homodimer)', `${formatDeltaG(primerDetails.homodimer.deltaG)} cal/mol`],
               ]}
             />
-            {/* TODO: Warning if length > 60 */}
-            {primerDetails.homodimer && (
-            <>
-              <TableSection
-                title="Homodimer"
-                values={[
-                  ['Tm (homodimer)', `${formatMeltingTemperature(primerDetails.homodimer.melting_temperature)} °C`],
-                  ['ΔG (homodimer)', `${formatDeltaG(primerDetails.homodimer.deltaG)} cal/mol`],
-                ]}
-              />
-              <Primer3Figure figure={primerDetails.homodimer.figure} />
-            </>
-            )}
-            {primerDetails.hairpin && (
-            <>
-              <TableSection
-                title="Hairpin"
-                values={[
-                  ['Tm (hairpin)', `${formatMeltingTemperature(primerDetails.hairpin.melting_temperature)} °C`],
-                  ['ΔG (hairpin)', `${formatDeltaG(primerDetails.hairpin.deltaG)} cal/mol`],
-                ]}
-              />
-              <Primer3Figure figure={primerDetails.hairpin.figure} />
-            </>
-            )}
-          </TableBody>
-        </Table>
-        {relatedPcrDetails.map((pcrDetail) => (
-          <PCRTable
-            key={pcrDetail.sourceId}
-            pcrDetail={pcrDetail}
-          />
-        ))}
+            <Primer3Figure figure={primerDetails.homodimer.figure} />
+          </>
+          )}
+          {primerDetails.hairpin && (
+          <>
+            <TableSection
+              title="Hairpin"
+              values={[
+                ['Tm (hairpin)', `${formatMeltingTemperature(primerDetails.hairpin.melting_temperature)} °C`],
+                ['ΔG (hairpin)', `${formatDeltaG(primerDetails.hairpin.deltaG)} cal/mol`],
+              ]}
+            />
+            <Primer3Figure figure={primerDetails.hairpin.figure} />
+          </>
+          )}
+        </TableBody>
+      </Table>
+      {relatedPcrDetails.map((pcrDetail) => (
+        <PCRTable
+          key={pcrDetail.sourceId}
+          pcrDetail={pcrDetail}
+        />
+      ))}
 
-      </DialogContent>
-    </Dialog>
+    </InfoDialog>
   );
 }
 
@@ -115,14 +114,9 @@ function PrimerInfoIcon({ primerDetails, pcrDetails }) {
   }
   return (
     <>
-      <Tooltip title={tooltipTitle} placement="top">
-        {/* This span is necessary to work when the button is disabled */}
-        <span>
-          <IconButton disabled={disabled} onClick={handleOpen}>
-            {warning === '' ? <InfoIcon /> : <WarningIcon color="warning" />}
-          </IconButton>
-        </span>
-      </Tooltip>
+      <TooltipIconButton title={tooltipTitle} label="Primer details" disabled={disabled} onClick={handleOpen}>
+        {warning === '' ? <InfoIcon /> : <WarningIcon color="warning" />}
+      </TooltipIconButton>
       {open && <PrimerInfoDialog primerDetails={primerDetails} open={open} onClose={handleClose} pcrDetails={pcrDetails} />}
     </>
   );

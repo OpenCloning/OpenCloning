@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppBar, Box, Toolbar, Container, Button, Tooltip, IconButton, Menu, MenuItem } from '@mui/material';
+import { AppBar, Box, Toolbar, Button, Tooltip, IconButton, Menu, MenuItem } from '@mui/material';
 import { Menu as MenuIcon } from '@mui/icons-material';
 import { useDispatch } from 'react-redux';
 import ButtonWithMenu, { menuItemProps } from './ButtonWithMenu';
@@ -13,10 +13,9 @@ import useCloningAlerts from '../../hooks/useCloningAlerts';
 import DownloadCloningStrategyDialog from '../DownloadCloningStrategyDialog';
 import LoadCloningHistoryWrapper from '../LoadCloningHistoryWrapper';
 import useCloningHistoryLoader from '../../hooks/useCloningHistoryLoader';
-import useApplyCloningStrategyOrAsk from '../../hooks/useApplyCloningStrategyOrAsk';
-import HistoryLoadedDialog from '../HistoryLoadedDialog';
 import useLoadingTask from '../../hooks/useLoadingTask';
 import GithubCornerRight from './GithubCornerRight';
+import { APP_BAR_HEIGHT } from './appBarHeight';
 
 const { setCurrentTab } = cloningActions;
 
@@ -35,12 +34,11 @@ const GITHUB_URL = 'https://github.com/OpenCloning/OpenCloning';
 // so it must not link to the policy of the public one
 const PRIVACY_POLICY_URL = import.meta.env.VITE_PRIVACY_POLICY_URL;
 
-// rem, not em or unitless: the height of the app bar must not depend on the page's body font
-// (OpenCloning.jsx subtracts a fixed app bar height from 100vh)
-const appNameSx = { fontSize: '3.5rem', lineHeight: '4.5rem', fontWeight: 200, textAlign: 'center' };
+// The app name and the menus share one row, so the app bar takes little of the page's height
+const appNameSx = { fontSize: '1.75rem', lineHeight: 1, fontWeight: 300, whiteSpace: 'nowrap', mr: 3 };
 
-// The buttons of the app bar: large, spaced out, in the app bar's text colour
-const appBarButtonsSx = { '& .MuiButtonBase-root': { fontSize: 'large', mx: 2.5, color: 'primary.contrastText' } };
+// The buttons of the app bar, in the app bar's text colour
+const appBarButtonsSx = { '& .MuiButtonBase-root': { fontSize: '1rem', mx: 0.5, color: 'primary.contrastText' } };
 
 function MainAppBar() {
   const [openExampleDialog, setOpenExampleDialog] = React.useState(false);
@@ -55,7 +53,6 @@ function MainAppBar() {
   const dispatch = useDispatch();
   const { addAlert } = useCloningAlerts();
   const { loadHistoryFromUrl } = useCloningHistoryLoader();
-  const { applyOrAsk, pendingChoice } = useApplyCloningStrategyOrAsk();
   const withLoading = useLoadingTask();
 
   // Hidden input field, used to load files.
@@ -80,8 +77,13 @@ function MainAppBar() {
     if (!validated) {
       return;
     }
-    // Asks before replacing the user's work
-    await applyOrAsk(validated, { onApplied: () => dispatch(setCurrentTab(0)) });
+    try {
+      await validated.replace();
+    } catch {
+      // Error already reported by applyCloningStrategy, which restores the previous state
+      return;
+    }
+    dispatch(setCurrentTab(0));
   };
 
   const handleCloseDialog = async (url, isTemplate) => {
@@ -101,7 +103,6 @@ function MainAppBar() {
   // Items with href are rendered as links that open in a new tab
   const helpMenu = [
     { display: 'Newsletter', href: 'https://eepurl.com/h9-n71' },
-    { display: 'About the project', href: GITHUB_URL },
     { display: 'GitHub repository', href: GITHUB_URL },
     { display: 'Demo videos', href: 'https://www.youtube.com/watch?v=n0hedzvpW88&list=PLpv3x-ensLZkJToD2E6ejefADmHcUPYSJ&index=1' },
     { display: 'App version', onClick: () => setOpenVersionDialog(true) },
@@ -145,71 +146,66 @@ function MainAppBar() {
 
   return (
     <AppBar position="static" className="app-bar">
-      <Box className="app-name" sx={appNameSx}>OpenCloning</Box>
+      <Toolbar variant="dense" sx={{ height: APP_BAR_HEIGHT, minHeight: APP_BAR_HEIGHT, ...appBarButtonsSx }}>
+        <Box className="app-name" sx={appNameSx}>OpenCloning</Box>
+        {/* Mobile menu button and dropdown */}
+        <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
+          <IconButton
+            edge="start"
+            color="inherit"
+            aria-label="menu"
+            onClick={handleMenuOpen}
+          >
+            <MenuIcon />
+          </IconButton>
+          <Menu
+            anchorEl={anchorEl}
+            open={openMenu}
+            onClose={handleMenuClose}
+            sx={{ display: { xs: 'block', md: 'none' } }}
+          >
+            {/* File and help menu items */}
+            {[...fileMenu, ...helpMenu].map((item) => (
+              <MenuItem key={item.display} {...menuItemProps(item, handleMenuClose)}>
+                {item.display}
+              </MenuItem>
+            ))}
+            <MenuItem component="a" href={DOCUMENTATION_URL} target="_blank" rel="noopener noreferrer" onClick={handleMenuClose}>Documentation</MenuItem>
+            <MenuItem onClick={() => { setOpenExampleDialog(true); handleMenuClose(); }}>Examples</MenuItem>
+            <MenuItem onClick={() => { setOpenTemplateDialog(true); handleMenuClose(); }}>Templates</MenuItem>
+            <MenuItem onClick={() => { setOpenFeedbackDialog(true); handleMenuClose(); }}>Feedback</MenuItem>
+          </Menu>
+        </Box>
+
+        {/* Desktop buttons - hidden on mobile */}
+        <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
+          <ButtonWithMenu menuItems={fileMenu}>File</ButtonWithMenu>
+          <input type="file" ref={setFileInput} hidden onChange={onFileChange} accept=".json,.zip" />
+          {fileList && <LoadCloningHistoryWrapper fileList={fileList} clearFiles={() => setFileList([])} />}
+          <ButtonWithMenu menuItems={helpMenu}>About</ButtonWithMenu>
+          <Button href={DOCUMENTATION_URL} target="_blank" rel="noopener noreferrer">Documentation</Button>
+          <Button onClick={() => setOpenExampleDialog(true)}>Examples</Button>
+          <Button onClick={() => setOpenTemplateDialog(true)}>Templates</Button>
+          <Button onClick={() => setOpenFeedbackDialog(true)}>Feedback</Button>
+        </Box>
+      </Toolbar>
       <Tooltip title="View source code on GitHub" placement="left">
         <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
           <Button
             className="github-corner"
-            sx={{ position: 'fixed', top: 0, right: 0, p: 0 }}
+            sx={{ position: 'fixed', top: 0, right: 0, p: 0, minWidth: 0 }}
             href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub repository"
           >
-            <GithubCornerRight />
+            <GithubCornerRight size={APP_BAR_HEIGHT} />
           </Button>
         </Box>
       </Tooltip>
-      <Container className="app-bar-container" sx={appBarButtonsSx}>
-        <Toolbar variant="dense" sx={{ minHeight: 50, justifyContent: 'center' }}>
-          {/* Mobile menu button and dropdown */}
-          <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
-            <IconButton
-              size="large"
-              edge="start"
-              color="inherit"
-              aria-label="menu"
-              onClick={handleMenuOpen}
-            >
-              <MenuIcon />
-            </IconButton>
-            <Menu
-              anchorEl={anchorEl}
-              open={openMenu}
-              onClose={handleMenuClose}
-              sx={{ display: { xs: 'block', md: 'none' } }}
-            >
-              {/* File and help menu items */}
-              {[...fileMenu, ...helpMenu].map((item) => (
-                <MenuItem key={item.display} {...menuItemProps(item, handleMenuClose)}>
-                  {item.display}
-                </MenuItem>
-              ))}
-              <MenuItem component="a" href={DOCUMENTATION_URL} target="_blank" rel="noopener noreferrer" onClick={handleMenuClose}>Documentation</MenuItem>
-              <MenuItem onClick={() => { setOpenExampleDialog(true); handleMenuClose(); }}>Examples</MenuItem>
-              <MenuItem onClick={() => { setOpenTemplateDialog(true); handleMenuClose(); }}>Templates</MenuItem>
-              <MenuItem onClick={() => { setOpenFeedbackDialog(true); handleMenuClose(); }}>Feedback</MenuItem>
-            </Menu>
-          </Box>
-
-          {/* Desktop buttons - hidden on mobile */}
-          <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1 }}>
-            <ButtonWithMenu menuItems={fileMenu}>File</ButtonWithMenu>
-            <input type="file" ref={setFileInput} hidden onChange={onFileChange} accept=".json,.zip" />
-            {fileList && <LoadCloningHistoryWrapper fileList={fileList} clearFiles={() => setFileList([])} />}
-            <ButtonWithMenu menuItems={helpMenu}>About</ButtonWithMenu>
-            <Button href={DOCUMENTATION_URL} target="_blank" rel="noopener noreferrer">Documentation</Button>
-            <Button onClick={() => setOpenExampleDialog(true)}>Examples</Button>
-            <Button onClick={() => setOpenTemplateDialog(true)}>Templates</Button>
-            <Button onClick={() => setOpenFeedbackDialog(true)}>Feedback</Button>
-          </Box>
-
-        </Toolbar>
-      </Container>
       <SelectExampleDialog onClose={handleCloseDialog} open={openExampleDialog} />
       {/* Conditional, since we only want to make request to github if templates want to be used */}
       {openTemplateDialog && <SelectTemplateDialog onClose={handleCloseDialog} open={openTemplateDialog} />}
-      {pendingChoice && <HistoryLoadedDialog fileLoaderFunctions={pendingChoice} />}
       <FeedbackDialog open={openFeedbackDialog} setOpen={setOpenFeedbackDialog} />
       {openCloningStrategyDialog && <DownloadCloningStrategyDialog open={openCloningStrategyDialog} setOpen={setOpenCloningStrategyDialog} />}
       <VersionDialog open={openVersionDialog} setOpen={setOpenVersionDialog} />

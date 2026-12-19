@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
-import { Alert, Box, Button, Dialog, DialogContent, DialogTitle, Divider, Typography } from '@mui/material';
+import { Alert, Box, Button, Divider, Typography } from '@mui/material';
 import { isEqual } from 'lodash-es';
 import { enzymesInRestrictionEnzymeDigestionSource } from '@opencloning/utils/sourceFunctions';
 import useDatabase from '../../hooks/useDatabase';
@@ -10,6 +10,7 @@ import PCRTable from '../primers/primer_details/PCRTable';
 import RequestStatusWrapper from '../form/RequestStatusWrapper';
 import repositoryMetadata from './repositoryMetadata';
 import ExternalLink from '../common/ExternalLink';
+import InfoDialog from '../common/InfoDialog';
 import PlannotateSummary from '../annotation/PlannotateSummary';
 import PrimerMappingSummary from '../annotation/PrimerMappingSummary';
 
@@ -179,35 +180,32 @@ function RecombinaseMessage({ source }) {
       <Button onClick={() => setDialogOpen(true)}>
         See info
       </Button>
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Recombinase details</DialogTitle>
-        <DialogContent dividers>
-          {recombinases.map((r, i) => (
-            <Box key={`${r.site1}-${r.site2}-${i}`}>
-              {i > 0 && <Divider sx={{ my: 2 }} />}
-              <Box sx={{ py: 1 }}>
-                {r.name && (
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                    {r.name}
-                  </Typography>
-                )}
-                <Typography variant="body2" component="div" sx={{ typography: 'sequence', fontSize: '0.9em' }}>
-                  <Box component="span" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-                    {r.site1_name || 'site1'}:
-                  </Box>
-                  {' '}{r.site1}
+      <InfoDialog title="Recombinase details" open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
+        {recombinases.map((r, i) => (
+          <Box key={`${r.site1}-${r.site2}-${i}`}>
+            {i > 0 && <Divider sx={{ my: 2 }} />}
+            <Box sx={{ py: 1 }}>
+              {r.name && (
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                  {r.name}
                 </Typography>
-                <Typography variant="body2" component="div" sx={{ typography: 'sequence', fontSize: '0.9em', mt: 0.5 }}>
-                  <Box component="span" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-                    {r.site2_name || 'site2'}:
-                  </Box>
-                  {' '}{r.site2}
-                </Typography>
-              </Box>
+              )}
+              <Typography variant="body2" component="div" sx={{ typography: 'sequence', fontSize: '0.9em' }}>
+                <Box component="span" sx={{ color: 'text.secondary', fontWeight: 500 }}>
+                  {r.site1_name || 'site1'}:
+                </Box>
+                {' '}{r.site1}
+              </Typography>
+              <Typography variant="body2" component="div" sx={{ typography: 'sequence', fontSize: '0.9em', mt: 0.5 }}>
+                <Box component="span" sx={{ color: 'text.secondary', fontWeight: 500 }}>
+                  {r.site2_name || 'site2'}:
+                </Box>
+                {' '}{r.site2}
+              </Typography>
             </Box>
-          ))}
-        </DialogContent>
-      </Dialog>
+          </Box>
+        ))}
+      </InfoDialog>
     </>
   );
 }
@@ -276,11 +274,9 @@ function PCRMessage({ source }) {
         </Button>
       </RequestStatusWrapper>
       {pcrDetails.length > 0 && dialogOpen && (
-        <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="md" fullWidth>
-          <DialogContent>
-            <PCRTable pcrDetail={pcrDetails[0]} />
-          </DialogContent>
-        </Dialog>
+        <InfoDialog title="PCR details" open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="md" fullWidth>
+          <PCRTable pcrDetail={pcrDetails[0]} />
+        </InfoDialog>
       )}
     </div>
   );

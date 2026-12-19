@@ -24,10 +24,6 @@ describe('Test load example functionality', () => {
 
     cy.get('.load-example-dialog .load-example-item').each((el, index) => {
       cy.get('.load-example-dialog .load-example-item').eq(index).click();
-      // The first one replaces the empty strategy, the others ask before replacing the previous one
-      if (index > 0) {
-        cy.get('.history-loaded-dialog button').contains('Select').click();
-      }
       cy.get('div.finished-source').should('exist');
       // No error should be displayed
       cy.get('header .MuiAlert-message').should('not.exist');
@@ -39,7 +35,6 @@ describe('Test load example functionality', () => {
     });
     // Verify one in particular
     cy.get('.load-example-dialog .load-example-item').contains('Integration of cassette by homologous recombination').click();
-    cy.get('.history-loaded-dialog button').contains('Select').click();
     // Loads cloning
     cy.get('div.cloning-tab-pannel').contains('Request to addgene with ID 19342', { timeout: 10000 });
     cy.get('div.cloning-tab-pannel').contains('4368 bps');
@@ -56,7 +51,7 @@ describe('Test load example functionality', () => {
     cy.get('div.data-model-tab-pannel code').contains('"input": [],');
 
     // Can load zip files as well
-    loadExample('Arabidopsis', { replaceExisting: true });
+    loadExample('Arabidopsis');
     // Check that files are in the verification file store
     cy.window().its('verificationFileStore')
       .invoke('get', 'verification-4-mock_sequencing.fasta')

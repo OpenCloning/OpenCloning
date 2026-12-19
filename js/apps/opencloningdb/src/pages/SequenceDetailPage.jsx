@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Typography, CircularProgress, Alert, Box } from '@mui/material';
+import { Typography, CircularProgress, Alert, Box, Tooltip } from '@mui/material';
 import { openCloningDBHttpClient, endpoints } from '@opencloning/opencloningdb';
 import { convertToTeselaJson, readSequencingFile } from '@opencloning/utils/readNwrite';
 import SequenceViewer from '@opencloning/ui/components/SequenceViewer';
@@ -139,9 +139,13 @@ function SequenceDetailPage() {
   return (
     <PageContainer>
       <Box sx={{ position: 'relative'}}>
-        <Box sx={{ position: 'absolute', top: 0, right: 0, fontFamily: 'monospace' }} data-testid="sequence-seguid">
-          {sequenceInDb?.seguid}
-        </Box>
+        <Tooltip title="Checksum of the sequence: two sequences with the same SEGUID are identical" placement="bottom-end">
+          <Typography variant="body2" color="text.secondary" sx={{ position: 'absolute', top: 0, right: 0 }} data-testid="sequence-seguid">
+            SEGUID:
+            {' '}
+            <Box component="span" sx={{ fontFamily: 'monospace', color: 'text.primary' }}>{sequenceInDb?.seguid}</Box>
+          </Typography>
+        </Tooltip>
       </Box>
       <ResourceDetailHeader
         data-testid="sequence-header"

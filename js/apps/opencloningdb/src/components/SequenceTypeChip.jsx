@@ -1,22 +1,24 @@
 import React from 'react';
-import { Typography } from '@mui/material';
-import { SEQUENCE_TYPE_COLORS, SEQUENCE_TYPE_LABELS } from '../utils/query_utils';
+import { Box, Typography } from '@mui/material';
+import { SEQUENCE_TYPE_LABELS } from '../utils/query_utils';
 
-
-
-function SequenceTypeChip({ sequenceType, ...rest }) {
+// The type of a sequence: its name, after a dot in the colour of the type (palette.sequenceType in the theme). The
+// name keeps the colour of the text, so that it does not look like a link.
+function SequenceTypeChip({ sequenceType, sx, ...rest }) {
   if (!sequenceType) return null;
 
-  const config = SEQUENCE_TYPE_COLORS[sequenceType] ?? {};
   const label = SEQUENCE_TYPE_LABELS[sequenceType] ?? sequenceType;
-
-  const {sx, ...restRest} = rest;
   return (
     <Typography
       variant="body2"
-      sx={{ color: config.color, ...sx }}
-      {...restRest}
+      sx={[{ display: 'inline-flex', alignItems: 'center', gap: '0.4em' }, ...(Array.isArray(sx) ? sx : [sx])]}
+      {...rest}
     >
+      <Box
+        component="span"
+        aria-hidden
+        sx={{ width: '0.6em', height: '0.6em', borderRadius: '50%', flexShrink: 0, bgcolor: `sequenceType.${sequenceType}` }}
+      />
       {label}
     </Typography>
   );

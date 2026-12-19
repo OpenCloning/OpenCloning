@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Box, CircularProgress, IconButton, List, ListItem, ListItemIcon, Paper, Tooltip, Typography } from '@mui/material';
+import { Box, CircularProgress, List, ListItem, ListItemIcon, Paper, Typography } from '@mui/material';
 import {
   AddCircle as AddCircleIcon,
   SwapHoriz as SwapHorizIcon,
@@ -15,9 +15,9 @@ import {
 import { openCloningDBHttpClient, endpoints, OpenCloningDBInterface, sequencingFileFromRef, SampleUidLabel } from '@opencloning/opencloningdb';
 import { ImportSequencingFilesInput } from '@opencloning/ui/components/verification';
 import { QueryStatusWrapper } from '@opencloning/ui';
+import { TooltipIconButton } from '@opencloning/ui/components/common';
 import { downloadBlob } from '@opencloning/utils/readNwrite';
 import DetailPageSection from './DetailPageSection';
-import DetailPageSectionAction from './DetailPageSectionAction';
 import CreateSampleDialog from './CreateSampleDialog';
 import TransferSampleDialog from './TransferSampleDialog';
 import EditSampleDialog from './EditSampleDialog';
@@ -31,18 +31,17 @@ const { submitSequencingFileToDatabase } = OpenCloningDBInterface;
 // Samples of a sequence are expected to be few, they are all shown (in pages of the maximum size of the API)
 const SAMPLES_PAGE_SIZE = 100;
 
-// The tooltip labels the span (aria-label), which also works when the button is disabled
-function SmallAction({ title, onClick, icon, disabled = false, ...rest }) {
-  return (
-    <Tooltip title={title} placement="top">
-      <span>
-        <IconButton size="small" onClick={onClick} disabled={disabled} {...rest}>
-          {icon}
-        </IconButton>
-      </span>
-    </Tooltip>
-  );
-}
+// The actions of a file show when the pointer is on its row, or the keyboard focus is in it
+const fileRowSx = {
+  pl: 1,
+  mb: 0.5,
+  borderLeft: '3px solid',
+  borderColor: 'primary.light',
+  display: 'flex',
+  alignItems: 'center',
+  '& .file-actions': { opacity: 0, transition: 'opacity 0.15s' },
+  '&:hover .file-actions, &:focus-within .file-actions': { opacity: 1 },
+};
 
 function SequencingFileRow({ file }) {
   const deleteMutation = useSampleMutation({
@@ -54,14 +53,16 @@ function SequencingFileRow({ file }) {
     downloadBlob(downloaded, downloaded.name);
   };
   return (
-    <ListItem disableGutters dense sx={{ pl: 1, mb: 0.5, borderLeft: '3px solid', borderColor: 'primary.light', display: 'flex', alignItems: 'center', '&:hover .file-actions': { opacity: 1 }, '& .file-actions': { opacity: 0, transition: 'opacity 0.15s' } }} data-testid="sequencing-file-row">
+    <ListItem disableGutters dense sx={fileRowSx} data-testid="sequencing-file-row">
       <ListItemIcon sx={{ minWidth: 32, flexShrink: 0 }}>
         <InsertDriveFileIcon fontSize="small" color="action" />
       </ListItemIcon>
       <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem', flexShrink: 0 }}>{file.name}</Box>
       <Box className="file-actions" sx={{ display: 'flex', alignItems: 'center', ml: 0.5 }}>
-        <SmallAction title="Download" onClick={onDownload} icon={<DownloadIcon fontSize="small" />} />
-        <SmallAction title="Delete" onClick={() => deleteMutation.mutate()} disabled={deleteMutation.isPending} icon={<DeleteIcon fontSize="small" />} />
+        <TooltipIconButton title="Download" size="small" onClick={onDownload}><DownloadIcon fontSize="small" /></TooltipIconButton>
+        <TooltipIconButton title="Delete" size="small" onClick={() => deleteMutation.mutate()} disabled={deleteMutation.isPending}>
+          <DeleteIcon fontSize="small" />
+        </TooltipIconButton>
       </Box>
     </ListItem>
   );
@@ -100,17 +101,19 @@ function SampleBlock({ sample, sequenceId, canHaveFiles }) {
           {canHaveFiles && (
             <>
               <ImportSequencingFilesInput onFileChange={onFileChange} fileInputRef={fileInputRef} />
-              <SmallAction
+              <TooltipIconButton
                 title="Add sequencing files"
+                size="small"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadMutation.isPending}
-                icon={uploadMutation.isPending ? <CircularProgress size={18} /> : <UploadFileIcon fontSize="small" />}
-              />
+              >
+                {uploadMutation.isPending ? <CircularProgress size={18} /> : <UploadFileIcon fontSize="small" />}
+              </TooltipIconButton>
             </>
           )}
-          <SmallAction title="Edit UID and location" onClick={() => setDialog('edit')} icon={<EditIcon fontSize="small" />} />
-          <SmallAction title="Move to another sequence" onClick={() => setDialog('move')} icon={<CallMadeIcon fontSize="small" />} />
-          <SmallAction title="Delete sample" onClick={() => setDialog('delete')} icon={<DeleteIcon fontSize="small" />} />
+          <TooltipIconButton title="Edit UID and location" size="small" onClick={() => setDialog('edit')}><EditIcon fontSize="small" /></TooltipIconButton>
+          <TooltipIconButton title="Move to another sequence" size="small" onClick={() => setDialog('move')}><CallMadeIcon fontSize="small" /></TooltipIconButton>
+          <TooltipIconButton title="Delete sample" size="small" onClick={() => setDialog('delete')}><DeleteIcon fontSize="small" /></TooltipIconButton>
         </Box>
       </Box>
       {files.length > 0 && (
@@ -167,15 +170,16 @@ function SequenceSamplesSection({ sequenceId, isTemplateSequence = false, onSeeA
         data-testid="sequence-samples-section"
         actions={
           <>
-            <DetailPageSectionAction icon={<AddCircleIcon />} onClick={() => setCreateOpen(true)} title="Add new UIDs" />
-            <DetailPageSectionAction icon={<SwapHorizIcon />} onClick={() => setTransferOpen(true)} title="Transfer UID from another sequence" />
+            <TooltipIconButton title="Add new UIDs" onClick={() => setCreateOpen(true)}><AddCircleIcon /></TooltipIconButton>
+            <TooltipIconButton title="Transfer UID from another sequence" onClick={() => setTransferOpen(true)}><SwapHorizIcon /></TooltipIconButton>
             {hasFiles && onSeeAlignments && (
-              <DetailPageSectionAction
-                icon={alignmentLoading ? <CircularProgress size={24} /> : <VisibilityIcon />}
+              <TooltipIconButton
+                title="See alignments"
                 // Not while the files are loading: it would align the files that were there before
                 onClick={alignmentLoading ? undefined : onSeeAlignments}
-                title="See alignments"
-              />
+              >
+                {alignmentLoading ? <CircularProgress size={24} /> : <VisibilityIcon />}
+              </TooltipIconButton>
             )}
           </>
         }

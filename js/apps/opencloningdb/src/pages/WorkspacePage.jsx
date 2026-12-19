@@ -8,7 +8,6 @@ import {
   CircularProgress,
   Divider,
   FormControl,
-  IconButton,
   InputLabel,
   List,
   ListItem,
@@ -18,7 +17,6 @@ import {
   Select,
   Stack,
   TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import { PersonRemove as PersonRemoveIcon } from '@mui/icons-material';
@@ -30,11 +28,28 @@ import useAppAlerts from '../hooks/useAppAlerts';
 import PageContainer from '../components/PageContainer';
 import ConfirmMutationDialog from '../components/ConfirmMutationDialog';
 import { error2String } from '@opencloning/utils';
+import { TooltipIconButton } from '@opencloning/ui/components/common';
 
 const WORKSPACE_ROLES = ['viewer', 'editor', 'owner'];
 
 function formatRole(role) {
   return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
+// The role of a member, or of the member to add. id: of the label
+function RoleSelect({ id, value, onChange, disabled = false }) {
+  return (
+    <FormControl size="small" sx={{ minWidth: 120 }} disabled={disabled}>
+      <InputLabel id={id}>Role</InputLabel>
+      <Select labelId={id} label="Role" value={value} onChange={(e) => onChange(e.target.value)}>
+        {WORKSPACE_ROLES.map((workspaceRole) => (
+          <MenuItem key={workspaceRole} value={workspaceRole}>
+            {formatRole(workspaceRole)}
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+  );
 }
 
 function SectionBox({ title, children }) {
@@ -188,6 +203,23 @@ function WorkspaceMembersSection({ workspaceId }) {
     },
   });
 
+  const changeRoleMutation = useMutation({
+    mutationFn: ({ member, memberRole }) => openCloningDBHttpClient.patch(
+      endpoints.workspaceUser(workspaceId, member.id),
+      { role: memberRole },
+    ),
+    onSuccess: (_response, { member, memberRole }) => {
+      queryClient.invalidateQueries({ queryKey: ['workspaceUsers', workspaceId] });
+      addAlert({ message: `${member.display_name} is now ${memberRole}`, severity: 'success' });
+    },
+    onError: (mutationError) => {
+      addAlert({
+        message: error2String(mutationError),
+        severity: 'error',
+      });
+    },
+  });
+
   const removeMemberMutation = useMutation({
     mutationFn: async () => {
       await openCloningDBHttpClient.delete(endpoints.workspaceUser(workspaceId, userToRemove.id));
@@ -226,29 +258,24 @@ function WorkspaceMembersSection({ workspaceId }) {
             {members.map((member) => {
               const isSelf = member.id === currentUserId;
               return (
-                <ListItem
-                  key={member.id}
-                  disableGutters
-                  secondaryAction={(
-                    <Tooltip title={isSelf ? 'Cannot remove yourself' : 'Remove member'}>
-                      <span>
-                        <IconButton
-                          edge="end"
-                          aria-label={`Remove ${member.display_name}`}
-                          disabled={isSelf}
-                          onClick={() => setUserToRemove(member)}
-                          data-testid={`remove-member-${member.id}`}
-                        >
-                          <PersonRemoveIcon />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                  )}
-                >
-                  <ListItemText
-                    primary={member.display_name}
-                    secondary={formatRole(member.role)}
+                <ListItem key={member.id} disableGutters sx={{ gap: 1, py: 1 }} data-testid={`workspace-member-${member.id}`}>
+                  <ListItemText primary={isSelf ? `${member.display_name} (you)` : member.display_name} />
+                  {/* You cannot change your own role, or remove yourself: you could lose access to this page */}
+                  <RoleSelect
+                    id={`member-role-label-${member.id}`}
+                    value={member.role}
+                    onChange={(memberRole) => changeRoleMutation.mutate({ member, memberRole })}
+                    disabled={isSelf || changeRoleMutation.isPending}
                   />
+                  <TooltipIconButton
+                    title={isSelf ? 'Cannot remove yourself' : 'Remove member'}
+                    label={`Remove ${member.display_name}`}
+                    disabled={isSelf}
+                    onClick={() => setUserToRemove(member)}
+                    data-testid={`remove-member-${member.id}`}
+                  >
+                    <PersonRemoveIcon />
+                  </TooltipIconButton>
                 </ListItem>
               );
             })}
@@ -263,24 +290,7 @@ function WorkspaceMembersSection({ workspaceId }) {
             size="small"
             sx={{ flex: 1, minWidth: 180 }}
           />
-          <FormControl size="small" sx={{ minWidth: 120 }}>
-            <InputLabel id="member-role-label">Role</InputLabel>
-            <Select
-              labelId="member-role-label"
-              label="Role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              {WORKSPACE_ROLES.map((workspaceRole) => (
-                <MenuItem key={workspaceRole} value={workspaceRole}>
-                  {formatRole(workspaceRole)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <Alert severity="info" sx={{ my: 2 }}>
-            To update a member role (e.g. change from viewer to editor), just add them again with the new role, and it will be updated.
-          </Alert>
+          <RoleSelect id="member-role-label" value={role} onChange={setRole} />
           <Button
             type="submit"
             variant="contained"

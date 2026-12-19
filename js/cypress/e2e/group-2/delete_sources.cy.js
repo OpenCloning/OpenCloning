@@ -33,7 +33,7 @@ describe('Test delete source functionality', () => {
 
 
     // // Does not delete parents if the last child is deleted
-    loadExample('homologous recombination', { replaceExisting: true });
+    loadExample('homologous recombination');
     cy.get('.open-cloning').contains('Homologous recombination').parent('div.select-source').find('[data-testid="DeleteIcon"]')
       .click();
     // No dialog opens
