@@ -64,10 +64,10 @@ Both run in one transaction. They first print the workspaces and users they woul
 To move some workspaces to a new instance (e.g. the people of one workshop), copy the database and keep different workspaces in each copy:
 
 1. List the workspaces with `admin list-workspaces` and decide which go to the new instance. Include the personal workspace that each user who moves got at their first login, or it is deleted from the new instance.
-2. Copy the database into a new one, e.g. `pg_dump -Fc "$OLD_URL" > opencloning.dump` and `pg_restore --no-owner -d "$NEW_URL" opencloning.dump`.
-3. Point `DATABASE_URL` at the new database and run `db migrate` if the new instance runs a newer version.
-4. In the new database, run `admin prune --dry-run` with `--keep-workspace` for each workspace that moves, check the output, then run it without `--dry-run`.
-5. In the old database, run `admin prune` with `--keep-workspace` for each workspace that stays. A user who is in workspaces of both instances is kept in both.
+2. Copy the database into a new one, e.g. `pg_dump -Fc "$OLD_URL" > opencloning.dump` and `pg_restore --no-owner -d "$NEW_URL" opencloning.dump`. `pg_dump` and `pg_restore` take a plain `postgresql://` URL, without the `+psycopg` of `OPENCLONING_DB_URL`.
+3. Set `OPENCLONING_DB_URL` to the new database (the admin commands act on the database it names), and run `db migrate` if the new instance runs a newer version.
+4. Run `admin prune --dry-run` with `--keep-workspace` for each workspace that moves. Check the output, then run it without `--dry-run`.
+5. Set `OPENCLONING_DB_URL` back to the old database, and run `admin prune` with `--keep-workspace` for each workspace that stays. A user who is in workspaces of both instances is kept in both.
 6. Check who is instance admin in each database (`admin set-instance-admin EMAIL --grant` or `--revoke`).
 7. Set up login on the new instance. Users are matched to their account by the identity provider (`oidc:` and the hostname of `OIDC_ISSUER_URL`) and their subject at that provider (e.g. their Clerk user id):
    - With the same issuer URL as the old instance (e.g. the same Clerk application), there is nothing to do.
