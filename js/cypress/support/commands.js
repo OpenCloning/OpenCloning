@@ -25,6 +25,7 @@
 // Cypress.Commands.overwrite('visit', (originalFn, url, options) => { ... })
 
 import { TEST_USERS } from '../../apps/opencloningdb/src/auth/testUsers';
+import { loadExample } from '../e2e/common_functions';
 
 Cypress.Commands.add('readFileAsText', (file) => {
   return new Cypress.Promise((resolve, reject) => {
@@ -169,12 +170,7 @@ Cypress.Commands.add('waitForEnzymes', (parentSelector = 'body') => {
   cy.get(`${parentSelector} .enzyme-multi-select`, { timeout: 20000 }).should('exist');
 });
 
-Cypress.Commands.add('loadExample', (name) => {
-  cy.intercept('POST', '**/validate').as('validateHistory');
-  cy.get('.MuiToolbar-root button.MuiButtonBase-root').contains('Examples').click();
-  cy.get('.load-example-dialog .load-example-item').contains(name).click();
-  cy.wait('@validateHistory');
-});
+Cypress.Commands.add('loadExample', loadExample);
 
 Cypress.Commands.add('changeTab', (tabName, extraSelector = '') => {
   if (extraSelector) {
