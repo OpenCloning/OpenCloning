@@ -13,16 +13,19 @@ payloads of an assembly are ligated in file order into the sequence of the overv
 Why the first and last oligos are digested up front
 ---------------------------------------------------
 The product of this Golden Gate is *linear*, and both of its ends are overhangs left by the enzyme
-(they are what ligates the part into the destination vector afterwards). ``restriction_and_ligation``
+(they are what ligates the part into the destination vector afterwards). ``restriction_ligation_assembly``
 cannot build that in one step: for a linear product, the assembly keeps the terminal fragments whole
 out to their native ends, so the outermost Type IIS site looks uncut and the product is discarded as
-partially digested ("No compatible restriction-ligation was found").
+partially digested (it returns no products).
 
 Since the oligo order is known from the file, the two terminal oligos can be digested in a separate
 step and the payload passed in pre-cut. pydna does not treat the ends of an already-cut fragment as
 undigested sites, so the assembly then succeeds. This mirrors the bench: in the real reaction the
 part is assembled together with the destination vector and the product is circular, which has no such
 problem — the workaround is only needed to document the linear part on its own.
+
+The script calls pydna directly, and the cloning strategy is the provenance that pydna records on each
+``Dseqrecord`` (``product.history()`` prints it).
 
 This needs pydna >= 5.5.17b2. Before that, an end of a pre-cut fragment was also required to be an
 intermediate position of its own subfragment, so an assembly with an overhang and its reverse
@@ -36,29 +39,24 @@ Usage::
 
 import argparse
 import csv
-import json
 import sys
+import warnings
 from collections import defaultdict
 from pathlib import Path
 from typing import NamedTuple
 
-from fastapi import HTTPException, Response
+from Bio import Restriction
+from Bio.Restriction.Restriction import RestrictionType
+from Bio.Seq import reverse_complement
+from pydna.assembly2 import pcr_assembly, restriction_ligation_assembly
 from pydna.dseqrecord import Dseqrecord
+from pydna.opencloning_models import CloningStrategy
+from pydna.primer import Primer
 
-from opencloning.dna_functions import format_sequence_genbank, read_dsrecord_from_json
-from opencloning.endpoints.assembly import pcr, restriction_and_ligation
-from opencloning.endpoints.endpoint_utils import parse_restriction_enzymes
-from opencloning.endpoints.no_assembly import restriction
-from opencloning.pydantic_models import BaseCloningStrategy, PrimerModel
-from opencloning_linkml.datamodel import (
-    ManuallyTypedSource,
-    PCRSource,
-    RestrictionAndLigationSource,
-    RestrictionEnzymeDigestionSource,
-    TextFileSequence,
-)
+# The names of the intermediate sequences (e.g. Cap_bb_f1_oligo_9_PCR_cut) are longer than a GenBank locus name
+warnings.filterwarnings('ignore', message='Increasing length of locus line')
 
-# The default of the pcr endpoint; the GSB primers are 18 nt and anneal over their whole length
+# The GSB primers are 18 nt and anneal over their whole length
 MINIMAL_ANNEALING = 14
 
 # GSB names enzymes after the NEB product, OpenCloning after the Biopython one
@@ -90,7 +88,7 @@ class Built(NamedTuple):
     """One built assembly: the strategy, the sequence of its product, how many products the assembly
     could have given, and any overhangs in it that are reverse complements of each other."""
 
-    strategy: BaseCloningStrategy
+    strategy: CloningStrategy
     product: str
     candidates: int
     clashes: list[Clash]
@@ -126,26 +124,19 @@ def read_gsb_output(folder: Path) -> tuple[list[dict], dict[str, list[str]], dic
 # === Overhangs ===
 
 
-def payload_fragment(record: Dseqrecord, enzyme: str) -> Dseqrecord:
+def payload_fragment(record: Dseqrecord, enzyme: RestrictionType) -> Dseqrecord:
     """The part of an oligo that ends up in the assembly: the fragment cut on both sides."""
     fragments = [
-        f
-        for f in record.cut(*parse_restriction_enzymes([enzyme]))
-        if f.seq.five_prime_end()[0] != 'blunt' and f.seq.three_prime_end()[0] != 'blunt'
+        f for f in record.cut(enzyme) if f.seq.five_prime_end()[0] != 'blunt' and f.seq.three_prime_end()[0] != 'blunt'
     ]
     if len(fragments) != 1:
         raise GSBError(f'Expected 1 fragment cut on both sides with {enzyme}, found {len(fragments)}')
     return fragments[0]
 
 
-def reverse_complement(overhang: str) -> str:
-    return overhang.translate(str.maketrans('ACGT', 'TGCA'))[::-1]
-
-
-def assembly_overhangs(oligos: list[str], enzyme: str) -> list[str]:
+def assembly_overhangs(payloads: list[Dseqrecord]) -> list[str]:
     """The overhangs of an assembly as top-strand 4-mers: the 5' terminal one, then one per junction,
     then the 3' terminal one."""
-    payloads = [payload_fragment(Dseqrecord(seq), enzyme) for seq in oligos]
     return [payloads[0].seq.five_prime_end()[1].upper()] + [
         reverse_complement(p.seq.three_prime_end()[1].upper()) for p in payloads
     ]
@@ -191,80 +182,55 @@ def describe_clash(clash: Clash, oligo_count: int) -> str:
 # === Building the cloning strategy ===
 
 
-def add_sequence(strategy: BaseCloningStrategy, record: Dseqrecord, name: str) -> TextFileSequence:
-    """Add a starting sequence (a synthesised oligo) to the strategy."""
-    sequence = TextFileSequence.model_validate(format_sequence_genbank(record, name).model_dump())
-    strategy.add_source_and_sequence(ManuallyTypedSource(id=0, input=[], output_name=name), sequence)
-    return sequence
-
-
-def add_response(strategy: BaseCloningStrategy, response: dict, source_class, index: int = 0) -> TextFileSequence:
-    """Add one of the products returned by an endpoint, and the source that made it."""
-    source = source_class.model_validate(response['sources'][index])
-    sequence = TextFileSequence.model_validate(response['sequences'][index])
-    strategy.add_source_and_sequence(source, sequence)
-    return sequence
-
-
-def digest_payload(
-    strategy: BaseCloningStrategy, template: TextFileSequence, enzyme: str, name: str
-) -> TextFileSequence:
-    """Digest an amplicon and keep the payload, so that the assembly gets it already cut."""
-    source = RestrictionEnzymeDigestionSource(id=0, input=[], output_name=name)
-    response = restriction(source, [template], [enzyme])
-    for index, product in enumerate(response['sequences']):
-        record = read_dsrecord_from_json(TextFileSequence.model_validate(product))
-        if record.seq.five_prime_end()[0] != 'blunt' and record.seq.three_prime_end()[0] != 'blunt':
-            return add_response(strategy, response, RestrictionEnzymeDigestionSource, index)
-    raise GSBError(f'No fragment of {name} is cut on both sides by {enzyme}')
-
-
 def build_strategy(assembly: dict, oligos: list[str], primers: dict) -> Built:
     """Build the cloning strategy for one GSB assembly."""
     name = assembly['name']
-    enzyme = GSB_ENZYMES.get(assembly['enzyme'], assembly['enzyme'])
+    enzyme_name = GSB_ENZYMES.get(assembly['enzyme'], assembly['enzyme'])
+    try:
+        enzyme = Restriction.AllEnzymes.get(enzyme_name)
+    except ValueError:
+        raise GSBError(f'Unknown enzyme {enzyme_name}')
     if len(oligos) != int(assembly['number_oligos']):
         raise GSBError(f'Expected {assembly["number_oligos"]} oligos, found {len(oligos)}')
-    clashes = clashing_overhangs(assembly_overhangs(oligos, enzyme))
 
-    strategy = BaseCloningStrategy(sequences=[], sources=[], primers=[])
-    fwd = PrimerModel(id=0, name=f'{name}_fwd', sequence=primers['primer_5p_sequence'].strip())
-    rvs = PrimerModel(id=0, name=f'{name}_rvs', sequence=primers['primer_3p_sequence'].strip())
-    strategy.add_primer(fwd)
-    strategy.add_primer(rvs)
+    fwd = Primer(primers['primer_5p_sequence'].strip(), name=f'{name}_fwd')
+    rvs = Primer(primers['primer_3p_sequence'].strip(), name=f'{name}_rvs')
 
     amplicons = []
     for index, oligo in enumerate(oligos):
-        oligo_name = f'{name}_oligo_{index}'
-        template = add_sequence(strategy, Dseqrecord(oligo, circular=False), oligo_name)
-        source = PCRSource(id=0, input=[], output_name=f'{oligo_name}_PCR')
-        # The endpoints are called as plain functions, so their Query defaults have to be passed
-        response = pcr(source, [template], [fwd, rvs], MINIMAL_ANNEALING, 0)
-        amplicons.append(add_response(strategy, response, PCRSource))
+        template = Dseqrecord(oligo, name=f'{name}_oligo_{index}')
+        try:
+            amplicon, *_ = pcr_assembly(template, fwd, rvs, limit=MINIMAL_ANNEALING)
+        except ValueError as e:
+            raise GSBError(f'PCR of {template.name}: {e}')
+        amplicon.name = f'{template.name}_PCR'
+        amplicons.append(amplicon)
+
+    payloads = [payload_fragment(amplicon, enzyme) for amplicon in amplicons]
+    clashes = clashing_overhangs(assembly_overhangs(payloads))
 
     # Only the terminal oligos need to go in pre-cut: the ends of the others are made by the assembly
     fragments = list(amplicons)
     for position in (0, -1):
-        oligo_name = f'{name}_oligo_{position % len(oligos)}'
-        fragments[position] = digest_payload(strategy, amplicons[position], enzyme, f'{oligo_name}_cut')
+        payloads[position].name = f'{amplicons[position].name}_cut'
+        fragments[position] = payloads[position]
 
-    source = RestrictionAndLigationSource(id=0, input=[], output_name=name, restriction_enzymes=[enzyme])
+    hint = ''.join(f'; {describe_clash(c, len(oligos))}' for c in clashes)
     try:
-        response = restriction_and_ligation(Response(), source, fragments, False, False)
-    except HTTPException as e:
-        hint = ''.join(f'; {describe_clash(c, len(oligos))}' for c in clashes)
-        raise GSBError(f'{e.detail}{hint}')
+        products = restriction_ligation_assembly(fragments, [enzyme])
+    except ValueError as e:
+        raise GSBError(f'{e}{hint}')
+    if not products:
+        raise GSBError(f'No compatible restriction-ligation was found with {enzyme}{hint}')
 
     # The assembly is ambiguous when an overhang is the reverse complement of another one in the same
     # reaction, so more than one product can come back. The sequence submitted to GSB says which one
     # was meant; if none of them matches, keep the first so that the caller reports the mismatch.
-    candidates = [
-        str(read_dsrecord_from_json(TextFileSequence.model_validate(s)).seq).upper() for s in response['sequences']
-    ]
+    candidates = [str(p.seq).upper() for p in products]
     target = assembly['sequence'].strip().upper()
-    index = candidates.index(target) if target in candidates else 0
-    product = add_response(strategy, response, RestrictionAndLigationSource, index)
-    return Built(strategy, str(read_dsrecord_from_json(product).seq), len(candidates), clashes)
+    product = products[candidates.index(target) if target in candidates else 0]
+    product.name = name
+    return Built(CloningStrategy.from_dseqrecords([product]), str(product.seq), len(products), clashes)
 
 
 # === Entry point ===
@@ -314,7 +280,7 @@ def main() -> int:
         if args.output:
             path = args.output / f'{name}.json'
             with open(path, 'w') as f:
-                json.dump(built.strategy.model_dump(exclude_none=True), f, indent=2)
+                f.write(built.strategy.model_dump_json(indent=2, exclude_none=True))
 
     print(f'\n{len(overview) - len(failed)}/{len(overview)} assemblies built and verified')
     for assembly_id, name, message in failed:
