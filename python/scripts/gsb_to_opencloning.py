@@ -64,6 +64,11 @@ def main() -> int:
         print(e, file=sys.stderr)
         return 1
     if args.assemblies is not None:
+        known = {row['assembly_id'] for row in overview}
+        unknown = [assembly_id for assembly_id in args.assemblies if assembly_id not in known]
+        if unknown:
+            print(f'No assembly with id {", ".join(unknown)} in the overview file', file=sys.stderr)
+            return 1
         overview = [row for row in overview if row['assembly_id'] in args.assemblies]
     if args.output:
         args.output.mkdir(parents=True, exist_ok=True)
@@ -87,7 +92,7 @@ def main() -> int:
             warned.append((assembly_id, name, describe_clash(clash, outcome.oligo_count)))
             print(f'{"":>4}  {"":<14} WARNING  {warned[-1][2]}')
         if args.output:
-            (args.output / strategy_filename(name)).write_text(strategy_json(built))
+            (args.output / strategy_filename(name)).write_text(strategy_json(built), encoding='utf-8')
 
     print(f'\n{len(overview) - len(failed)}/{len(overview)} assemblies built and verified')
     for assembly_id, name, message in failed:

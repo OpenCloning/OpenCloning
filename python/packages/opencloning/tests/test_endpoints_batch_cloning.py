@@ -313,6 +313,25 @@ class GSBTest(unittest.TestCase):
         self.assertEqual(summary['Demo_3']['message'], 'Expected 2 oligos, found 1')
         self.assertEqual(summary['Demo_1']['status'], 'ok')
 
+    def test_assembly_with_invalid_values_does_not_stop_the_others(self):
+        # A value of the overview file that cannot be used is reported as a failed assembly, not as an
+        # error of the whole request
+        overview = self.read('Overview')
+        self.assertIn(',3,100.00,', overview)
+        summary = self.summary(self.unzip(self.post(overview=overview.replace(',3,100.00,', ',three,100.00,'))))
+        self.assertEqual(summary['Demo_1']['status'], 'failed')
+        self.assertEqual(summary['Demo_1']['message'], 'number_oligos is not a number: three')
+        self.assertEqual(summary['Demo_3']['status'], 'ok')
+
+        # A sequence that pydna cannot read (here because it is not ASCII) is reported the same way
+        primers = self.read('Primers')
+        summary = self.summary(
+            self.unzip(self.post(primers=primers.replace('ACCAACAGGATCTTGTCG', 'ACCAACAGGÄTCTTGTCG')))
+        )
+        self.assertEqual(summary['Demo_1']['status'], 'failed')
+        self.assertIn('UnicodeEncodeError', summary['Demo_1']['message'])
+        self.assertEqual(summary['Demo_3']['status'], 'ok')
+
     def test_product_that_differs_from_the_overview(self):
         # Changing a base of the sequence in the overview file: the strategy is kept, but flagged
         overview = self.read('Overview')
@@ -330,13 +349,26 @@ class GSBTest(unittest.TestCase):
     def test_invalid_files(self):
         overview = self.read('Overview')
         oligopool = self.read('Oligopool')
+        primers = self.read('Primers')
+        # A row with fewer values than the header: the sequence of the first oligo is missing
+        oligo_rows = oligopool.splitlines()
         cases = {
             'The overview file has no column sequence': {'overview': overview.replace('sequence', 'seq', 1)},
-            'The primers file has no rows': {'primers': self.read('Primers').splitlines()[0]},
+            'The primers file has no rows': {'primers': primers.splitlines()[0]},
             'Oligo name oligo1 in the oligopool file is not of the form': {
                 'oligopool': oligopool.replace('A0-O0', 'oligo1')
             },
             'Assembly names must be unique': {'overview': overview.replace('Demo_3', 'Demo_1')},
+            # Two names that are different, but give the same file name for their strategy
+            'must stay different once the characters that cannot be in a file name are replaced': {
+                'overview': overview.replace('Demo_3', 'Demo/1')
+            },
+            'Line 2 of the oligopool file has no sequence': {
+                'oligopool': '\n'.join([oligo_rows[0], oligo_rows[1].split(',')[0], *oligo_rows[2:]])
+            },
+            'Line 2 of the primers file has no primer_5p_sequence': {
+                'primers': primers.replace('0,ACCAACAGGATCTTGTCG,', '0,,', 1)
+            },
         }
         for message, files in cases.items():
             with self.subTest(message):
@@ -377,7 +409,7 @@ class GSBTest(unittest.TestCase):
         response = self.post(overview=overview)
         self.assertNotIn('x-warning', response.headers)
 
-    def test_warning_header_is_short_and_latin1(self):
+    def test_warning_header_is_short_and_printable_ascii(self):
         messages = [f'message {i}; with a semicolon' for i in range(25)]
         shown = warning_header(messages).split(';')
         # The ';' of a message does not split it in two
@@ -385,3 +417,5 @@ class GSBTest(unittest.TestCase):
         self.assertEqual(shown[0], 'message 0, with a semicolon')
         self.assertEqual(shown[-1], '5 more warnings, see summary.csv')
         self.assertEqual(warning_header(['Gén€: x']), 'G?n?: x')
+        # A quoted assembly name of the overview file can have line breaks, which a header cannot
+        self.assertEqual(warning_header(['line1\r\nline2: x']), 'line1  line2: x')

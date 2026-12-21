@@ -1,6 +1,7 @@
 import asyncio
 import io
 import os
+import re
 import zipfile
 
 from fastapi import File, Form, HTTPException, Response, UploadFile
@@ -36,12 +37,17 @@ MAX_HEADER_WARNINGS = 20
 
 
 def warning_header(messages: list[str]) -> str:
-    """The messages as a value for the x-warning header, in which they are separated by ';' and which
-    can only have latin-1 characters."""
+    """The messages as a value for the x-warning header, in which they are separated by ';'.
+
+    A header value can only have printable ASCII characters: the others are replaced, including the
+    line breaks that a quoted assembly name of the overview file can have, which would otherwise make
+    the server reject the response and the user get no zip at all. The whole text is in the
+    summary.csv of the zip."""
     shown = [message.replace(';', ',') for message in messages[:MAX_HEADER_WARNINGS]]
     if len(messages) > MAX_HEADER_WARNINGS:
         shown.append(f'{len(messages) - MAX_HEADER_WARNINGS} more warnings, see summary.csv')
-    return ';'.join(shown).encode('ascii', 'replace').decode('ascii')
+    value = ';'.join(shown).encode('ascii', 'replace').decode('ascii')
+    return re.sub(r'[^\x20-\x7e]', ' ', value)
 
 
 def build_zip(overview: str, oligopool: str, primers: str, min_orf_aa: int) -> tuple[bytes, list[str]]:

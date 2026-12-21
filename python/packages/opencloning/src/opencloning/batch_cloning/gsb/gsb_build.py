@@ -128,7 +128,9 @@ class Outcome(NamedTuple):
 
 
 def read_rows(text: str, label: str, columns: list[str]) -> list[dict]:
-    """The rows of a GSB CSV file as dicts, checking that it has the columns that are used."""
+    """The rows of a GSB CSV file as dicts, checking that it has the columns that are used and that
+    every row has a value in each of them. A row that is shorter than the header (the last values are
+    missing) gets None from ``DictReader``, so the values are checked and not only the header."""
     try:
         # GSB writes a space after some commas in the header
         rows = [{k.strip(): v for k, v in row.items()} for row in csv.DictReader(io.StringIO(text))]
@@ -139,6 +141,10 @@ def read_rows(text: str, label: str, columns: list[str]) -> list[dict]:
     missing = [column for column in columns if column not in rows[0]]
     if missing:
         raise GSBError(f'The {label} file has no column {", ".join(missing)}')
+    for number, row in enumerate(rows, start=2):  # The header is line 1
+        empty = [column for column in columns if not (row[column] or '').strip()]
+        if empty:
+            raise GSBError(f'Line {number} of the {label} file has no {", ".join(empty)}')
     return rows
 
 
@@ -160,10 +166,17 @@ def read_gsb_output(
         indexed[match.group(1)].append((int(match.group(2)), row['sequence'].strip()))
     oligos = {k: [seq for _, seq in sorted(v)] for k, v in indexed.items()}
 
-    names = [row['name'] for row in overview_rows]
-    duplicates = sorted({name for name in names if names.count(name) > 1})
+    # The strategy of an assembly is written to a file named after it, and two names that give the
+    # same file name (e.g. "a/b" and "a?b") would overwrite each other, so they are as bad as repeats
+    filenames = [strategy_filename(row['name']) for row in overview_rows]
+    duplicates = sorted(
+        {row['name'] for row, filename in zip(overview_rows, filenames) if filenames.count(filename) > 1}
+    )
     if duplicates:
-        raise GSBError(f'Assembly names must be unique, but these are repeated: {", ".join(duplicates)}')
+        raise GSBError(
+            'Assembly names must be unique, and must stay different once the characters that cannot be in '
+            f'a file name are replaced, but these are not: {", ".join(duplicates)}'
+        )
     return overview_rows, oligos, primers_by_assembly
 
 
@@ -271,8 +284,12 @@ def build_strategy(assembly: dict, oligos: list[str], primers: dict, min_orf_aa:
         enzyme = Restriction.AllEnzymes.get(enzyme_name)
     except ValueError:
         raise GSBError(f'Unknown enzyme {enzyme_name}')
-    if len(oligos) != int(assembly['number_oligos']):
-        raise GSBError(f'Expected {assembly["number_oligos"]} oligos, found {len(oligos)}')
+    try:
+        expected_oligos = int(assembly['number_oligos'])
+    except ValueError:
+        raise GSBError(f'number_oligos is not a number: {assembly["number_oligos"]}')
+    if len(oligos) != expected_oligos:
+        raise GSBError(f'Expected {expected_oligos} oligos, found {len(oligos)}')
 
     fwd = Primer(primers['primer_5p_sequence'].strip(), name=f'{name}_fwd')
     rvs = Primer(primers['primer_3p_sequence'].strip(), name=f'{name}_rvs')
@@ -336,6 +353,11 @@ def build_all(
                 built = build_strategy(assembly, assembly_oligos, primers[assembly_id], min_orf_aa)
             except GSBError as e:
                 yield Outcome(assembly_id, name, len(assembly_oligos), None, str(e))
+                continue
+            except (ValueError, TypeError) as e:
+                # A value that pydna rejects (e.g. a sequence that is not ASCII, which makes its
+                # constructors raise UnicodeEncodeError) must not stop the other assemblies either
+                yield Outcome(assembly_id, name, len(assembly_oligos), None, f'{type(e).__name__}: {e}')
                 continue
             matches = built.product.upper() == assembly['sequence'].strip().upper()
             error = None if matches else 'product does not match the overview sequence'
