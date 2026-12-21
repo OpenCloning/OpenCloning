@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.0](https://github.com/OpenCloning/OpenCloning/compare/v3.4.0...v3.5.0) (2026-12-21)
+
+
+### Features
+
+* add batch cloning endpoint for hsalis GeneticSystemsBuilder output ([#348](https://github.com/OpenCloning/OpenCloning/issues/348)) ([795baaa](https://github.com/OpenCloning/OpenCloning/commit/795baaadc103951aacec9263a0b2a266bd7fbc00))
+
 ## [3.4.0](https://github.com/OpenCloning/OpenCloning/compare/v3.3.1...v3.4.0) (2026-12-19)
 
 
