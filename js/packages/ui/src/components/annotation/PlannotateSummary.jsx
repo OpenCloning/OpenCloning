@@ -3,7 +3,8 @@ import { Box, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/mate
 import { useSelector } from 'react-redux';
 import { dbXrefLink, getPlannotateHits, getPlannotateVersion } from '@opencloning/utils/plannotate';
 import ExternalLink from '../common/ExternalLink';
-import AnnotationSummary, { AnnotationSummaryDialog } from './AnnotationSummary';
+import AnnotationSummary from './AnnotationSummary';
+import InfoDialog from '../common/InfoDialog';
 
 function DbXref({ dbXref }) {
   const link = dbXrefLink(dbXref);
@@ -14,7 +15,7 @@ function PlannotateSummaryDialog({ sequenceId, open, onClose }) {
   const sequence = useSelector((state) => state.cloning.teselaJsonCache[sequenceId]);
   const hits = React.useMemo(() => getPlannotateHits(sequence), [sequence]);
   return (
-    <AnnotationSummaryDialog title="Features found by pLannotate" open={open} onClose={onClose} className="plannotate-summary-dialog">
+    <InfoDialog title="Features found by pLannotate" fullWidth maxWidth="lg" open={open} onClose={onClose} className="plannotate-summary-dialog">
       <Table size="small">
         <TableHead>
           <TableRow>
@@ -47,7 +48,7 @@ function PlannotateSummaryDialog({ sequenceId, open, onClose }) {
           ))}
         </TableBody>
       </Table>
-    </AnnotationSummaryDialog>
+    </InfoDialog>
   );
 }
 

@@ -73,6 +73,7 @@ In `js/packages/ui/src/components/common/` (apps import them from `@opencloning/
 - `FormDialog`: a dialog with a title, content, and Cancel (red) and submit buttons (`onSubmit`, `submitLabel`,
   `submitDisabled`). The dialog is a form, so Enter in a field submits it. Use it rather than writing
   `Dialog`, `DialogTitle`, `DialogContent` and `DialogActions` by hand.
+- `InfoDialog`: a dialog that only shows information, with a title and a Close button.
 - `TooltipIconButton`: an icon button with a tooltip, named for screen readers by its `title` (or
   `label`). Use it rather than a `Tooltip` around an `IconButton`, and never put `onClick` on a bare icon:
   it cannot be reached with the keyboard. `plain` is for the dense corners of the cloning cards.
