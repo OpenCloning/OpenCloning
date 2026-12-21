@@ -51,13 +51,16 @@ function AppLayout() {
       <AppBar position="static">
         <Toolbar>
           <Typography variant="h6" sx={{ mr: 4 }}>
-            OpenCloning
+            OpenCloningDB
           </Typography>
           <Tabs
             data-testid="opencloningdb-app-tabs"
             value={currentTab}
             onChange={(_, newValue) => navigate(newValue)}
             textColor="inherit"
+            // MUI dims the tabs that are not selected, which makes them too faint on the app bar: the indicator
+            // already shows the selected one
+            sx={{ '& .MuiTab-root': { opacity: 1 } }}
             slotProps={{
               indicator: {
                 sx: {

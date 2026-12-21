@@ -25,8 +25,16 @@ export default function AppBarUserMenu({ userName, workspaceName, onLogout, onSw
 
   return (
     <>
-      <Tooltip title="Account">
-        <IconButton color="inherit" data-testid="opencloningdb-appbar-account" onClick={handleOpen} sx={{ borderRadius: 2, px: 1 }}>
+      {/* describeChild: the button is named by its text (user and workspace), the tooltip only describes it */}
+      <Tooltip title="Account" describeChild>
+        <IconButton
+          color="inherit"
+          data-testid="opencloningdb-appbar-account"
+          onClick={handleOpen}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          sx={{ borderRadius: 2, px: 1 }}
+        >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Avatar sx={{ width: 30, height: 30 }}>
               <PersonIcon fontSize="small" />
@@ -35,7 +43,7 @@ export default function AppBarUserMenu({ userName, workspaceName, onLogout, onSw
               <Typography variant="body2">
                 {userName}
               </Typography>
-              <Typography variant="caption" sx={{ opacity: 0.8 }}>
+              <Typography variant="caption">
                 {workspaceName}
               </Typography>
             </Box>
