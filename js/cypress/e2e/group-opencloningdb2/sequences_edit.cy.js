@@ -786,6 +786,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.get('button').contains('Search').click();
     cy.get('tr a').contains('pREX0008').click();
     cy.get('[data-testid="delete-sequence-button"]').should('be.disabled');
+    cy.get('[data-testid="delete-sequence-button-reason"]').should('be.visible').and('contain', 'present in a line');
 
     // Sequence with children
     cy.get('button').contains('Back to Sequences').click();
@@ -793,6 +794,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.get('button').contains('Search').click();
     cy.get('tr a').contains('digested_vector').click();
     cy.get('[data-testid="delete-sequence-button"]').should('be.disabled');
+    cy.get('[data-testid="delete-sequence-button-reason"]').should('contain', 'sequence has children');
   });
   it('can create template sequences', () => {
     cy.e2eLogin('/sequences', 'bootstrap+clerk_test@example.com', 'password');

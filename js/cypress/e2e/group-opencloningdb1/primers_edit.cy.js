@@ -81,6 +81,7 @@ describe('Actions that can be perfomed by an edit user on the Primers page', () 
     cy.get('button').contains('Search').click();
     cy.get('tbody a').contains(primerName).click();
     cy.get('[data-testid="delete-primer-button"]').should('be.disabled');
+    cy.get('[data-testid="delete-primer-button-reason"]').should('be.visible').and('contain', 'Cannot delete primer in use');
   });
 
   it('can bulk upload primers', () => {
