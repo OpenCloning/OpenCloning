@@ -14,8 +14,9 @@ const themeOptions = {
     overhang: { main: '#EE220C' },
   },
   typography: {
-    // DNA sequences (see SequenceText): monospace, at the size of the surrounding text
-    sequence: { fontFamily: 'monospace' },
+    // DNA sequences (see SequenceText): monospace, at the size of the surrounding text. A sequence too long for its
+    // box (e.g. a table column) wraps at any base, instead of overflowing it
+    sequence: { fontFamily: 'monospace', overflowWrap: 'anywhere' },
   },
   components: {
     MuiAlert: {

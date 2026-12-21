@@ -38,6 +38,8 @@ The primer table shows properties of the primers, and the icons on the left side
 
 If the primers are used in a PCR or oligonucleotide hybridization, the information for the binding part is shown first, and the information for the full primer is shown in parenthesis. For example, below the primer `vector_forward` has a total length of 36bps, but only 19 bind to its template in the PCR, so the table shows `19 (36)` in the `Length` column.
 
+A note under the table reminds you of this when some primers are used in a PCR or hybridization. Long primer sequences wrap onto several lines.
+
 <div markdown style="max-width: 700px" class="img-container">
 ![](assets/primer_table.png)
 </div>
