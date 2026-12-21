@@ -103,7 +103,6 @@ function MainAppBar() {
   // Items with href are rendered as links that open in a new tab
   const helpMenu = [
     { display: 'Newsletter', href: 'https://eepurl.com/h9-n71' },
-    { display: 'About the project', href: GITHUB_URL },
     { display: 'GitHub repository', href: GITHUB_URL },
     { display: 'Demo videos', href: 'https://www.youtube.com/watch?v=n0hedzvpW88&list=PLpv3x-ensLZkJToD2E6ejefADmHcUPYSJ&index=1' },
     { display: 'App version', onClick: () => setOpenVersionDialog(true) },
