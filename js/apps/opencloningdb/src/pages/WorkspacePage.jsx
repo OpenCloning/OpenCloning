@@ -8,7 +8,6 @@ import {
   CircularProgress,
   Divider,
   FormControl,
-  IconButton,
   InputLabel,
   List,
   ListItem,
@@ -18,7 +17,6 @@ import {
   Select,
   Stack,
   TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import { PersonRemove as PersonRemoveIcon } from '@mui/icons-material';
@@ -30,6 +28,7 @@ import useAppAlerts from '../hooks/useAppAlerts';
 import PageContainer from '../components/PageContainer';
 import ConfirmMutationDialog from '../components/ConfirmMutationDialog';
 import { error2String } from '@opencloning/utils';
+import { TooltipIconButton } from '@opencloning/ui/components/common';
 
 const WORKSPACE_ROLES = ['viewer', 'editor', 'owner'];
 
@@ -230,19 +229,16 @@ function WorkspaceMembersSection({ workspaceId }) {
                   key={member.id}
                   disableGutters
                   secondaryAction={(
-                    <Tooltip title={isSelf ? 'Cannot remove yourself' : 'Remove member'}>
-                      <span>
-                        <IconButton
-                          edge="end"
-                          aria-label={`Remove ${member.display_name}`}
-                          disabled={isSelf}
-                          onClick={() => setUserToRemove(member)}
-                          data-testid={`remove-member-${member.id}`}
-                        >
-                          <PersonRemoveIcon />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
+                    <TooltipIconButton
+                      title={isSelf ? 'Cannot remove yourself' : 'Remove member'}
+                      label={`Remove ${member.display_name}`}
+                      edge="end"
+                      disabled={isSelf}
+                      onClick={() => setUserToRemove(member)}
+                      data-testid={`remove-member-${member.id}`}
+                    >
+                      <PersonRemoveIcon />
+                    </TooltipIconButton>
                   )}
                 >
                   <ListItemText

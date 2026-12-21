@@ -1,10 +1,11 @@
-import { Dialog, DialogContent, IconButton, Tooltip, Table, TableBody } from '@mui/material';
+import { Dialog, DialogContent, Table, TableBody } from '@mui/material';
 import React from 'react';
 import { Info as InfoIcon, Warning as WarningIcon } from '@mui/icons-material';
 import { formatGcContent, formatMeltingTemperature, formatDeltaG } from './primerDetailsFormatting';
 import Primer3Figure from './Primer3Figure';
 import TableSection from './TableSection';
 import PCRTable from './PCRTable';
+import TooltipIconButton from '../../common/TooltipIconButton';
 
 export function PrimerInfoDialog({ primerDetails, open, onClose, pcrDetails }) {
   const relatedPcrDetails = pcrDetails.filter(({ fwdPrimer, rvsPrimer }) => fwdPrimer.id === primerDetails.id || rvsPrimer.id === primerDetails.id);
@@ -115,14 +116,9 @@ function PrimerInfoIcon({ primerDetails, pcrDetails }) {
   }
   return (
     <>
-      <Tooltip title={tooltipTitle} placement="top">
-        {/* This span is necessary to work when the button is disabled */}
-        <span>
-          <IconButton disabled={disabled} onClick={handleOpen}>
-            {warning === '' ? <InfoIcon /> : <WarningIcon color="warning" />}
-          </IconButton>
-        </span>
-      </Tooltip>
+      <TooltipIconButton title={tooltipTitle} label="Primer details" disabled={disabled} onClick={handleOpen}>
+        {warning === '' ? <InfoIcon /> : <WarningIcon color="warning" />}
+      </TooltipIconButton>
       {open && <PrimerInfoDialog primerDetails={primerDetails} open={open} onClose={handleClose} pcrDetails={pcrDetails} />}
     </>
   );

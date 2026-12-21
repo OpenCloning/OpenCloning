@@ -1,11 +1,12 @@
 import React from 'react';
 import { CheckCircle as CheckCircleIcon, Cancel as CancelIcon } from '@mui/icons-material';
-import { Box, IconButton, Tooltip } from '@mui/material';
+import { Box } from '@mui/material';
 import ValidatedTextField from '../form/ValidatedTextField';
 
 import primerRowSx from './primerRowSx';
 import { stringIsNotDNA } from '@opencloning/store/cloning_utils';
 import { sequenceInputSx } from '../common/SequenceText';
+import TooltipIconButton from '../common/TooltipIconButton';
 
 function PrimerForm({
   primer = { name: '', sequence: '', id: null }, submitPrimer, cancelForm, existingNames, disabledSequenceText = '',
@@ -85,18 +86,14 @@ function PrimerForm({
       />
       {touched
       && (
-      <IconButton type="submit" sx={{ height: 'fit-content' }}>
-        <Tooltip title={submissionAllowed ? 'Save changes' : 'Incorrect values'} placement="top">
-          <CheckCircleIcon size={25} className={submissionAllowed ? '' : 'form-invalid'} color={submissionAllowed ? 'success' : 'grey'} />
-        </Tooltip>
-      </IconButton>
+      <TooltipIconButton title={submissionAllowed ? 'Save changes' : 'Incorrect values'} label="Save changes" type="submit" sx={{ height: 'fit-content' }}>
+        <CheckCircleIcon size={25} className={submissionAllowed ? '' : 'form-invalid'} color={submissionAllowed ? 'success' : 'grey'} />
+      </TooltipIconButton>
       )}
       {cancelForm !== null && (
-      <IconButton onClick={cancelForm} type="button" sx={{ height: 'fit-content' }}>
-        <Tooltip title="Discard changes" placement="top">
-          <CancelIcon color="error" />
-        </Tooltip>
-      </IconButton>
+      <TooltipIconButton title="Discard changes" onClick={cancelForm} type="button" sx={{ height: 'fit-content' }}>
+        <CancelIcon color="error" />
+      </TooltipIconButton>
       )}
 
     </Box>
