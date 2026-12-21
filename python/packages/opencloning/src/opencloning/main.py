@@ -70,11 +70,13 @@ def create_fastapi_app() -> FastAPI:
         from .batch_cloning.domesticate import router as domesticate_router
         from .batch_cloning.ziqiang_et_al2024 import router as ziqiang_et_al2024_router
         from .batch_cloning.pombe import router as pombe_router
+        from .batch_cloning.gsb import router as gsb_router
 
         app.include_router(batch_cloning_router, tags=['Batch Cloning'])
         app.include_router(domesticate_router, tags=['Batch Cloning'])
         app.include_router(ziqiang_et_al2024_router, tags=['Batch Cloning'])
         app.include_router(pombe_router, tags=['Batch Cloning'])
+        app.include_router(gsb_router, tags=['Batch Cloning'])
 
     # This router must be added before the frontend StaticFiles mount. When SERVE_FRONTEND is True,
     # the mount at '/' is registered last and would otherwise take precedence over API routes.
