@@ -1,9 +1,10 @@
 import React from 'react';
-import { Checkbox, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import { LineLink, CommaSeparatorWrapper, SequenceLink } from './EntityLinks';
 import TagChipList from './TagChipList';
 import SelectAllCheckbox from './SelectAllCheckbox';
 import { getAlleleSequencesInLine, getPlasmidSequencesInLine } from '../utils/models_utils';
+import SelectRowCheckboxCell from './SelectRowCheckboxCell';
 
 function SeqCell({ sequences }) {
   return (
@@ -49,13 +50,7 @@ function LinesTable({ lines = [], showCreatedBy = false, showCreatedAt = false, 
           return (
             <TableRow key={line.id}>
               {withCheckbox &&
-              (<TableCell padding="checkbox">
-                <Checkbox
-                  size="small"
-                  checked={selectedIds.has(line.id)}
-                  onChange={(e) => toggleRow(line.id, e)}
-                />
-              </TableCell>)}
+              <SelectRowCheckboxCell id={line.id} name={line.uid} selectedIds={selectedIds} toggleRow={toggleRow} />}
               <TableCell>
                 <LineLink {...line} />
               </TableCell>
