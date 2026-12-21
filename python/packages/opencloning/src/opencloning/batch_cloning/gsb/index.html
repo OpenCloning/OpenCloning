@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genetic Systems Builder to cloning strategies</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 24px 20px;
+            color: #222;
+            line-height: 1.5;
+        }
+
+        h1 {
+            font-size: 1.6em;
+            margin-bottom: 0.4em;
+        }
+
+        code {
+            background: #f1f3f4;
+            padding: 1px 5px;
+            border-radius: 3px;
+        }
+
+        form {
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 16px 20px;
+            margin: 20px 0;
+        }
+
+        ul.matches {
+            list-style: none;
+            padding: 0;
+            margin: 12px 0;
+        }
+
+        ul.matches li {
+            padding: 6px 10px;
+            margin: 4px 0;
+            border-left: 4px solid #4caf50;
+            background: #f4faf4;
+        }
+
+        ul.matches li.pending {
+            border-left-color: #bbb;
+            background: #f6f6f6;
+            color: #555;
+        }
+
+        ul.matches li.missing {
+            border-left-color: #b00020;
+            background: #fdf3f4;
+            color: #b00020;
+        }
+
+        input[type="number"] {
+            width: 5em;
+            padding: 3px 6px;
+        }
+
+        button {
+            background-color: #4caf50;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 1.1em;
+            margin-top: 12px;
+            padding: 10px 24px;
+        }
+
+        button:hover:enabled {
+            background-color: #45a049;
+        }
+
+        button:disabled {
+            background-color: #bbb;
+            cursor: not-allowed;
+        }
+
+        .error {
+            color: #b00020;
+        }
+
+        .warnings {
+            border-left: 4px solid #e6a100;
+            background: #fff8e6;
+            padding: 4px 16px;
+            border-radius: 0 4px 4px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Genetic Systems Builder to cloning strategies</h1>
+    <p>
+        Turns the output of the <a href="https://www.denovodna.com/software/build_genetic_systems">Genetic Systems
+            Builder</a> into one OpenCloning cloning strategy per assembly, and downloads them in a zip together with
+        a <code>summary.csv</code>. Each strategy shows how the oligos are amplified and assembled, and the product
+        has its ORFs annotated.
+    </p>
+
+    <form id="gsbForm">
+        <label for="files">Select the three output files of the GSB, which must be named:</label>
+        <ul id="matches" class="matches"></ul>
+        <input type="file" id="files" accept=".csv" multiple>
+        <p>
+            <label for="minOrfAa">Annotate ORFs of at least</label>
+            <!-- The default is MIN_ORF_AA in gsb/gsb_build.py, which is used when the field is empty -->
+            <input type="number" id="minOrfAa" min="1" placeholder="30"> amino acids
+        </p>
+        <button type="submit" id="submit" disabled>Build and download</button>
+    </form>
+
+    <p id="status"></p>
+    <p id="error" class="error"></p>
+    <div id="warnings" class="warnings" hidden>
+        <p><strong>Warnings</strong> (<code>summary.csv</code> in the zip has the details of all the assemblies):</p>
+        <ul id="warningList"></ul>
+    </div>
+
+    <script>
+        // The files are told apart by name, as in scripts/gsb_to_opencloning.py: GSB_Overview*.csv, etc.
+        const ROLES = [
+            { field: 'overview', prefix: 'GSB_Overview' },
+            { field: 'oligopool', prefix: 'GSB_Oligopool' },
+            { field: 'primers', prefix: 'GSB_Primers' },
+        ];
+
+        const filesInput = document.getElementById('files');
+        const matchesList = document.getElementById('matches');
+        const submitButton = document.getElementById('submit');
+        const statusP = document.getElementById('status');
+        const errorP = document.getElementById('error');
+        const warningsDiv = document.getElementById('warnings');
+        const warningList = document.getElementById('warningList');
+
+        // The file for each role, or undefined if there is not exactly one
+        let selected = {};
+
+        function matchFiles() {
+            selected = {};
+            matchesList.replaceChildren();
+            for (const { field, prefix } of ROLES) {
+                const found = [...filesInput.files].filter(f => f.name.startsWith(prefix) && f.name.endsWith('.csv'));
+                const pattern = document.createElement('code');
+                pattern.textContent = `${prefix}*.csv`;
+                const item = document.createElement('li');
+                item.append(pattern, ' ');
+                if (found.length === 1) {
+                    selected[field] = found[0];
+                    item.append(`\u2713 ${found[0].name}`);
+                } else {
+                    // Nothing is flagged as missing before the user has selected files
+                    item.className = filesInput.files.length === 0 ? 'pending' : 'missing';
+                    item.append(found.length === 0 ? 'not selected' : `${found.length} files match, select only one`);
+                }
+                matchesList.appendChild(item);
+            }
+            submitButton.disabled = Object.keys(selected).length !== ROLES.length;
+        }
+
+        function showWarnings(header) {
+            // Warnings come in the x-warning header, separated by ';'
+            const warnings = header ? header.split(';').filter(w => w.trim()) : [];
+            warningList.replaceChildren(...warnings.map(w => {
+                const item = document.createElement('li');
+                item.textContent = w.trim();
+                return item;
+            }));
+            warningsDiv.hidden = warnings.length === 0;
+        }
+
+        // The detail of an error response is a string, or a list of validation errors
+        function errorMessage(body, status) {
+            if (body && typeof body.detail === 'string') return body.detail;
+            if (body && Array.isArray(body.detail)) return body.detail.map(d => d.msg).join('; ');
+            return `HTTP error ${status}`;
+        }
+
+        function download(blob, filename) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+        }
+
+        filesInput.addEventListener('change', matchFiles);
+        matchFiles();
+
+        document.getElementById('gsbForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            errorP.textContent = '';
+            statusP.textContent = 'Building...';
+            showWarnings('');
+            submitButton.disabled = true;
+
+            const formData = new FormData();
+            for (const { field } of ROLES) formData.append(field, selected[field]);
+            const minOrfAa = document.getElementById('minOrfAa').value;
+            if (minOrfAa) formData.append('min_orf_aa', minOrfAa);
+
+            try {
+                const response = await fetch(window.location.pathname, { method: 'POST', body: formData });
+                if (!response.ok) {
+                    const body = await response.json().catch(() => null);
+                    throw new Error(errorMessage(body, response.status));
+                }
+                showWarnings(response.headers.get('x-warning'));
+                download(await response.blob(), 'gsb.zip');
+                statusP.textContent = 'Done: gsb.zip was downloaded.';
+            } catch (error) {
+                statusP.textContent = '';
+                errorP.textContent = error.message;
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>

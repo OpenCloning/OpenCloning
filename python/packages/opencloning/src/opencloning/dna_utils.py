@@ -2,7 +2,7 @@
 Utility functions moved here to avoid circular imports.
 """
 
-from Bio.Seq import reverse_complement
+from Bio.Seq import Seq, reverse_complement
 from pydna.dseqrecord import Dseqrecord
 import tempfile
 import subprocess
@@ -19,6 +19,8 @@ from pydna.utils import location_boundaries, shift_location
 from Bio.SeqFeature import SimpleLocation, CompoundLocation
 
 aligner = PairwiseAligner(scoring='blastn')
+
+STOP = '*'
 
 IUPAC_BASES = set(ambiguous_dna_values)
 # Pairs of IUPAC codes that can represent the same base, so edlib counts them as matches
@@ -231,3 +233,41 @@ def trim_location(
 #     print(loc)
 #     print(trim_location(loc, 5))
 #     print()
+
+
+def orfs_of_strand(
+    bases: str, minus_strand: bool, offset: int, table: int, min_aa: int, require_met: bool
+) -> list[dict]:
+    """The ORFs of the three frames of one strand of `bases`, which are at `offset` in the top strand.
+
+    `bases` is the top strand. For the minus strand its reverse complement is read, and the coordinates are
+    brought back to the top strand. Coordinates are 0-based, end exclusive.
+    """
+    reading = reverse_complement(bases) if minus_strand else bases
+    orfs = []
+    for frame in range(3):
+        usable = reading[frame : frame + (len(reading) - frame) // 3 * 3]
+        protein = str(Seq(usable).translate(table=table))
+        segment_start = 0
+        while segment_start < len(protein):
+            stop = protein.find(STOP, segment_start)
+            closed = stop != -1
+            segment_end = stop if closed else len(protein)
+            first = protein.find('M', segment_start, segment_end) if require_met else segment_start
+            if first != -1 and segment_end - first >= min_aa:
+                start = frame + 3 * first
+                end = frame + 3 * (segment_end + closed)
+                if minus_strand:
+                    start, end = len(reading) - end, len(reading) - start
+                orfs.append(
+                    {
+                        'start': offset + start,
+                        'end': offset + end,
+                        'minus_strand': minus_strand,
+                        'protein': protein[first:segment_end],
+                        'starts_with_met': protein[first] == 'M',
+                        'ends_with_stop': closed,
+                    }
+                )
+            segment_start = segment_end + 1
+    return orfs
