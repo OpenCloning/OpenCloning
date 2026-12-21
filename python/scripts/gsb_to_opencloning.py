@@ -48,6 +48,7 @@ from typing import NamedTuple
 from Bio import Restriction
 from Bio.Restriction.Restriction import RestrictionType
 from Bio.Seq import reverse_complement
+from opencloning.dna_utils import orfs_of_strand
 from pydna.assembly2 import pcr_assembly, restriction_ligation_assembly
 from pydna.dseqrecord import Dseqrecord
 from pydna.opencloning_models import CloningStrategy
@@ -58,6 +59,10 @@ warnings.filterwarnings('ignore', message='Increasing length of locus line')
 
 # The GSB primers are 18 nt and anneal over their whole length
 MINIMAL_ANNEALING = 14
+
+# Annotated ORFs: at least this long (in amino acids, without the stop), standard genetic code
+MIN_ORF_AA = 30
+GENETIC_CODE = 1
 
 # GSB names enzymes after the NEB product, OpenCloning after the Biopython one
 GSB_ENZYMES = {
@@ -85,11 +90,13 @@ class Clash(NamedTuple):
 
 
 class Built(NamedTuple):
-    """One built assembly: the strategy, the sequence of its product, how many products the assembly
-    could have given, and any overhangs in it that are reverse complements of each other."""
+    """One built assembly: the strategy, the sequence of its product, how many ORFs were annotated in
+    it, how many products the assembly could have given, and any overhangs in it that are reverse
+    complements of each other."""
 
     strategy: CloningStrategy
     product: str
+    orfs: int
     candidates: int
     clashes: list[Clash]
 
@@ -182,8 +189,43 @@ def describe_clash(clash: Clash, oligo_count: int) -> str:
 # === Building the cloning strategy ===
 
 
-def build_strategy(assembly: dict, oligos: list[str], primers: dict) -> Built:
-    """Build the cloning strategy for one GSB assembly."""
+def annotate_orfs(record: Dseqrecord, min_aa: int) -> int:
+    """Annotate as CDS the ORFs of both strands that start with ATG and end with a stop codon (which is
+    part of the feature, as in GenBank), and return how many there are. An ORF that lies within another
+    one, on either strand (for example the one that starts at a later ATG of the same frame), is not
+    annotated: only the outer one is."""
+    bases = str(record.seq)
+    orfs = [
+        orf
+        for minus_strand in (False, True)
+        for orf in orfs_of_strand(bases, minus_strand, 0, GENETIC_CODE, min_aa, require_met=True)
+        if orf['ends_with_stop']
+    ]
+    outer = [
+        orf
+        for orf in orfs
+        if not any(
+            other['start'] <= orf['start']
+            and orf['end'] <= other['end']
+            and (other['start'], other['end']) != (orf['start'], orf['end'])
+            for other in orfs
+        )
+    ]
+    for orf in sorted(outer, key=lambda orf: orf['start']):
+        record.add_feature(
+            orf['start'],
+            orf['end'],
+            type_='CDS',
+            strand=-1 if orf['minus_strand'] else 1,
+            label=f'ORF {len(orf["protein"])} aa',
+            translation=orf['protein'],
+        )
+    return len(outer)
+
+
+def build_strategy(assembly: dict, oligos: list[str], primers: dict, min_orf_aa: int) -> Built:
+    """Build the cloning strategy for one GSB assembly, with the ORFs of at least ``min_orf_aa`` amino
+    acids annotated in its product."""
     name = assembly['name']
     enzyme_name = GSB_ENZYMES.get(assembly['enzyme'], assembly['enzyme'])
     try:
@@ -230,7 +272,8 @@ def build_strategy(assembly: dict, oligos: list[str], primers: dict) -> Built:
     target = assembly['sequence'].strip().upper()
     product = products[candidates.index(target) if target in candidates else 0]
     product.name = name
-    return Built(CloningStrategy.from_dseqrecords([product]), str(product.seq), len(products), clashes)
+    orfs = annotate_orfs(product, min_orf_aa)
+    return Built(CloningStrategy.from_dseqrecords([product]), str(product.seq), orfs, len(products), clashes)
 
 
 # === Entry point ===
@@ -240,6 +283,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('folder', type=Path, help='Folder with the three GSB output CSV files')
     parser.add_argument('-o', '--output', type=Path, help='Folder to write one strategy JSON per assembly')
+    parser.add_argument(
+        '--min-orf-aa',
+        type=int,
+        default=MIN_ORF_AA,
+        help='Annotate the ORFs (ATG to stop codon, either strand) of at least this many amino acids '
+        '(default: %(default)s)',
+    )
     parser.add_argument(
         '--assembly',
         action='append',
@@ -260,7 +310,7 @@ def main() -> int:
     for assembly in overview:
         assembly_id, name = assembly['assembly_id'], assembly['name']
         try:
-            built = build_strategy(assembly, oligos[assembly_id], primers[assembly_id])
+            built = build_strategy(assembly, oligos[assembly_id], primers[assembly_id], args.min_orf_aa)
         except GSBError as e:
             failed.append((assembly_id, name, str(e)))
             print(f'{assembly_id:>4}  {name:<14} FAILED  {e}')
@@ -271,7 +321,7 @@ def main() -> int:
             failed.append((assembly_id, name, 'product does not match the overview sequence'))
         ambiguous = f'  ({built.candidates} possible products)' if built.candidates > 1 else ''
         print(
-            f'{assembly_id:>4}  {name:<14} {len(oligos[assembly_id]):>2} oligos  {len(built.product):>5} bp  '
+            f'{assembly_id:>4}  {name:<14} {len(oligos[assembly_id]):>2} oligos  {len(built.product):>5} bp  ORFs: {built.orfs:<2}  '
             f'{"matches GSB" if matches else "DIFFERS FROM GSB"}{ambiguous}'
         )
         for clash in built.clashes:

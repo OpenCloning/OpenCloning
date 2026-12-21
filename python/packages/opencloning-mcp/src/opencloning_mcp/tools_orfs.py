@@ -1,15 +1,16 @@
 """Find open reading frames (ORFs), to help annotate a sequence.
 
 Biopython has no ORF finder (its tutorial only shows how to translate the six frames and split at the stop
-codons), and pydna's only looks at the plus strand and starts at every ATG, so this is done here: the six
-frames are translated and cut at the stop codons, and each stretch between two stops gives one ORF.
+codons), and pydna's only looks at the plus strand and starts at every ATG, so this is done in
+`opencloning.dna_utils.orfs_of_strand`: the frames are translated and cut at the stop codons, and each
+stretch between two stops gives one ORF. This module wraps it as an MCP tool.
 """
 
 from typing import Literal
 
 from Bio.Data import CodonTable
-from Bio.Seq import Seq, reverse_complement
 from mcp.server.mcpserver.exceptions import ToolError
+from opencloning.dna_utils import orfs_of_strand
 
 from . import storage
 from .app import mcp
@@ -18,45 +19,6 @@ from .tools_primers import get_sequence
 
 # Number of ORFs in an answer, the longest first
 MAX_ORFS = 20
-STOP = '*'
-
-
-def orfs_of_strand(
-    bases: str, minus_strand: bool, offset: int, table: int, min_aa: int, require_met: bool
-) -> list[dict]:
-    """The ORFs of the three frames of one strand of `bases`, which are at `offset` in the top strand.
-
-    `bases` is the top strand. For the minus strand its reverse complement is read, and the coordinates are
-    brought back to the top strand. Coordinates are 0-based, end exclusive.
-    """
-    reading = reverse_complement(bases) if minus_strand else bases
-    orfs = []
-    for frame in range(3):
-        usable = reading[frame : frame + (len(reading) - frame) // 3 * 3]
-        protein = str(Seq(usable).translate(table=table))
-        segment_start = 0
-        while segment_start < len(protein):
-            stop = protein.find(STOP, segment_start)
-            closed = stop != -1
-            segment_end = stop if closed else len(protein)
-            first = protein.find('M', segment_start, segment_end) if require_met else segment_start
-            if first != -1 and segment_end - first >= min_aa:
-                start = frame + 3 * first
-                end = frame + 3 * (segment_end + closed)
-                if minus_strand:
-                    start, end = len(reading) - end, len(reading) - start
-                orfs.append(
-                    {
-                        'start': offset + start,
-                        'end': offset + end,
-                        'minus_strand': minus_strand,
-                        'protein': protein[first:segment_end],
-                        'starts_with_met': protein[first] == 'M',
-                        'ends_with_stop': closed,
-                    }
-                )
-            segment_start = segment_end + 1
-    return orfs
 
 
 def describe_orf(orf: dict, view: SequenceView) -> dict:
