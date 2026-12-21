@@ -79,7 +79,6 @@ function PrimerDatabaseImportForm({ submitPrimer, cancelForm }) {
         <Stack direction="row" spacing={2} sx={{ justifyContent: 'center' }}>
           <Button
             variant="outlined"
-            color="error"
             onClick={cancelForm}
           >
             Cancel

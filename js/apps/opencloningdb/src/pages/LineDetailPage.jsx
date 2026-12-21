@@ -95,7 +95,6 @@ function EditLineUID({ line, onSave }) {
       </Button>
       <Button
         variant="text"
-        color="error"
         sx={{ mb: 3 }}
         onClick={() => onSave()}
       >

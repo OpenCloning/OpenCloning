@@ -350,7 +350,7 @@ export default function BulkLinkSequencingFilesButton() {
                   </Button>
                 </span>
               </Tooltip>
-              <Button variant="outlined" color="error" onClick={closeModal} disabled={busy}>
+              <Button variant="outlined" onClick={closeModal} disabled={busy}>
                 {run.rows.length < run.fileCount ? 'Close' : 'Cancel'}
               </Button>
               <Button
