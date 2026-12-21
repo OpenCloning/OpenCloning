@@ -12,6 +12,16 @@ const themeOptions = {
     savedToDatabase: { main: '#008000' },
     // Dashed outline of the overhangs in the assembler's part diagrams
     overhang: { main: '#EE220C' },
+    // Categorical colours of the sequence types (SequenceTypeChip, in the database app): they only tell the types
+    // apart, so they are not the primary or error colours, which would read as a link or an error
+    sequenceType: {
+      locus: '#8e24aa',
+      allele: '#ef6c00',
+      plasmid: '#1976d2',
+      pcr_product: '#00897b',
+      restriction_fragment: '#7cb342',
+      linear_dna: '#757575',
+    },
   },
   typography: {
     // DNA sequences (see SequenceText): monospace, at the size of the surrounding text. A sequence too long for its
