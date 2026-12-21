@@ -89,7 +89,7 @@ describe('Actions that can be perfomed by a view-only user on the Primers page',
     cy.wait('@getPrimers').then(({ response }) => {
       const primer = response.body.items.find((primer) => primer.name === 'fwd_restriction_then_ligation');
       cy.intercept('GET', Cypress.getDbURL(endpoints.primer(primer.id))).as('getPrimer');
-      cy.get('tbody button').contains(primer.name).click();
+      cy.get('tbody a').contains(primer.name).click();
       cy.wait('@getPrimer')
       cy.get('[data-testid="resource-detail-header-title"] h5').contains(primer.name).should('exist');
       cy.get('[data-testid="resource-detail-header-title"] span').contains(primer.uid).should('exist');

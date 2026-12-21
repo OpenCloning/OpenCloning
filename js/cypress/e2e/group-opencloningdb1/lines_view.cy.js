@@ -89,7 +89,7 @@ describe('LinesPage', () => {
       cy.intercept('GET', Cypress.getDbURL(endpoints.line(line.id))).as('getLineDetail');
       cy.intercept('GET', Cypress.getDbURL(endpoints.line(line.parent_ids[0]))).as('getParentLine');
 
-      cy.get('tbody button').contains(line.uid).click();
+      cy.get('tbody a').contains(line.uid).click();
       cy.wait('@getLineDetail');
       cy.wait('@getParentLine');
 
@@ -99,7 +99,7 @@ describe('LinesPage', () => {
       cy.get('[data-testid="line-plasmids"]').contains('pFA6a-3HA-kanMX6').should('exist');
       cy.get('[data-testid="line-parent-lines"]').contains('parent_strain').should('exist');
       cy.get('button').contains('Transformation').should('exist');
-      cy.get('button').contains('parent_strain').click();
+      cy.get('a').contains('parent_strain').click();
       cy.get('[data-testid="resource-detail-header-title"] h5').contains('parent_strain', { timeout: 20000 }).should('exist');
       cy.get('p').contains('No genotype or plasmids in this line.').should('exist');
       cy.get('[data-testid="line-children"]').within(() => {
