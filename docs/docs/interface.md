@@ -29,7 +29,7 @@ To understand how to use each of them, see each of the Supported methods on the 
 
 ## Open a sequence in the sequence viewer
 
-To open a sequence in the sequence viewer, click on the eye icon on the top right of the sequence in the `Cloning` tab. That will bring you to the `Sequence` tab, where that sequence will be displayed in an editor.
+To open a sequence in the sequence viewer, click on the eye icon on the top right of the sequence in the `Cloning` tab. That will bring you to the `Sequence` tab, where that sequence will be displayed in an editor. Until you open a sequence this way, the `Sequence` tab only shows a reminder of how to do it.
 
 <div markdown style="max-width: 400px" class="img-container">
 ![Screenshot showing the eye icon button to open a sequence in the sequence viewer](assets/interface_eye.png)
