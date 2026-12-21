@@ -178,7 +178,7 @@ describe('SequencesPage', () => {
         cy.wait(['@getSequenceCloningStrategy', '@getSequenceChildren']).then(() => {
           if (name === 'pREX0008') {
             // Parents
-            cy.get('[data-testid="sequence-provenance"]').contains('UploadedFileSource').should('exist');
+            cy.get('[data-testid="sequence-provenance-source-type"]').should('have.text', 'Submit file');
             // Children
             cy.get('[data-testid="sequence-children"]').should('not.exist');
             cy.get('[data-testid="change-sequence-circularity-button"]').should('exist');
@@ -190,7 +190,7 @@ describe('SequencesPage', () => {
             });
           } else if (name === 'entry_clone_lacZ') {
             // Parents
-            cy.get('[data-testid="sequence-provenance"]').contains('GatewaySource').should('exist');
+            cy.get('[data-testid="sequence-provenance-source-type"]').should('have.text', 'Gateway');
             cy.get('[data-testid="sequence-provenance"] [data-testid="sequence-table"]').should('exist').within(() => {
               cy.get('tr').should('have.length', 3);
               cy.get('tr').eq(1).contains('pDONR221').should('exist');

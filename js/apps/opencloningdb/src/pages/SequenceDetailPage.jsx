@@ -20,7 +20,7 @@ import DeleteResourceButton from '../components/DeleteResourceButton';
 import { OpenCloningDBInterface } from '@opencloning/opencloningdb';
 import useAppAlerts from '../hooks/useAppAlerts';
 import useSequencingAlignment from '@opencloning/ui/hooks/useSequencingAlignment';
-import { QueryStatusWrapper } from '@opencloning/ui';
+import { QueryStatusWrapper, getSourceTypeLabel } from '@opencloning/ui';
 import SequenceSamplesSection from '../components/SequenceSamplesSection';
 import useUpdateAnnotationMutation from '../hooks/useUpdateAnnotationMutation';
 import DetailTable from '../components/DetailTable';
@@ -195,8 +195,8 @@ function SequenceDetailPage() {
       />
       {sequenceInDb.type !== 'template_sequence' && (
         <DetailPageSection title="Provenance" data-testid="sequence-provenance">
-          <Typography color="text.secondary" sx={{ mb: 1 }}>
-            {parentSource.type}
+          <Typography color="text.secondary" sx={{ mb: 1 }} data-testid="sequence-provenance-source-type">
+            {getSourceTypeLabel(parentSource.type)}
           </Typography>
           {parentSequences?.length > 0  && (
             <DetailTable>
