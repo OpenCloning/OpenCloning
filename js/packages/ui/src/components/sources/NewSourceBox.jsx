@@ -23,19 +23,20 @@ function NewSourceBox({ inputSequencesIds = [] }) {
       }, 100);
     }
   };
-  const tooltipText = <div className="tooltip-text">Add source</div>;
+  // Either the box at the end of the tree, that starts a new lane, or the one under a sequence, that uses it as input
+  const startsNewLane = inputSequencesIds.length === 0;
+  const label = startsNewLane ? 'Add a new sequence' : 'Use this sequence in a new step';
   return (
-    <IconButton
-      type="submit"
-      sx={{ height: 'fit-content' }}
-      onClick={onClick}
-      // Either the box at the end of the tree, that starts a new lane, or the one under a sequence, that uses it as input
-      data-tour={inputSequencesIds.length === 0 ? 'add-source' : 'use-sequence'}
-    >
-      <Tooltip title={tooltipText} placement="bottom">
+    <Tooltip title={label} placement="bottom">
+      <IconButton
+        aria-label={label}
+        sx={{ height: 'fit-content' }}
+        onClick={onClick}
+        data-tour={startsNewLane ? 'add-source' : 'use-sequence'}
+      >
         <AddCircleIcon sx={{ fontSize: '1.8em' }} className="node-corner-icon" color="success" />
-      </Tooltip>
-    </IconButton>
+      </IconButton>
+    </Tooltip>
   );
 }
 
