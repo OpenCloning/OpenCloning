@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { OidcAuthContext } from '../OidcAuthContext';
 
 const LocalTokenSignInContext = createContext(null);
@@ -18,10 +18,19 @@ export function LocalTokenAuthProvider({ children }) {
     setToken(null);
   }, []);
 
+  // Requests read the token from localStorage, which all the tabs share, so when another tab
+  // signs in or out, the session of this one has to change too.
+  useEffect(() => {
+    const syncToken = () => setToken(localStorage.getItem('token'));
+    window.addEventListener('storage', syncToken);
+    return () => window.removeEventListener('storage', syncToken);
+  }, []);
+
   const value = useMemo(
     () => ({
       isLoaded: true,
       isSignedIn: Boolean(token),
+      sessionKey: token,
       getToken: () => localStorage.getItem('token'),
       signOut,
     }),
@@ -40,13 +49,4 @@ export function LocalTokenAuthProvider({ children }) {
 /** signIn(token) of the enclosing LocalTokenAuthProvider. */
 export function useLocalTokenSignIn() {
   return useContext(LocalTokenSignInContext);
-}
-
-// After signing in, go back to the page that sent the user to the login page
-export function redirectAfterAuth(navigate, location) {
-  const from = location.state?.from;
-  const destination = from
-    ? `${from.pathname}${from.search || ''}`
-    : '/sequences';
-  navigate(destination, { replace: true });
 }

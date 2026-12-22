@@ -213,6 +213,31 @@ describe('useAuthBootstrap', () => {
       .should('deep.equal', { message: detail, retryable: true });
   });
 
+  it('switches to the new session when another tab signs in as another user', () => {
+    localStorage.setItem('token', 'first-token');
+    const otherUser = { id: 2, display_name: 'Other user' };
+    cy.intercept('GET', `${DB_URL}${endpoints.authMe}`, (req) => {
+      req.reply({ body: req.headers.authorization === 'Bearer first-token' ? TEST_USER : otherUser });
+    });
+    cy.intercept('GET', `${DB_URL}${endpoints.workspaces}`, (req) => {
+      req.reply({ body: [req.headers.authorization === 'Bearer first-token' ? TEST_WORKSPACE : OTHER_WORKSPACE] });
+    });
+
+    mountHook();
+    cy.get('[data-cy="workspace-name"]').should('have.text', TEST_WORKSPACE.name);
+
+    // The browser only sends storage events to the other tabs, so simulate the one from another tab
+    cy.then(() => {
+      localStorage.setItem('token', 'second-token');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'token' }));
+    });
+    cy.get('[data-cy="user-name"]').should('have.text', otherUser.display_name);
+    cy.get('[data-cy="workspace-name"]').should('have.text', OTHER_WORKSPACE.name);
+    cy.then(() => {
+      expect(openCloningDBHttpClient.defaults.headers.common['X-Workspace-Id']).to.equal(OTHER_WORKSPACE.id);
+    });
+  });
+
   it('stores a session error when the user has no workspaces', () => {
     localStorage.setItem('token', 'bootstrap-token');
 

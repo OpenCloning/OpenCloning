@@ -27,7 +27,8 @@ def parse_bool(value: str | bool) -> bool:
 class OidcConfig(BaseModel):
     """OIDC bearer-token authentication settings."""
 
-    model_config = ConfigDict(frozen=True)
+    # hide_input_in_errors: validation errors end up in the logs and must not show guest_token_secret
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
 
     issuer_url: str = Field(
         description='OIDC issuer URL used for discovery and JWT validation.',
@@ -45,6 +46,7 @@ class OidcConfig(BaseModel):
     guest_token_secret: str | None = Field(
         default=None,
         min_length=32,
+        repr=False,
         description=(
             'Guest mode, for public demo instances: when set, anyone can get a guest account from /auth/guest, '
             'and only guest tokens signed with this secret are accepted (GUEST_TOKEN_SECRET).'

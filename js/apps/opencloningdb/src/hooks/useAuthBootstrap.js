@@ -4,11 +4,11 @@ import { setHttpClientTokenGetter, setUnauthorizedHandler } from '@opencloning/o
 import { useOidcAuth } from '../auth/OidcAuthContext';
 import useChangeWorkspace from './useChangeWorkspace';
 import { fetchUserAndFirstWorkspace, NoWorkspacesError } from '../utils/auth_utils';
-import { setSessionError } from '../store/authSlice';
+import { clearUser, setSessionError } from '../store/authSlice';
 import error2String from '@opencloning/utils/error2String';
 
 export default function useAuthBootstrap() {
-  const { isLoaded, isSignedIn, getToken } = useOidcAuth();
+  const { isLoaded, isSignedIn, sessionKey, getToken } = useOidcAuth();
   const { applySession, logout } = useChangeWorkspace();
   const dispatch = useDispatch();
 
@@ -28,6 +28,8 @@ export default function useAuthBootstrap() {
 
     let cancelled = false;
     dispatch(setSessionError(null));
+    // If there was another session, hide its pages until the new one is loaded
+    dispatch(clearUser());
 
     (async () => {
       try {
@@ -53,5 +55,6 @@ export default function useAuthBootstrap() {
     return () => {
       cancelled = true;
     };
-  }, [isLoaded, isSignedIn, applySession, dispatch]);
+    // sessionKey: some providers can go from one user to another without signing out in between
+  }, [isLoaded, isSignedIn, sessionKey, applySession, dispatch]);
 }

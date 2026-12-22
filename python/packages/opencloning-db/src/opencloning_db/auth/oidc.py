@@ -17,7 +17,8 @@ Accepts pipe-delimited test tokens without crypto verification:
 Guest mode (``GUEST_TOKEN_SECRET`` → ``oidc_config.guest_mode``)
 ----------------------------------------------------------------
 For public demo instances. Accepts only HS256 tokens signed by this backend with the secret, which
-``/auth/guest`` hands out (see :func:`create_guest_token`).
+``/auth/guest`` hands out when it creates a guest user. The token of a user that no longer exists (the
+demo data was reset) is rejected, so that the frontend signs in as a new guest.
 """
 
 from __future__ import annotations
@@ -99,13 +100,17 @@ def _identity_from_test_token(token: str, oidc: OidcConfig) -> OidcIdentity:
     )
 
 
-def create_guest_token(oidc: OidcConfig) -> str:
-    """A token for a new guest user (a random subject, created on first use like any OIDC user)."""
+def new_guest_identity(oidc: OidcConfig) -> OidcIdentity:
+    return OidcIdentity(provider=oidc.provider_name, subject=str(uuid.uuid4()), display_name=GUEST_DISPLAY_NAME)
+
+
+def create_guest_token(identity: OidcIdentity, oidc: OidcConfig) -> str:
+    """Sign a token for a guest (see ``provisioning.create_guest_user``)."""
     now = int(time.time())
     payload = {
         'iss': oidc.issuer_url,
-        'sub': str(uuid.uuid4()),
-        'name': GUEST_DISPLAY_NAME,
+        'sub': identity.subject,
+        'name': identity.display_name,
         'iat': now,
         'exp': now + GUEST_TOKEN_LIFETIME_SECONDS,
     }

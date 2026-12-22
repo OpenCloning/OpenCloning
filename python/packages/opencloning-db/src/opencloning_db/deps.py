@@ -10,7 +10,7 @@ from opencloning.observability.context import bind_user_to_request_context
 from sqlalchemy.orm import Session
 
 from opencloning_db.auth.oidc import verify_oidc_bearer_token
-from opencloning_db.auth.provisioning import resolve_oidc_user
+from opencloning_db.auth.provisioning import find_linked_user, resolve_oidc_user
 from opencloning_db.config import Config, get_config
 from opencloning_db.db import get_engine
 from opencloning_db.migrations import SchemaNotCurrentError, check_schema_is_current
@@ -60,6 +60,13 @@ async def resolve_user_from_token(token: str, session: Session, config: Config) 
         check_schema_is_current(session.get_bind())
     except SchemaNotCurrentError as e:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
+    if config.oidc_config.guest_mode:
+        # Guests are only created by /auth/guest. This one was deleted when the demo data was reset.
+        user = find_linked_user(session, identity)
+        if user is None:
+            logger.warning('auth_failed', extra={'reason': 'unknown_guest'})
+            raise credentials_exception()
+        return user
     return resolve_oidc_user(session, config, identity)
 
 

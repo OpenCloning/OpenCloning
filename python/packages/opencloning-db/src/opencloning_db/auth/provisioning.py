@@ -4,8 +4,9 @@ Flow
 ----
 1. Return an existing user linked to ``(auth_provider, external_subject)``.
 2. Else link a legacy password-era user with the same email (one-time migration).
-3. Else create a user and default workspace (just-in-time provisioning). In guest mode (public demo
-   instances), the workspace is filled with the demo content.
+3. Else create a user and default workspace (just-in-time provisioning).
+
+Guests of public demo instances (guest mode) don't follow this flow: ``create_guest_user`` creates them.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from opencloning_db.utils import normalize_email
-from opencloning_db.auth.oidc import OidcIdentity
+from opencloning_db.auth.oidc import OidcIdentity, new_guest_identity
 from opencloning_db.config import Config
 from opencloning_db.context import WriteContext
 from opencloning_db.demo_workspace import populate_demo_workspace
@@ -23,7 +24,7 @@ from opencloning_db.models import User, Workspace, WorkspaceMembership, Workspac
 
 def resolve_oidc_user(session: Session, config: Config, identity: OidcIdentity) -> User:
     """Return the local user for an externally authenticated identity."""
-    user = _find_linked_user(session, identity)
+    user = find_linked_user(session, identity)
     if user is not None:
         return user
 
@@ -32,10 +33,10 @@ def resolve_oidc_user(session: Session, config: Config, identity: OidcIdentity) 
         if legacy is not None:
             return legacy
 
-    return _provision_new_user(session, config, identity)
+    return _provision_new_user(session, identity)
 
 
-def _find_linked_user(session: Session, identity: OidcIdentity) -> User | None:
+def find_linked_user(session: Session, identity: OidcIdentity) -> User | None:
     return session.scalar(
         select(User).where(
             User.auth_provider == identity.provider,
@@ -66,36 +67,30 @@ def _link_legacy_user(session: Session, identity: OidcIdentity) -> User | None:
     return legacy
 
 
-def _provision_new_user(session: Session, config: Config, identity: OidcIdentity) -> User:
-    user, workspace = _create_user_with_default_workspace(
-        session,
-        email=identity.email,
-        display_name=identity.display_name,
-        auth_provider=identity.provider,
-        external_subject=identity.subject,
-    )
-    if config.oidc_config.guest_mode:
-        populate_demo_workspace(session, WriteContext(user=user, workspace_id=workspace.id))
+def _provision_new_user(session: Session, identity: OidcIdentity) -> User:
+    user, _ = _create_user_with_default_workspace(session, identity)
     session.commit()
     session.refresh(user)
     return user
 
 
-def _create_user_with_default_workspace(
-    session: Session,
-    *,
-    email: str | None,
-    display_name: str,
-    auth_provider: str,
-    external_subject: str,
-) -> tuple[User, Workspace]:
+def create_guest_user(session: Session, config: Config) -> OidcIdentity:
+    """Create a guest user with a workspace that contains the demo content, and return its identity."""
+    identity = new_guest_identity(config.oidc_config)
+    user, workspace = _create_user_with_default_workspace(session, identity)
+    populate_demo_workspace(session, WriteContext(user=user, workspace_id=workspace.id))
+    session.commit()
+    return identity
+
+
+def _create_user_with_default_workspace(session: Session, identity: OidcIdentity) -> tuple[User, Workspace]:
     user = User(
-        email=normalize_email(email) if email else None,
-        display_name=display_name,
-        auth_provider=auth_provider,
-        external_subject=external_subject,
+        email=normalize_email(identity.email) if identity.email else None,
+        display_name=identity.display_name,
+        auth_provider=identity.provider,
+        external_subject=identity.subject,
     )
-    workspace = Workspace(name=f"{display_name}'s workspace")
+    workspace = Workspace(name=f"{identity.display_name}'s workspace")
     session.add(user)
     session.add(workspace)
     session.flush()

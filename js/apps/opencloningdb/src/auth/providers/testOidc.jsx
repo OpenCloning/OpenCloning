@@ -2,8 +2,17 @@ import React, { useState } from 'react';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { Box, Button, FormControl, InputLabel, Link, MenuItem, Select, TextField } from '@mui/material';
 import AuthPageShell from '../AuthPageShell';
-import { redirectAfterAuth, useLocalTokenSignIn } from './localTokenAuth';
+import { useLocalTokenSignIn } from './localTokenAuth';
 import { buildTestToken, TEST_USERS } from '../testUsers';
+
+// After signing in, go back to the page that sent the user to the login page
+function redirectAfterAuth(navigate, location) {
+  const from = location.state?.from;
+  const destination = from
+    ? `${from.pathname}${from.search || ''}`
+    : '/sequences';
+  navigate(destination, { replace: true });
+}
 
 export function TestLoginPage() {
   const signIn = useLocalTokenSignIn();

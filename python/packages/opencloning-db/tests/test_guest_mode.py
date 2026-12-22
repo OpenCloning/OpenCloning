@@ -1,5 +1,6 @@
 """Guest mode (public demo instances): guest tokens, and the demo workspace of each new guest."""
 
+import json
 import time
 
 import jwt
@@ -10,10 +11,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import opencloning_db.db as db_module
-from opencloning_db.auth.oidc import create_guest_token
+from opencloning_db.auth.oidc import create_guest_token, new_guest_identity
 from opencloning_db.config import OidcConfig
+import opencloning_db.demo_workspace as demo_workspace
 from opencloning_db.demo_workspace import DEMO_DATA_DIR
 from opencloning_db.init_db import read_cloning_strategies
+from opencloning_db.migrations import truncate_application_tables
 from opencloning_db.models import Sequence, User
 
 from .helpers import bearer_headers, make_test_bearer_token
@@ -79,6 +82,33 @@ def test_each_guest_gets_own_workspace(guest_client):
         assert session.scalar(select(func.count()).select_from(User)) == 2
 
 
+def test_token_of_deleted_guest_is_rejected(guest_client):
+    engine, client = guest_client
+    token = get_guest_token(client)
+    truncate_application_tables(engine)
+    assert client.get('/auth/me', headers=bearer_headers(token)).status_code == 401
+    with Session(engine) as session:
+        assert session.scalar(select(func.count()).select_from(User)) == 0
+
+
+def test_demo_files_exported_from_the_database(guest_client, tmp_path, monkeypatch):
+    """Exported files have the database ids of another instance, which must not be looked up in this one."""
+    _, client = guest_client
+    headers = bearer_headers(get_guest_token(client))
+    headers['X-Workspace-Id'] = str(client.get('/workspaces', headers=headers).json()[0]['id'])
+    strategy = client.get('/export', headers=headers).json()['cloning_strategy']
+    assert any(source['database_id'] for source in strategy['sources'])
+    assert any(primer['database_id'] for primer in strategy['primers'])
+    (tmp_path / 'exported.json').write_text(json.dumps(strategy))
+    monkeypatch.setattr(demo_workspace, 'DEMO_DATA_DIR', tmp_path)
+
+    headers = bearer_headers(get_guest_token(client))
+    headers['X-Workspace-Id'] = str(client.get('/workspaces', headers=headers).json()[0]['id'])
+    exported = client.get('/export', headers=headers).json()
+    assert len(exported['sequences']) == len(strategy['sequences'])
+    assert len(exported['primers']) == len(strategy['primers'])
+
+
 def test_guest_mode_rejects_other_tokens(guest_client):
     _, client = guest_client
     test_token = make_test_bearer_token('someone', 'Someone')
@@ -92,7 +122,9 @@ def test_guest_mode_rejects_other_tokens(guest_client):
 
 def test_guest_token_roundtrip_and_expiry():
     oidc = guest_oidc_config()
-    identity = run_verify(create_guest_token(oidc), oidc)
+    new_identity = new_guest_identity(oidc)
+    identity = run_verify(create_guest_token(new_identity, oidc), oidc)
+    assert identity == new_identity
     assert identity.display_name == 'Guest'
     assert identity.provider == 'oidc:demo.example'
 
@@ -101,6 +133,13 @@ def test_guest_token_roundtrip_and_expiry():
     )
     with pytest.raises(InvalidTokenError):
         run_verify(expired, oidc)
+
+
+def test_guest_secret_is_not_shown():
+    with pytest.raises(ValidationError) as exc_info:
+        OidcConfig(issuer_url=GUEST_ISSUER, authorized_parties=[], guest_token_secret=GUEST_SECRET, test_mode=True)
+    assert GUEST_SECRET[-8:] not in str(exc_info.value)
+    assert GUEST_SECRET not in repr(guest_oidc_config())
 
 
 def test_guest_config_validation():

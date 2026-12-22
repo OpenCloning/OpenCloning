@@ -121,7 +121,7 @@ def reset_guest_data() -> None:
     """Delete all data (users, workspaces and their content) of a public demo instance.
 
     Only allowed in guest mode (``GUEST_TOKEN_SECRET`` set), so that it can't wipe a real instance.
-    Guests that still hold a token get a new demo workspace on their next request.
+    The tokens of deleted guests are rejected, so the frontend signs them in as new guests.
     """
     import opencloning_db.db as _db_module
 

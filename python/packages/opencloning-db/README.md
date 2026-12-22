@@ -63,11 +63,11 @@ The API loads the issuer discovery document, verifies RS256 session JWTs against
 
 For a public instance where anyone can try the app without an account. Set `GUEST_TOKEN_SECRET` to a random string of at least 32 characters (and leave `OIDC_TEST_MODE` unset). `OIDC_ISSUER_URL` is still required: set it to the demo's URL, it is used as the issuer of the guest tokens.
 
-- `POST /db/auth/guest` (no authentication) returns a token for a new guest user. The backend signs these tokens itself (HS256) and only accepts them: real identity provider tokens and test tokens are rejected.
-- On the first request with that token, the user is created with a workspace that contains the cloning strategies in `src/opencloning_db/demo_data/` (replace those JSON files to change the demo content).
+- `POST /db/auth/guest` (no authentication) creates a guest user, with a workspace that contains the cloning strategies in `src/opencloning_db/demo_data/`, and returns its token. To change the demo content, replace those JSON files (files exported from OpenCloningDB work too) and restart the backend. The backend signs these tokens itself (HS256) and only accepts them: real identity provider tokens and test tokens are rejected.
 - Build the frontend with `VITE_OIDC_PROVIDER=guest`: opening the app signs in as a new guest straight away. Logging out starts again with a new guest.
-- `opencloning-cli db reset-guest-data` deletes all users and data. Run it periodically (e.g. a nightly cron). Guests that still hold a token get a new demo workspace on their next request. It refuses to run unless `GUEST_TOKEN_SECRET` is set.
+- `opencloning-cli db reset-guest-data` deletes all users and data. Run it periodically (e.g. a nightly cron). The tokens of deleted guests are rejected, so the frontend signs them in as new guests on their next request. It refuses to run unless `GUEST_TOKEN_SECRET` is set.
 - `/db/auth/guest` creates a workspace for each visitor: rate-limit it at the reverse proxy.
+- Guests can also upload files, which are stored in the database without a total limit. Rate-limit write requests too, and set lower `MAX_SEQUENCING_FILE_SIZE_MB` and `MAX_REQUEST_BODY_SIZE_MB` (see [Upload limits](#upload-limits)), so that nobody can fill the disk.
 
 Locally: uncomment the guest mode lines in `.env.dev`, run `just dev-api-combined` and `just dev-frontend-db-guest`.
 

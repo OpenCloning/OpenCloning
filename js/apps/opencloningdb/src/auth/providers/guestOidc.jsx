@@ -1,29 +1,29 @@
 import React, { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { Alert, Button, CircularProgress } from '@mui/material';
 import { endpoints, openCloningDBHttpClient } from '@opencloning/opencloningdb';
 import error2String from '@opencloning/utils/error2String';
 import AuthPageShell from '../AuthPageShell';
-import { redirectAfterAuth, useLocalTokenSignIn } from './localTokenAuth';
+import { useOidcAuth } from '../OidcAuthContext';
+import { useLocalTokenSignIn } from './localTokenAuth';
 
-// Guest mode (public demo instances): signs in straight away as a new guest user. The backend
-// creates the user and its demo workspace on the first request with the token.
+// Guest mode (public demo instances): signs in straight away as a new guest user, which the
+// backend creates together with its demo workspace.
 export function GuestLoginPage() {
   const signIn = useLocalTokenSignIn();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { isSignedIn } = useOidcAuth();
   const { mutate, isError, error } = useMutation({
     mutationFn: () => openCloningDBHttpClient.post(endpoints.authGuest),
-    onSuccess: ({ data }) => {
-      signIn(data.token);
-      redirectAfterAuth(navigate, location);
-    },
+    onSuccess: ({ data }) => signIn(data.token),
   });
 
   useEffect(() => {
-    mutate();
-  }, [mutate]);
+    if (!isSignedIn) mutate();
+  }, [isSignedIn, mutate]);
+
+  // Not to the page that sent the user here: a new guest can't access the resources of another one
+  if (isSignedIn) return <Navigate to="/sequences" replace />;
 
   return (
     <AuthPageShell>
