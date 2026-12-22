@@ -19,7 +19,7 @@ ARG APP_TARGET="cloning"
 # Plain Debian, not a python image: Python comes from uv (see UV_PYTHON below), so the Python
 # in a python:* image would be unused, and Dependabot would open pull requests to bump it.
 # Keep the Debian release in step with the distroless runtime (debian12 = bookworm).
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS base-setup
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS base-setup
 
 # Build toolchain for deps without prebuilt wheels on some platforms
 # (e.g. edlib and primer3-py on linux/aarch64, which need gcc/g++/make).
