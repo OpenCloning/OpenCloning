@@ -18,19 +18,13 @@ ARG APP_TARGET="cloning"
 # BUILDER — shared setup
 # Plain Debian, not a python image: Python comes from uv (see UV_PYTHON below), so the Python
 # in a python:* image would be unused, and Dependabot would open pull requests to bump it.
-# Keep the Debian release in step with the distroless runtime (debian12 = bookworm).
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS base-setup
+# Keep the Debian release in step with the distroless runtime (debian13 = trixie).
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS base-setup
 
 # Build toolchain for deps without prebuilt wheels on some platforms
 # (e.g. edlib and primer3-py on linux/aarch64, which need gcc/g++/make).
 # Only in builder stages; the production stage copies the venv and does not include it.
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
-
-# System libraries that manylinux wheels expect (instead of bundling them) and distroless/cc
-# lacks. The rest (glibc, libstdc++, libgcc_s) are in distroless/cc. Copied to the runtime
-# stage below, keeping their path (/usr/lib/<arch>-linux-gnu/).
-RUN mkdir /runtime-libs \
-    && cp -L --parents /usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/libz.so.1 /runtime-libs/
 
 RUN useradd -m -s /bin/bash backend
 USER backend
@@ -101,12 +95,11 @@ RUN uv sync --frozen --package opencloning-mcp --no-default-groups --no-editable
 FROM builder-prod-${APP_TARGET} AS builder-selected
 
 # RUNTIME — shared by the production and test images
-# cc = glibc + libstdc++/libgcc (needed by compiled wheels like edlib, primer3-py, numpy),
-# plus ca-certificates and tzdata. Same Debian release as the builder (bookworm).
-FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f AS runtime
+# cc = glibc + libstdc++/libgcc + zlib (needed by compiled wheels like edlib, primer3-py, numpy),
+# plus ca-certificates and tzdata. Same Debian release as the builder (trixie).
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd AS runtime
 
 WORKDIR /home/backend
-COPY --from=base-setup /runtime-libs/ /
 # Same path as in the builder: the venvs' python symlink points to it.
 # Python and the venvs are owned by root, so the nonroot user that runs the app cannot modify
 # them
