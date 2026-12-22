@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Tooltip, Box } from '@mui/material';
+import { Box } from '@mui/material';
 import { VisibilityOff as VisibilityOffIcon, Visibility as VisibilityIcon, AddCircle as AddCircleIcon } from '@mui/icons-material';
 import { isEqual } from 'lodash-es';
 import Source from './sources/Source';
@@ -15,6 +15,7 @@ import SourceBox from './sources/SourceBox';
 import { getSortedSourceIds } from '@opencloning/utils/network';
 import useDatabase from '../hooks/useDatabase';
 import { TreeNodeContent, TreeNodeId } from './TreeNode';
+import TooltipIconButton from './common/TooltipIconButton';
 
 const { addToSourcesWithHiddenAncestors, removeFromSourcesWithHiddenAncestors, addSequenceInBetween } = cloningActions;
 
@@ -119,24 +120,22 @@ function NetWorkNode({ sourceId }) {
           </TreeNodeId>
           { (!sourceIsTemplate && sourceInput.length > 0 && sequenceId) && (
             <div className="before-node before-node-visibility">
-              <Tooltip
-                title={visibilityIconToolTip}
-                placement="left"
-              >
-                <div ref={tooltipRef}>
-                  <Icon onClick={onVisibilityClick} color="action" />
-                </div>
-              </Tooltip>
+              <TooltipIconButton ref={tooltipRef} title={visibilityIconToolTip} placement="left" plain onClick={onVisibilityClick}>
+                <Icon color="action" />
+              </TooltipIconButton>
             </div>
           )}
           { (sourceIsTemplate && sourceInput.length > 0)
           && (
             <div className="before-node before-node-sequence-in-between">
-              <Tooltip title="Add sequence in between" placement={sourceInput.length > 1 ? 'top' : 'left'}>
-                <div>
-                  <AddCircleIcon onClick={() => { dispatch(addSequenceInBetween(sourceId)); }} color="success" />
-                </div>
-              </Tooltip>
+              <TooltipIconButton
+                title="Add sequence in between"
+                placement={sourceInput.length > 1 ? 'top' : 'left'}
+                plain
+                onClick={() => { dispatch(addSequenceInBetween(sourceId)); }}
+              >
+                <AddCircleIcon color="success" />
+              </TooltipIconButton>
             </div>
           )}
         </TreeNodeContent>

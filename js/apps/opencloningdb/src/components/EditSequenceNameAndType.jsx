@@ -98,7 +98,6 @@ function EditSequenceNameAndType({ sequenceData, sequenceInDb, presentInLine, on
       </Button>
       <Button
         variant="text"
-        color="error"
         onClick={() => onSave()}
       >
         Cancel

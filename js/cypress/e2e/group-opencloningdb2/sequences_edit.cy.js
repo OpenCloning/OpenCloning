@@ -62,7 +62,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.wait('@getSequences').then(({ response }) => {
       const sequence = response.body.items.find((item) => item.name === sequenceName);
       cy.intercept('PATCH', Cypress.getDbURL(endpoints.sequenceChangeCircularity(sequence.id))).as('changeCircularity');
-      cy.get('tbody tr button').contains(sequenceName).click();
+      cy.get('tbody tr a').contains(sequenceName).click();
       cy.get('[data-testid="change-sequence-circularity-button"]').click();
       cy.wait('@changeCircularity');
       cy.dbAlertExists('Sequence circularity updated');
@@ -89,7 +89,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.wait('@getSequences').then(({ response }) => {
       const sequence = response.body.items.find((item) => item.name === sequenceName);
       cy.intercept('GET', Cypress.getDbURL(endpoints.sequenceSamples, '*')).as('getSamples');
-      cy.get('tbody tr button').contains(sequenceName).click();
+      cy.get('tbody tr a').contains(sequenceName).click();
       cy.wait('@getSamples').then(({ request, response }) => {
         expect(request.url).to.contain(`sequence_id=${sequence.id}`);
         const sample = response.body.items.find((item) => item.uid === 'example_sequencing-sample');
@@ -131,7 +131,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.e2eLogin(`/sequences?name=pREX0008`, 'bootstrap+clerk_test@example.com', 'password');
     cy.wait('@getSequences').then(({ response }) => {
       const sequence = response.body.items.find((item) => item.name === sequenceName);
-      cy.get('tbody tr button').contains(sequenceName).click();
+      cy.get('tbody tr a').contains(sequenceName).click();
       cy.get('[data-testid="sequence-samples-section"]').contains('cre_lox_recombination-sample').should('not.exist');
       cy.get('[data-testid="sequence-samples-section"]').contains('example_sequencing-sample').should('exist');
       cy.intercept('POST', Cypress.getDbURL(endpoints.sequenceSampleReassign('cre_lox_recombination-sample'))).as('transferSample');
@@ -193,7 +193,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
   });
   it('can move a sample to another sequence, with its sequencing files', () => {
     cy.e2eLogin('/sequences?name=pREX0008', 'bootstrap+clerk_test@example.com', 'password');
-    cy.get('tbody tr button').contains('pREX0008').click();
+    cy.get('tbody tr a').contains('pREX0008').click();
     cy.get('[data-testid="sample-block"]').filter(':contains(example_sequencing-sample)').find('[aria-label="Move to another sequence"]').click();
     cy.get('[data-testid="transfer-sample-dialog"]').within(() => {
       cy.setAutocompleteValue('Sequence', 'pFA6a-5FLAG', 'div', false);
@@ -204,14 +204,14 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.closeDbAlerts();
     cy.get('[data-testid="sequence-samples-section"]').contains('example_sequencing-sample').should('not.exist');
     cy.visit('/sequences?name=pFA6a-5FLAG');
-    cy.get('tbody tr button').contains('pFA6a-5FLAG').click();
+    cy.get('tbody tr a').contains('pFA6a-5FLAG').click();
     cy.get('[data-testid="sequence-header"]').contains('pFA6a-5FLAG').should('exist');
     cy.get('[data-testid="sample-block"]').filter(':contains(example_sequencing-sample)').find('[data-testid="sequencing-file-row"]').should('have.length.greaterThan', 0);
   });
   it('can change name but not sequence type in circular sequence', () => {
 
     cy.e2eLogin(`/sequences?name=pREX0008`, 'bootstrap+clerk_test@example.com', 'password');
-    cy.get('tbody tr button').contains('pREX0008').click();
+    cy.get('tbody tr a').contains('pREX0008').click();
     cy.get('[data-testid="sequence-header"]').within(() => {
       cy.get('[aria-label="Edit name and type"]').click();
       cy.get('input').first().clear()
@@ -226,7 +226,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
   });
   it('can change name and sequence type in linear sequence', () => {
     cy.e2eLogin(`/sequences?name=reconstituted_locus`, 'bootstrap+clerk_test@example.com', 'password');
-    cy.get('tbody tr button').contains('reconstituted_locus').click();
+    cy.get('tbody tr a').contains('reconstituted_locus').click();
     cy.get('[data-testid="sequence-header"]').within(() => {
       cy.contains('Linear DNA').should('exist');
       cy.get('[aria-label="Edit name and type"]').click();
@@ -248,7 +248,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
   });
   it('cannot change type in sequence present in a line', () => {
     cy.e2eLogin(`/sequences?name=ase1delta`, 'bootstrap+clerk_test@example.com', 'password');
-    cy.get('tbody tr button').contains('ase1delta').click();
+    cy.get('tbody tr a').contains('ase1delta').click();
     cy.get('[aria-label="Edit name and type"]').click();
     cy.get('[aria-label="Cannot change type of sequence present in a line"] input').should('be.disabled');
   });
@@ -618,10 +618,10 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     // The files are linked to the samples
     const sampleFiles = (uid) => cy.get('[data-testid="sample-block"]').filter(`:contains(${uid})`)
       .find('[data-testid="sequencing-file-row"]', { timeout: 20000 });
-    cy.get('tbody tr button').contains('pREX0008', { timeout: 20000 }).click();
+    cy.get('tbody tr a').contains('pREX0008', { timeout: 20000 }).click();
     sampleFiles('example_sequencing-sample').should('contain', 'TN9W63_1.final.fastq').and('contain', 'TN9W63_2.final.fastq');
     cy.visit('/sequences?name=pJOG684');
-    cy.get('tbody tr button').contains('pJOG684', { timeout: 20000 }).click();
+    cy.get('tbody tr a').contains('pJOG684', { timeout: 20000 }).click();
     sampleFiles('GB_105355_c1').should('contain', 'GB_105355_c1.final.fastq');
     sampleFiles('GB_105355_c2').should('contain', 'GB_105355_c2.final.fastq');
   });
@@ -690,7 +690,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
       cy.dbAlertExists('Imported 1 cloning strategy successfully (1 sequence created)');
       cy.closeDbAlerts();
     });
-    cy.get('tbody tr button').contains('manually_typed').should('exist');
+    cy.get('tbody tr a').contains('manually_typed').should('exist');
     // Display error after submission
     cy.get('[data-testid="bulk-upload-cloning-strategies-input"]').selectFile([
       'cypress/test_files/bulk_cloning_strategies/linearised_pFA6a-kanMX6_wrong_database_id.json', // old format
@@ -719,7 +719,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
   it('can change annotation', () => {
     cy.viewport(1920, 1080);
     cy.e2eLogin(`/sequences?name=lacZ_PCR_product`, 'bootstrap+clerk_test@example.com', 'password');
-    cy.get('tbody tr button').contains('lacZ_PCR_product').click();
+    cy.get('tbody tr a').contains('lacZ_PCR_product').click();
     cy.get('[data-testid="sequence-header"]').contains('lacZ_PCR_product').should('exist');
     // Remove covering html elements that prevent selecting
     cy.get('[data-test="cutsiteHideShowTool"]').click();
@@ -767,7 +767,7 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
   it('can delete a sequence that has no children and is present in no lines', () => {
     cy.e2eLogin(`/sequences?uid=templateless_PCR-sample`, 'bootstrap+clerk_test@example.com', 'password');
     cy.get('tbody tr').filter(`:contains(templateless_PCR-sample)`).first().within( () => {
-      cy.get('button').click();
+      cy.get('a').click();
     });
     cy.get('[data-testid="sequence-header"]').contains('templateless_PCR').should('exist');
     cy.get('button').contains('Delete sequence').click();
@@ -784,15 +784,17 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     cy.clearInputValue('UID');
     cy.setInputValue('Name', 'pREX0008');
     cy.get('button').contains('Search').click();
-    cy.get('tr button').contains('pREX0008').click();
+    cy.get('tr a').contains('pREX0008').click();
     cy.get('[data-testid="delete-sequence-button"]').should('be.disabled');
+    cy.get('[data-testid="delete-sequence-button-reason"]').should('be.visible').and('contain', 'present in a line');
 
     // Sequence with children
     cy.get('button').contains('Back to Sequences').click();
     cy.setInputValue('Name', 'digested_vector');
     cy.get('button').contains('Search').click();
-    cy.get('tr button').contains('digested_vector').click();
+    cy.get('tr a').contains('digested_vector').click();
     cy.get('[data-testid="delete-sequence-button"]').should('be.disabled');
+    cy.get('[data-testid="delete-sequence-button-reason"]').should('contain', 'sequence has children');
   });
   it('can create template sequences', () => {
     cy.e2eLogin('/sequences', 'bootstrap+clerk_test@example.com', 'password');
@@ -808,6 +810,6 @@ describe('Actions that can be perfomed by an edit user on the Sequences page', (
     });
     cy.dbAlertExists('Template sequence created successfully');
     cy.closeDbAlerts();
-    cy.get('tbody tr button').contains('new_template_sequence_allele').should('exist');
+    cy.get('tbody tr a').contains('new_template_sequence_allele').should('exist');
   });
 });

@@ -7,8 +7,11 @@ import { cloningActions } from '@opencloning/store/cloning';
 import useDatabase from '../../hooks/useDatabase';
 import { useConfig } from '../../hooks/useConfig';
 import SourceTitle from './SourceTitle';
+import { sourceTypeLabels } from './sourceTypeLabels';
 
 const { replaceSource } = cloningActions;
+
+const sourceOption = (type) => <MenuItem key={type} value={type}>{sourceTypeLabels[type]}</MenuItem>;
 
 function SourceTypeSelector({ source }) {
   const { id: sourceId, type: sourceType } = source;
@@ -29,29 +32,29 @@ function SourceTypeSelector({ source }) {
   const sequencesExist = useSelector((state) => state.cloning.sequences.length > 0, shallowEqual);
   const options = [];
   if (inputSequences.length === 0) {
-    options.push(<MenuItem key="UploadedFileSource" value="UploadedFileSource">Submit file</MenuItem>);
+    options.push(sourceOption('UploadedFileSource'));
     if (staticContentPath) {
-      options.push(<MenuItem key="LocalFileSource" value="LocalFileSource">Local server file</MenuItem>);
+      options.push(sourceOption('LocalFileSource'));
     }
     if (!noExternalRequests) {
-      options.push(<MenuItem key="RepositoryIdSource" value="RepositoryIdSource">Repository</MenuItem>);
-      options.push(<MenuItem key="GenomeCoordinatesSource" value="GenomeCoordinatesSource">Genome region</MenuItem>);
+      options.push(sourceOption('RepositoryIdSource'));
+      options.push(sourceOption('GenomeCoordinatesSource'));
     }
-    options.push(<MenuItem key="ManuallyTypedSource" value="ManuallyTypedSource">Enter manually</MenuItem>);
-    options.push(<MenuItem key="OligoHybridizationSource" value="OligoHybridizationSource">Oligonucleotide hybridization</MenuItem>);
+    options.push(sourceOption('ManuallyTypedSource'));
+    options.push(sourceOption('OligoHybridizationSource'));
     if (database) {
       options.push(<MenuItem key="DatabaseSource" value="DatabaseSource">{`Import from ${database.name}`}</MenuItem>);
     }
     if (sequencesExist) {
-      options.push(<MenuItem key="CopySequence" value="CopySequence">Use an existing sequence</MenuItem>);
+      options.push(sourceOption('CopySequence'));
     }
   } else {
     // See https://github.com/OpenCloning/OpenCloning_frontend/issues/101
     if (inputSequences.length < 2) {
-      options.push(<MenuItem key="RestrictionEnzymeDigestionSource" value="RestrictionEnzymeDigestionSource">Restriction</MenuItem>);
-      options.push(<MenuItem key="PCRSource" value="PCRSource">PCR</MenuItem>);
-      options.push(<MenuItem key="PolymeraseExtensionSource" value="PolymeraseExtensionSource">Polymerase extension</MenuItem>);
-      options.push(<MenuItem key="ReverseComplementSource" value="ReverseComplementSource">Reverse complement</MenuItem>);
+      options.push(sourceOption('RestrictionEnzymeDigestionSource'));
+      options.push(sourceOption('PCRSource'));
+      options.push(sourceOption('PolymeraseExtensionSource'));
+      options.push(sourceOption('ReverseComplementSource'));
       if (enablePlannotate) {
         // Annotation used to be a source type: tell users where it is now (it cannot be selected)
         options.push(
@@ -63,17 +66,17 @@ function SourceTypeSelector({ source }) {
         );
       }
     }
-    options.push(<MenuItem key="LigationSource" value="LigationSource">Ligation (sticky / blunt)</MenuItem>);
-    options.push(<MenuItem key="GibsonAssemblySource" value="GibsonAssemblySource">Gibson assembly</MenuItem>);
-    options.push(<MenuItem key="HomologousRecombinationSource" value="HomologousRecombinationSource">Homologous recombination</MenuItem>);
-    options.push(<MenuItem key="CRISPRSource" value="CRISPRSource">CRISPR</MenuItem>);
-    options.push(<MenuItem key="RestrictionAndLigationSource" value="RestrictionAndLigationSource">Restriction + ligation / Golden Gate</MenuItem>);
-    options.push(<MenuItem key="OverlapExtensionPCRLigationSource" value="OverlapExtensionPCRLigationSource">Join overlap extension PCR fragments</MenuItem>);
-    options.push(<MenuItem key="InFusionSource" value="InFusionSource">In-Fusion</MenuItem>);
-    options.push(<MenuItem key="InVivoAssemblySource" value="InVivoAssemblySource">In vivo assembly</MenuItem>);
-    options.push(<MenuItem key="GatewaySource" value="GatewaySource">Gateway</MenuItem>);
-    options.push(<MenuItem key="CreLoxRecombinationSource" value="CreLoxRecombinationSource">Cre/Lox recombination</MenuItem>);
-    options.push(<MenuItem key="RecombinaseSource" value="RecombinaseSource">Recombinase</MenuItem>);
+    options.push(sourceOption('LigationSource'));
+    options.push(sourceOption('GibsonAssemblySource'));
+    options.push(sourceOption('HomologousRecombinationSource'));
+    options.push(sourceOption('CRISPRSource'));
+    options.push(sourceOption('RestrictionAndLigationSource'));
+    options.push(sourceOption('OverlapExtensionPCRLigationSource'));
+    options.push(sourceOption('InFusionSource'));
+    options.push(sourceOption('InVivoAssemblySource'));
+    options.push(sourceOption('GatewaySource'));
+    options.push(sourceOption('CreLoxRecombinationSource'));
+    options.push(sourceOption('RecombinaseSource'));
   }
 
   // Sort options by text content

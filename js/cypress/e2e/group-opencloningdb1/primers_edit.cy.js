@@ -66,7 +66,7 @@ describe('Actions that can be perfomed by an edit user on the Primers page', () 
   it('can delete a primer from the detail page when not in use, but not otherwise', () => {
     let primerName = 'no_source_primer';
     cy.e2eLogin(`/primers?name=${primerName}`, 'bootstrap+clerk_test@example.com', 'password');
-    cy.get('tbody button').contains(primerName).click();
+    cy.get('tbody a').contains(primerName).click();
     cy.get('[data-testid="delete-primer-button"]').should('not.be.disabled').click();
     cy.get('[role="dialog"]').contains('Confirm delete').click();
     cy.dbAlertExists('Primer deleted successfully');
@@ -79,8 +79,9 @@ describe('Actions that can be perfomed by an edit user on the Primers page', () 
     primerName = 'fwd_restriction_then_ligation';
     cy.setInputValue('Name', primerName);
     cy.get('button').contains('Search').click();
-    cy.get('tbody button').contains(primerName).click();
+    cy.get('tbody a').contains(primerName).click();
     cy.get('[data-testid="delete-primer-button"]').should('be.disabled');
+    cy.get('[data-testid="delete-primer-button-reason"]').should('be.visible').and('contain', 'Cannot delete primer in use');
   });
 
   it('can bulk upload primers', () => {

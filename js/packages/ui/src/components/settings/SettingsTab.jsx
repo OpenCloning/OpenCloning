@@ -1,8 +1,9 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Button, Card, CardContent, CardHeader, Stack, TextField, InputAdornment, IconButton, Box, Tooltip } from '@mui/material';
+import { Button, Card, CardContent, CardHeader, Stack, TextField, InputAdornment, Box } from '@mui/material';
 import { cloningActions } from '@opencloning/store/cloning';
 import { Info as InfoIcon } from '@mui/icons-material';
+import TooltipIconButton from '../common/TooltipIconButton';
 
 const { setGlobalPrimerSettings } = cloningActions;
 
@@ -20,11 +21,9 @@ function HeaderWithTooltip() {
     const title = (
         <Box>
             Global Primer Settings
-            <Tooltip title={tooltipMessage} placement="right">
-                <IconButton size="small">
-                    <InfoIcon />
-                </IconButton>
-            </Tooltip>
+            <TooltipIconButton title={tooltipMessage} label="What these settings affect" placement="right" size="small">
+                <InfoIcon />
+            </TooltipIconButton>
         </Box>
     )
     return (

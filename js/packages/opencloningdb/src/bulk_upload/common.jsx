@@ -74,7 +74,6 @@ export function BulkUploadPreviewTableWrapper({
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
         <Button
           variant="outlined"
-          color="error"
           onClick={handleCancel}
           disabled={isSubmitting}
         >

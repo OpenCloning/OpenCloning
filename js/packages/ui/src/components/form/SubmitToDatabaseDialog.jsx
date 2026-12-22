@@ -102,7 +102,7 @@ function SubmitToDatabaseDialog({ id, dialogOpen, setDialogOpen, resourceType })
         </DialogContent>
         <DialogActions>
           <Button color="success" onClick={() => setDisclaimerAccepted(true)}>I understand</Button>
-          <Button color="error" onClick={handleClose}>Cancel</Button>
+          <Button onClick={handleClose}>Cancel</Button>
         </DialogActions>
       </Dialog>
     );

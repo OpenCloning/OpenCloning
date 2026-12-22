@@ -6,7 +6,8 @@ import { cloningActions } from '@opencloning/store/cloning';
 import { getPrimerMappingSites, removePrimerMappingFeatures } from '@opencloning/utils/primerMapping';
 import useCloningAlerts from '../../hooks/useCloningAlerts';
 import useStoreEditor from '../../hooks/useStoreEditor';
-import AnnotationSummary, { AnnotationSummaryDialog } from './AnnotationSummary';
+import AnnotationSummary from './AnnotationSummary';
+import InfoDialog from '../common/InfoDialog';
 
 const { updateSequence } = cloningActions;
 
@@ -33,7 +34,7 @@ function PrimerMappingSummaryDialog({ sequenceId, open, onClose }) {
   const sequence = useSelector((state) => state.cloning.teselaJsonCache[sequenceId]);
   const sites = React.useMemo(() => getPrimerMappingSites(sequence), [sequence]);
   return (
-    <AnnotationSummaryDialog title="Primer binding sites" open={open} onClose={onClose} className="primer-mapping-summary-dialog">
+    <InfoDialog title="Primer binding sites" fullWidth maxWidth="lg" open={open} onClose={onClose} className="primer-mapping-summary-dialog">
       <Table size="small">
         <TableHead>
           <TableRow>
@@ -66,7 +67,7 @@ function PrimerMappingSummaryDialog({ sequenceId, open, onClose }) {
           ))}
         </TableBody>
       </Table>
-    </AnnotationSummaryDialog>
+    </InfoDialog>
   );
 }
 

@@ -1,8 +1,8 @@
 import React from 'react';
 import { AddCircle as AddCircleIcon } from '@mui/icons-material';
-import { Tooltip, IconButton } from '@mui/material';
 import { useDispatch } from 'react-redux';
 import { cloningActions } from '@opencloning/store/cloning';
+import TooltipIconButton from '../common/TooltipIconButton';
 
 // A component that is rendered on the side of the tree to add a new source
 function NewSourceBox({ inputSequencesIds = [] }) {
@@ -23,19 +23,19 @@ function NewSourceBox({ inputSequencesIds = [] }) {
       }, 100);
     }
   };
-  const tooltipText = <div className="tooltip-text">Add source</div>;
+  // Either the box at the end of the tree, that starts a new lane, or the one under a sequence, that uses it as input
+  const startsNewLane = inputSequencesIds.length === 0;
+  const label = startsNewLane ? 'Add a new sequence' : 'Use this sequence in a new step';
   return (
-    <IconButton
-      type="submit"
+    <TooltipIconButton
+      title={label}
+      placement="bottom"
       sx={{ height: 'fit-content' }}
       onClick={onClick}
-      // Either the box at the end of the tree, that starts a new lane, or the one under a sequence, that uses it as input
-      data-tour={inputSequencesIds.length === 0 ? 'add-source' : 'use-sequence'}
+      data-tour={startsNewLane ? 'add-source' : 'use-sequence'}
     >
-      <Tooltip title={tooltipText} placement="bottom">
-        <AddCircleIcon sx={{ fontSize: '1.8em' }} className="node-corner-icon" color="success" />
-      </Tooltip>
-    </IconButton>
+      <AddCircleIcon sx={{ fontSize: '1.8em' }} className="node-corner-icon" color="success" />
+    </TooltipIconButton>
   );
 }
 

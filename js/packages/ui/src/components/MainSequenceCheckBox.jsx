@@ -11,6 +11,7 @@ import VerificationFileDialog from './verification/VerificationFileDialog';
 import AnnotateSequenceDialog from './annotation/AnnotateSequenceDialog';
 import SubmitToDatabaseDialog from './form/SubmitToDatabaseDialog';
 import ExternalLink from './common/ExternalLink';
+import TooltipIconButton from './common/TooltipIconButton';
 import { getSourceDatabaseId } from '@opencloning/store/cloning_utils';
 import useDatabase from '../hooks/useDatabase';
 
@@ -40,7 +41,6 @@ function MainSequenceCheckBox({ id }) {
     // TODO: ideally this should be done with a ref
     document.getElementById('opencloning-app-tabs')?.scrollIntoView();
   };
-  const tooltipText = <div className="tooltip-text">See sequence in main editor</div>;
 
   const DatabaseIcon = hasDatabaseId ? database?.DatabaseIcon : database?.SubmitIcon;
 
@@ -59,32 +59,27 @@ function MainSequenceCheckBox({ id }) {
             </ExternalLink>
           </Tooltip>
         ) : (
-          <Tooltip title={`Submit to ${database.name}`} placement="top">
-            <DatabaseIcon
-              onClick={() => setELabDialogOpen(true)}
-              type="button"
-              className="node-corner-icon"
-              sx={{ color: 'action.active', cursor: 'pointer' }}
-            />
-          </Tooltip>
+          <TooltipIconButton title={`Submit to ${database.name}`} plain onClick={() => setELabDialogOpen(true)}>
+            <DatabaseIcon className="node-corner-icon" sx={{ color: 'action.active' }} />
+          </TooltipIconButton>
         )
       )}
-      <Tooltip title="Verification files" placement="top">
-        <CheckIcon onClick={() => setVerificationDialogOpen(true)} type="button" className="node-corner-icon" sx={{ color: hasVerificationFiles ? 'success.main' : 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
-      </Tooltip>
+      <TooltipIconButton title="Verification files" plain onClick={() => setVerificationDialogOpen(true)}>
+        <CheckIcon className="node-corner-icon" sx={{ color: hasVerificationFiles ? 'success.main' : 'action.active' }} />
+      </TooltipIconButton>
       {/* Always shown: primers can be mapped without pLannotate */}
-      <Tooltip title="Annotate sequence" placement="top">
-        <AnnotateIcon onClick={() => setAnnotateDialogOpen(true)} type="button" data-tour="annotate-sequence" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
-      </Tooltip>
-      <Tooltip title="Change name" placement="top">
-        <EditIcon onClick={() => setEditNameDialogOpen(true)} type="button" data-tour="rename-sequence" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
-      </Tooltip>
-      <Tooltip title={tooltipText} placement="top">
-        <VisibilityIcon onClick={toggleMain} type="button" data-tour="view-sequence" className="node-corner-icon" sx={{ cursor: 'pointer', color: (id === mainSequenceId) ? 'success.main' : 'action.active', '&:hover': { filter: 'brightness(70%)' } }} />
-      </Tooltip>
-      <Tooltip title="Download sequence" placement="top">
-        <DownloadIcon onClick={() => setDownloadDialogOpen(true)} type="button" data-tour="download-sequence" className="node-corner-icon" sx={{ color: 'action.active', cursor: 'pointer', '&:hover': { filter: 'brightness(70%)' } }} />
-      </Tooltip>
+      <TooltipIconButton title="Annotate sequence" plain onClick={() => setAnnotateDialogOpen(true)} data-tour="annotate-sequence">
+        <AnnotateIcon className="node-corner-icon" sx={{ color: 'action.active' }} />
+      </TooltipIconButton>
+      <TooltipIconButton title="Change name" plain onClick={() => setEditNameDialogOpen(true)} data-tour="rename-sequence">
+        <EditIcon className="node-corner-icon" sx={{ color: 'action.active' }} />
+      </TooltipIconButton>
+      <TooltipIconButton title="See sequence in main editor" plain onClick={toggleMain} data-tour="view-sequence">
+        <VisibilityIcon className="node-corner-icon" sx={{ color: (id === mainSequenceId) ? 'success.main' : 'action.active' }} />
+      </TooltipIconButton>
+      <TooltipIconButton title="Download sequence" plain onClick={() => setDownloadDialogOpen(true)} data-tour="download-sequence">
+        <DownloadIcon className="node-corner-icon" sx={{ color: 'action.active' }} />
+      </TooltipIconButton>
     </Box>
   );
 }

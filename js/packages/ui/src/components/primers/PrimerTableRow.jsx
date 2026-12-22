@@ -1,4 +1,4 @@
-import { IconButton, TableCell, TableRow, Tooltip } from '@mui/material';
+import { TableCell, TableRow } from '@mui/material';
 import React, { useState } from 'react';
 import { Delete as DeleteIcon, Edit as EditIcon, Clear as ClearIcon } from '@mui/icons-material';
 import SubmitToDatabaseDialog from '../form/SubmitToDatabaseDialog';
@@ -6,6 +6,7 @@ import useDatabase from '../../hooks/useDatabase';
 import PrimerDetailsTds from './primer_details/PrimerDetailsTds';
 import PrimerInfoIcon from './primer_details/PrimerInfoIcon';
 import SequenceText from '../common/SequenceText';
+import TooltipIconButton from '../common/TooltipIconButton';
 
 function PrimerTableRow({ primerDetails, deletePrimer, canBeDeleted, onEditClick, pcrDetails }) {
   const [saveToDatabaseDialogOpen, setSaveToDatabaseDialogOpen] = useState(false);
@@ -30,34 +31,29 @@ function PrimerTableRow({ primerDetails, deletePrimer, canBeDeleted, onEditClick
   return (
     <TableRow>
       <TableCell className="icons" sx={{ width: '15%', whiteSpace: 'nowrap' }}>
-        <Tooltip title={deleteMessage} placement="top">
-          <IconButton onClick={() => (canBeDeleted && deletePrimer(primerDetails.id))}>
-            {isSavedToDatabase ? <ClearIcon /> : <DeleteIcon />}
-          </IconButton>
-        </Tooltip>
-        <Tooltip title={isSavedToDatabase ? `Stored in ${database.name}` : 'Edit'} placement="top">
-          {isSavedToDatabase ? (
-            <IconButton
-              href={database.getPrimerLink(primerDetails.database_id)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <database.DatabaseIcon color="success" />
-            </IconButton>
-          ) : (
-            <IconButton onClick={() => (onEditClick(primerDetails.id))}>
-              <EditIcon />
-            </IconButton>
-          )}
-        </Tooltip>
+        <TooltipIconButton title={deleteMessage} onClick={() => (canBeDeleted && deletePrimer(primerDetails.id))}>
+          {isSavedToDatabase ? <ClearIcon /> : <DeleteIcon />}
+        </TooltipIconButton>
+        {isSavedToDatabase ? (
+          <TooltipIconButton
+            title={`Stored in ${database.name}`}
+            href={database.getPrimerLink(primerDetails.database_id)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <database.DatabaseIcon color="success" />
+          </TooltipIconButton>
+        ) : (
+          <TooltipIconButton title="Edit" onClick={() => (onEditClick(primerDetails.id))}>
+            <EditIcon />
+          </TooltipIconButton>
+        )}
         <PrimerInfoIcon primerDetails={primerDetails} pcrDetails={pcrDetails} />
         {database && !primerDetails.database_id && (
           <>
-            <Tooltip title={`Save to ${database.name}`} placement="top">
-              <IconButton onClick={() => setSaveToDatabaseDialogOpen(true)}>
-                <database.SubmitIcon />
-              </IconButton>
-            </Tooltip>
+            <TooltipIconButton title={`Save to ${database.name}`} onClick={() => setSaveToDatabaseDialogOpen(true)}>
+              <database.SubmitIcon />
+            </TooltipIconButton>
             {saveToDatabaseDialogOpen && (
               <SubmitToDatabaseDialog
                 id={primerDetails.id}

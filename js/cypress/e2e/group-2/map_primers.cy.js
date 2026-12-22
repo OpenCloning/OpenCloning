@@ -1,4 +1,4 @@
-import { addPrimer, addSource, manuallyTypeSequence, setInputValue } from '../common_functions';
+import { addPrimer, addSource, closeAlerts, manuallyTypeSequence, setInputValue } from '../common_functions';
 
 const template = 'ATGCAAACAGTAATGATGGATGACATTCATGTGAACATTTAG';
 // Binds at 1..19, with a 5' tail that does not anneal
@@ -136,6 +136,8 @@ describe('Map primers onto a sequence', () => {
     cy.get('li#source-1 form.submit-sequence-file input').last()
       .selectFile('apps/opencloning/public/examples/ase1.gb', { force: true });
     cy.get('li#sequence-1', { timeout: 20000 }).contains('CU329670');
+    // The warning about the LOCUS line of the file covers the button to add a primer
+    closeAlerts();
     // Binds at 1..20
     addPrimer('ase1_start', 'ATCATCAGACGTGTATTTCA');
     openMapPrimersDialog();

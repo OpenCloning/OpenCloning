@@ -72,7 +72,6 @@ function ImportPrimersButton({ addPrimer }) {
           <Stack direction="row" spacing={2} className="import-primers-modal-buttons" sx={{ justifyContent: 'flex-end' }}>
             <Button
               variant="outlined"
-              color="error"
               onClick={() => setOpenModal(false)}
             >
               Cancel

@@ -130,7 +130,7 @@ describe('SequencesPage', () => {
         cy.intercept('GET', Cypress.getDbURL(endpoints.sequencePrimers(sequence.id))).as('getSequencePrimers');
         cy.intercept('GET', Cypress.getDbURL(endpoints.sequenceSequencingFiles(sequence.id))).as('getSequenceSequencingFiles');
 
-        cy.get('tbody button').contains(sequence.name).click();
+        cy.get('tbody a').contains(sequence.name).click();
         cy.wait('@getSequenceDetail').then(({ response: sequenceDetailResponse }) => {
           const sequenceDetail = sequenceDetailResponse.body;
 
@@ -178,7 +178,7 @@ describe('SequencesPage', () => {
         cy.wait(['@getSequenceCloningStrategy', '@getSequenceChildren']).then(() => {
           if (name === 'pREX0008') {
             // Parents
-            cy.get('[data-testid="sequence-provenance"]').contains('UploadedFileSource').should('exist');
+            cy.get('[data-testid="sequence-provenance-source-type"]').should('have.text', 'Submit file');
             // Children
             cy.get('[data-testid="sequence-children"]').should('not.exist');
             cy.get('[data-testid="change-sequence-circularity-button"]').should('exist');
@@ -190,7 +190,7 @@ describe('SequencesPage', () => {
             });
           } else if (name === 'entry_clone_lacZ') {
             // Parents
-            cy.get('[data-testid="sequence-provenance"]').contains('GatewaySource').should('exist');
+            cy.get('[data-testid="sequence-provenance-source-type"]').should('have.text', 'Gateway');
             cy.get('[data-testid="sequence-provenance"] [data-testid="sequence-table"]').should('exist').within(() => {
               cy.get('tr').should('have.length', 3);
               cy.get('tr').eq(1).contains('pDONR221').should('exist');
@@ -216,7 +216,7 @@ describe('SequencesPage', () => {
     cy.intercept('GET', Cypress.getDbURL(endpoints.sequences, '*')).as('getSequences');
     cy.e2eLogin('/sequences?name=pREX0008', 'view-only-user@example.com', 'password');
     cy.wait('@getSequences')
-    cy.get('tbody button').contains('pREX0008').click();
+    cy.get('tbody a').contains('pREX0008').click();
     cy.get('button').contains('Add to Design Tab', { timeout: 20000 }).click();
     cy.changeTab('Design');
     // There should be no warnings
@@ -264,7 +264,7 @@ describe('SequencesPage', () => {
     cy.wait('@getSequences').then(({ response }) => {
       const sequence = response.body.items.find((item) => item.name === 'pREX0008');
       cy.intercept('GET', Cypress.getDbURL(endpoints.sequenceSequencingFiles(sequence.id))).as('getSequenceSequencingFiles');
-      cy.get('tbody button').contains(sequence.name).click();
+      cy.get('tbody a').contains(sequence.name).click();
       cy.wait('@getSequenceSequencingFiles').then(({ response: sequencingFilesResponse }) => {
         const sequencingFiles = sequencingFilesResponse.body;
         const firstFile = sequencingFiles[0];
@@ -358,7 +358,7 @@ describe('SequencesPage', () => {
 
   it('can load ancestors from the design tab', () => {
     cy.e2eLogin('/sequences?name=entry_clone_lacZ', 'view-only-user@example.com', 'password');
-    cy.get('tbody button').contains('entry_clone_lacZ').click();
+    cy.get('tbody a').contains('entry_clone_lacZ').click();
     cy.get('button').contains('Add to Design Tab').click();
     cy.changeTab('Design');
     cy.get('.open-cloning li').contains('Imported from').should('exist');

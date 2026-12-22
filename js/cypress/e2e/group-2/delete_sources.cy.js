@@ -61,6 +61,7 @@ describe('Test delete source functionality', () => {
     deleteSourceById(1);
     changeTab('Sequence');
     cy.get('.main-sequence-editor').contains('4 bps').should('not.exist');
+    cy.get('.main-sequence-editor').contains('No sequence selected').should('be.visible');
     // Create a new sequence and check that the main sequence is not set
     changeTab('Cloning');
     addLane();

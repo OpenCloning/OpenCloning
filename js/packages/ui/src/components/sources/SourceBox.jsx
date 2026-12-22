@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useDispatch, useStore } from 'react-redux';
-import { Box, IconButton, Tooltip } from '@mui/material';
+import { Box } from '@mui/material';
 import { Delete as DeleteIcon } from '@mui/icons-material';
 import { cloningActions } from '@opencloning/store/cloning';
 import VerifyDeleteDialog from './VerifyDeleteDialog';
 import useStoreEditor from '../../hooks/useStoreEditor';
 import { isSequenceInputOfAnySource } from '@opencloning/store/cloning_utils';
+import TooltipIconButton from '../common/TooltipIconButton';
 
 const { deleteSourceAndItsChildren, setMainSequenceId } = cloningActions;
 
@@ -14,8 +15,6 @@ function SourceBox({ children, sourceId }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const store = useStore();
   const { updateStoreEditor } = useStoreEditor();
-
-  const tooltipText = <div className="tooltip-text">Delete source and children</div>;
 
   const deleteSource = () => {
     const { mainSequenceId, sources } = store.getState().cloning;
@@ -37,16 +36,9 @@ function SourceBox({ children, sourceId }) {
   return (
     <Box className="select-source" sx={{ width: 275, '& .MuiFormControl-root': { my: '5px' } }}>
       <Box className="icon-corner" sx={{ position: 'absolute', top: 0, right: 0 }}>
-        <Tooltip title={tooltipText} placement="top">
-          <IconButton
-            aria-label="Delete source and children"
-            color="error"
-            onClick={onClickDeleteSource}
-            sx={{ p: 0, '&:hover': { bgcolor: 'transparent', filter: 'brightness(70%)' } }}
-          >
-            <DeleteIcon fontSize="medium" />
-          </IconButton>
-        </Tooltip>
+        <TooltipIconButton title="Delete source and children" plain color="error" onClick={onClickDeleteSource}>
+          <DeleteIcon fontSize="medium" />
+        </TooltipIconButton>
       </Box>
       <VerifyDeleteDialog
         dialogOpen={dialogOpen}

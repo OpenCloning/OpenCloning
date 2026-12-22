@@ -60,7 +60,7 @@ Cypress.Commands.add('addTagInDetailPageTest', (resourcePlural, resourceName, ex
   cy.wait('@getRequest').then(({ response }) => {
     const resource = response.body.items.find((resource) => resource.name === resourceName || resource.uid === resourceName);
     const tagId = resource.tags[0].id;
-    cy.get('tbody tr button').contains(resourceName).click();
+    cy.get('tbody tr a').contains(resourceName).click();
     cy.get('[data-testid="resource-detail-header-title"]').contains(resourceName).should('exist');
     cy.intercept('DELETE', `${Cypress.getDbURL('')}/**/${resource.id}/tags/${tagId}`).as('deleteTag');
     cy.get('[data-testid="tag-chip-with-delete"]').filter(`:contains(${expectedTagName})`).within(
@@ -115,7 +115,7 @@ Cypress.Commands.add('goBackToMainPageFromDetailPage', (resourcePlural, resource
   cy.intercept('GET', Cypress.getDbURL(listEndpoints[resourcePlural], '*')).as('list');
   cy.e2eLogin(`/${resourcePlural}?name=${resourceName}`, 'view-only-user@example.com', 'password');
   cy.wait('@list');
-  cy.get('tbody button').contains(resourceName).click();
+  cy.get('tbody a').contains(resourceName).click();
   cy.get('button').contains(`Back to ${resourcePlural}`, { matchCase: false }).click();
   cy.url().should('include', `/${resourcePlural}`);
 });
