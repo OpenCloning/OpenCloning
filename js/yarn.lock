@@ -351,33 +351,33 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@clerk/mosaic@npm:0.21.0":
-  version: 0.21.0
-  resolution: "@clerk/mosaic@npm:0.21.0"
+"@clerk/mosaic@npm:0.24.0":
+  version: 0.24.0
+  resolution: "@clerk/mosaic@npm:0.24.0"
   dependencies:
-    "@clerk/shared": "npm:^4.53.3"
+    "@clerk/shared": "npm:^4.55.0"
     "@floating-ui/react": "npm:0.27.20"
   peerDependencies:
     react: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
     react-dom: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
-  checksum: 10/887cbe7d7c7e92404a64956fb010970fe0602da2af029e9f4538c6976b9494d34608f614f3d7cc418d11f27ad45a31bb4423597f40bf5d06b84f798f54c633d6
+  checksum: 10/be5793f46626509cf2b0d41c7760b4aa034b5ca3b17605c15346a4575ecef241a0a346025de0929f7c2d4b3c2f65e0c64601040f57e89e89c654a9b654603e10
   languageName: node
   linkType: hard
 
-"@clerk/react@npm:^6.22.1":
-  version: 6.22.1
-  resolution: "@clerk/react@npm:6.22.1"
+"@clerk/react@npm:^6.22.4":
+  version: 6.22.4
+  resolution: "@clerk/react@npm:6.22.4"
   dependencies:
-    "@clerk/mosaic": "npm:0.21.0"
-    "@clerk/shared": "npm:^4.53.3"
+    "@clerk/mosaic": "npm:0.24.0"
+    "@clerk/shared": "npm:^4.55.0"
   peerDependencies:
     react: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
     react-dom: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
-  checksum: 10/d96c9b041b7b6322420da180b6ee60ca69334a737e694a4699a22777d0bed0ce9232961a9357e89700c558cbaff79d3a49e3e6bbfb074f47d351e31dd9cca3b3
+  checksum: 10/50e532997d0798bd7ac4269ec5cc3bd32eb073b026f8ca5b8b1a5be36517339cded48875b089812c75abe3bb5f1d0fc7e1ef941f0a536fc972dae34776423a4f
   languageName: node
   linkType: hard
 
-"@clerk/shared@npm:^4.34.0, @clerk/shared@npm:^4.53.3":
+"@clerk/shared@npm:^4.34.0":
   version: 4.54.0
   resolution: "@clerk/shared@npm:4.54.0"
   dependencies:
@@ -394,6 +394,26 @@ __metadata:
     react-dom:
       optional: true
   checksum: 10/ea7019aab8515e834dce3cb01434b464d7f9e995cb37e333ccc9d34f2384ba8bc8d3a716af3a765ce38e74e71ffa97cb0a133e3c4c04861617ab5b191a33577b
+  languageName: node
+  linkType: hard
+
+"@clerk/shared@npm:^4.55.0":
+  version: 4.55.0
+  resolution: "@clerk/shared@npm:4.55.0"
+  dependencies:
+    "@tanstack/query-core": "npm:^5.101.4"
+    dequal: "npm:2.0.3"
+    glob-to-regexp: "npm:0.4.1"
+    js-cookie: "npm:3.0.8"
+  peerDependencies:
+    react: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
+    react-dom: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
+  peerDependenciesMeta:
+    react:
+      optional: true
+    react-dom:
+      optional: true
+  checksum: 10/dbd0af2a90a4f13ba1d67d38e8a09fc443fcc406aa5dfbfbd5abf583565d8538468738437c85562a12e573f09fd2859b90cb84118e1b77633a02ac5b5651bd48
   languageName: node
   linkType: hard
 
@@ -1504,15 +1524,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mui/x-data-grid@npm:^9.19.0":
-  version: 9.19.0
-  resolution: "@mui/x-data-grid@npm:9.19.0"
+"@mui/x-data-grid@npm:^9.20.0":
+  version: 9.20.0
+  resolution: "@mui/x-data-grid@npm:9.20.0"
   dependencies:
     "@babel/runtime": "npm:^7.29.7 || ^8.0.0"
     "@base-ui/utils": "npm:^0.5.0"
     "@mui/utils": "npm:^9.6.0"
     "@mui/x-internals": "npm:9.19.0"
-    "@mui/x-virtualizer": "npm:0.7.7"
+    "@mui/x-virtualizer": "npm:0.8.0"
     clsx: "npm:^2.1.1"
     prop-types: "npm:^15.8.1"
     use-sync-external-store: "npm:^1.7.0"
@@ -1528,7 +1548,7 @@ __metadata:
       optional: true
     "@emotion/styled":
       optional: true
-  checksum: 10/7b63eed87cfe482855f077b16cded59d85c558f7b811eb12f12916e627b7e8cdfbdb56859208610c6d1228d6654d0ef209d643433e0315a3ac123febe694af86
+  checksum: 10/67d8f159051c9db00e4b97cbf482af8867bba2180047490ed586995d5de5ce6b32fa2cbd207c3af5d0425b251686be0ae17e3dfc68cd1840d9171bae53339ce2
   languageName: node
   linkType: hard
 
@@ -1546,9 +1566,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mui/x-virtualizer@npm:0.7.7":
-  version: 0.7.7
-  resolution: "@mui/x-virtualizer@npm:0.7.7"
+"@mui/x-virtualizer@npm:0.8.0":
+  version: 0.8.0
+  resolution: "@mui/x-virtualizer@npm:0.8.0"
   dependencies:
     "@babel/runtime": "npm:^7.29.7 || ^8.0.0"
     "@base-ui/utils": "npm:^0.5.0"
@@ -1557,7 +1577,7 @@ __metadata:
   peerDependencies:
     react: ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10/3b04cd7d172a475fc292f8e8967b5fcfb25511c955b8c9b1f10694b609ec5cbc2fa6b36464a7cc6ac993d57c7cd1193af5beef6c89fbe74fc9ccdd4e391b8acb
+  checksum: 10/7567cb63a439cce1a887383387b5ae18ffc25441bb7a69c1d25be321a0f6b400cabb085ce86d71b8c5476582f5ad7541df7dc8b7eea3b36188136d6d8f3250e5
   languageName: node
   linkType: hard
 
@@ -1621,10 +1641,10 @@ __metadata:
     "@opencloning/ui": "workspace:*"
     "@opencloning/utils": "workspace:*"
     "@reduxjs/toolkit": "npm:^2.16.0"
-    "@tanstack/react-query": "npm:^5.108.7"
+    "@tanstack/react-query": "npm:^5.108.9"
     axios: "npm:^1.22.0"
   peerDependencies:
-    "@tanstack/react-query": ^5.108.7
+    "@tanstack/react-query": ^5.108.9
     react: ^18.3.1
     react-dom: ^18.3.1
     react-redux: ^9.3.1
@@ -1796,14 +1816,14 @@ __metadata:
     "@emotion/styled": "npm:^11.14.1"
     "@mui/icons-material": "npm:^9.6.0"
     "@mui/material": "npm:^9.6.0"
-    "@mui/x-data-grid": "npm:^9.19.0"
+    "@mui/x-data-grid": "npm:^9.20.0"
     "@opencloning/store": "workspace:*"
     "@opencloning/tg-oss-bio-parsers": "npm:^1.0.4"
     "@opencloning/tg-oss-ove": "npm:^3.0.1"
     "@opencloning/tg-oss-range-utils": "npm:^1.0.1"
     "@opencloning/tg-oss-sequence-utils": "npm:^1.0.2"
     "@opencloning/utils": "workspace:*"
-    "@tanstack/react-query": "npm:^5.108.7"
+    "@tanstack/react-query": "npm:^5.108.9"
     "@zip.js/zip.js": "npm:^2.27.0"
     driver.js: "npm:^1.14.0"
     graphology: "npm:^0.26.0"
@@ -1811,7 +1831,7 @@ __metadata:
     graphology-simple-path: "npm:^0.2.0"
     lodash-es: "npm:^4.18.1"
   peerDependencies:
-    "@tanstack/react-query": ^5.108.7
+    "@tanstack/react-query": ^5.108.9
     react: ^18.3.1
     react-dom: ^18.3.1
     react-redux: ^9.3.1
@@ -2308,25 +2328,32 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/query-core@npm:5.108.7, @tanstack/query-core@npm:^5.101.4":
+"@tanstack/query-core@npm:5.108.9":
+  version: 5.108.9
+  resolution: "@tanstack/query-core@npm:5.108.9"
+  checksum: 10/e8d834f7d3be1fe611fee52507a72955da2f85e56ea4f1fce50805c1488b6a8b941bc8afb1763decc0760482a263ba8fead28d7c527f018082d87a250b8f6193
+  languageName: node
+  linkType: hard
+
+"@tanstack/query-core@npm:^5.101.4":
   version: 5.108.7
   resolution: "@tanstack/query-core@npm:5.108.7"
   checksum: 10/55f3f50af732deb3737763e5e5aca336f4d51f522a07ab251cdd90e31c7579f7d2d5a1084f4d7a61f6556cb0723e5aebb1de112c6a5dd42b562677e507f5f5ad
   languageName: node
   linkType: hard
 
-"@tanstack/react-query@npm:^5.108.7":
-  version: 5.108.7
-  resolution: "@tanstack/react-query@npm:5.108.7"
+"@tanstack/react-query@npm:^5.108.9":
+  version: 5.108.9
+  resolution: "@tanstack/react-query@npm:5.108.9"
   dependencies:
-    "@tanstack/query-core": "npm:5.108.7"
+    "@tanstack/query-core": "npm:5.108.9"
   peerDependencies:
     "@types/react": ^18 || ^19
     react: ^18 || ^19
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10/916ddcfd07a90f0471a8a5a455b8982f15e2a503d2889fa9b6d0e86aff2c2311a1038bfccc9507efd43b161e2a96afef31a5ec8b1db9332350c5f41fa55369ce
+  checksum: 10/584ff7720673cc45d3ce03905ea2c40e7327825ba5bff4120750ccbf48c8c919efb2f0d65ce6c66de477be387db0af2c4bc8b71776c0749bd5feb2bdfc334d94
   languageName: node
   linkType: hard
 
@@ -3975,9 +4002,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cypress@npm:^16.5.1":
-  version: 16.5.1
-  resolution: "cypress@npm:16.5.1"
+"cypress@npm:^16.6.0":
+  version: 16.6.0
+  resolution: "cypress@npm:16.6.0"
   dependencies:
     "@cypress/request": "npm:^4.0.0"
     "@cypress/xvfb": "npm:^1.2.4"
@@ -4019,7 +4046,7 @@ __metadata:
     yauzl: "npm:^3.3.1"
   bin:
     cypress: bin/cypress
-  checksum: 10/acc610f81e2eadfae5d80d6b2f38dd32d3e3905d140587b210e7322874dde2f6a951841b0084320cd16815e07013e98efb97a3292eb755813a10fb95f3198786
+  checksum: 10/3224002356c5143ced27ce801c97ccb6f25a39492e5899f2a00841be6b92550bfd17198792f51b8fffc77c0fd32b3102a40b8fcb6c4ee73d90f6904a268c1a9b
   languageName: node
   linkType: hard
 
@@ -4608,9 +4635,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-cypress@npm:^7.2.1":
-  version: 7.2.1
-  resolution: "eslint-plugin-cypress@npm:7.2.1"
+"eslint-plugin-cypress@npm:^7.3.0":
+  version: 7.3.0
+  resolution: "eslint-plugin-cypress@npm:7.3.0"
   dependencies:
     globals: "npm:^17.15.0"
   peerDependencies:
@@ -4619,7 +4646,7 @@ __metadata:
   peerDependenciesMeta:
     "@typescript-eslint/parser":
       optional: true
-  checksum: 10/a5e389949d6c0926a4b24b2b1da82b8f196342f028d8472440009bb1acdc2f73bf4d839a86a84fa8270b4230ad812195db7bf0eeccb5f79d1c74fa695c556452
+  checksum: 10/49618046e941a56ba85c9519de5a36d677ed25e31342b1a02e1e664577877424d352ae7a4ecb8ddffe044aa73d9ef9dca809258f629cdb86b8523eca81a55669
   languageName: node
   linkType: hard
 
@@ -5379,11 +5406,11 @@ __metadata:
   linkType: hard
 
 "globster@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "globster@npm:1.0.1"
+  version: 1.0.2
+  resolution: "globster@npm:1.0.2"
   dependencies:
     picomatch: "npm:^4.0.7"
-  checksum: 10/7e834d08903439195bf9df79c8dad0567b83a64ab0b376fb89fa07ded638fe27daa78a5da47e60aad6f3c806e90dbd28d45baa8f066e0db2b517f9d38160c350
+  checksum: 10/8651d345047d2a6aa7ca71c8ceb1d7c19013fad44dd7713eb0794e9c176bf0339e877e2f4bdf94446ec27141434b73b471da2b9a48c916687f9c7f0d14862043
   languageName: node
   linkType: hard
 
@@ -6484,9 +6511,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:^6.56.0":
-  version: 6.56.0
-  resolution: "knip@npm:6.56.0"
+"knip@npm:^6.56.2":
+  version: 6.56.2
+  resolution: "knip@npm:6.56.2"
   dependencies:
     formatly: "npm:^0.12.3"
     get-tsconfig: "npm:4.14.7"
@@ -6496,13 +6523,13 @@ __metadata:
     oxc-resolver: "npm:11.25.0"
     picomatch: "npm:^4.0.7"
     smol-toml: "npm:^1.9.1"
-    strip-json-comments: "npm:5.1.0"
+    strip-json-comments: "npm:5.0.3"
     unbash: "npm:^6.0.6"
     yaml: "npm:^2.9.1"
   bin:
     knip: bin/knip.js
     knip-bun: bin/knip-bun.js
-  checksum: 10/44c0135969063da8f7f02bb66aac7da50627fdf46dc97481b51e3241be7f36ebd2ec665174d15ce0ab35c97dc9ff73d16b78fe6f92dc6c86ef2557a674f63eee
+  checksum: 10/5615a91228552e461ad4bb5b51e9fbe4b9fb57d5fad9271a4393abeebc066570c971a052ec98e1e914fd42d3ece9489f41b350e2ab6860a591c09e9aefc18d25
   languageName: node
   linkType: hard
 
@@ -6941,9 +6968,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"msw@npm:^3.0.10":
-  version: 3.0.10
-  resolution: "msw@npm:3.0.10"
+"msw@npm:^3.0.12":
+  version: 3.0.12
+  resolution: "msw@npm:3.0.12"
   dependencies:
     "@inquirer/confirm": "npm:^6.4.1"
     "@msw/url": "npm:^0.1.3"
@@ -6970,7 +6997,7 @@ __metadata:
       optional: true
   bin:
     msw: cli/index.js
-  checksum: 10/26604690c8404b5773a94939073836e64346dcda9b477b64c774844bb7dd60d67ebda18b2f6971e97997c78ac6282eda506973fcd8c9bfd35981200868044cac
+  checksum: 10/7df92b6df3764b2f96b3d9ded4d005430cf296ecc3ae53d584602dc53a41a61c197e0b7107f727ae833f1d72646899b8f9ddfcac2cb7df59ee961b46c1401cbf
   languageName: node
   linkType: hard
 
@@ -7260,7 +7287,7 @@ __metadata:
     "@cypress/react": "npm:^10.0.2"
     "@eslint/js": "npm:^10.0.1"
     "@opencloning/tg-oss-sequence-utils": "npm:^1.0.2"
-    "@tanstack/react-query": "npm:^5.108.7"
+    "@tanstack/react-query": "npm:^5.108.9"
     "@testing-library/dom": "npm:^10.4.1"
     "@testing-library/react": "npm:^16.3.3"
     "@vitejs/plugin-react": "npm:^6.3.1"
@@ -7268,16 +7295,16 @@ __metadata:
     "@vitest/coverage-v8": "npm:^5.1.2"
     "@vitest/eslint-plugin": "npm:^1.6.28"
     "@zip.js/zip.js": "npm:^2.27.0"
-    cypress: "npm:^16.5.1"
+    cypress: "npm:^16.6.0"
     esbuild: "npm:^0.28.2"
     eslint: "npm:^10.17.0"
-    eslint-plugin-cypress: "npm:^7.2.1"
+    eslint-plugin-cypress: "npm:^7.3.0"
     eslint-plugin-react: "npm:^7.37.5"
     eslint-plugin-react-hooks: "npm:^7.1.1"
     globals: "npm:^17.15.0"
     jsdom: "npm:^31.3.0"
-    knip: "npm:^6.56.0"
-    msw: "npm:^3.0.10"
+    knip: "npm:^6.56.2"
+    msw: "npm:^3.0.12"
     react-redux: "npm:^9.3.1"
     vite: "npm:^8.4"
     vite-plugin-istanbul: "npm:^9.0.1"
@@ -7304,7 +7331,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "opencloningdb@workspace:apps/opencloningdb"
   dependencies:
-    "@clerk/react": "npm:^6.22.1"
+    "@clerk/react": "npm:^6.22.4"
     "@emotion/react": "npm:^11.14.0"
     "@emotion/styled": "npm:^11.14.1"
     "@mui/icons-material": "npm:^9.6.0"
@@ -7314,13 +7341,13 @@ __metadata:
     "@opencloning/ui": "workspace:*"
     "@opencloning/utils": "workspace:*"
     "@reduxjs/toolkit": "npm:^2.16.0"
-    "@tanstack/react-query": "npm:^5.108.7"
+    "@tanstack/react-query": "npm:^5.108.9"
     "@zip.js/zip.js": "npm:^2.27.0"
     lodash-es: "npm:^4.18.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-redux: "npm:^9.3.1"
-    react-router-dom: "npm:^7.18.7"
+    react-router-dom: "npm:^7.18.8"
     seguid: "patch:seguid@npm%3A0.2.0#~/.yarn/patches/seguid-npm-0.2.0-77bfeb023a.patch"
   languageName: unknown
   linkType: soft
@@ -8168,15 +8195,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-router-dom@npm:^7.18.7":
-  version: 7.18.7
-  resolution: "react-router-dom@npm:7.18.7"
+"react-router-dom@npm:^7.18.8":
+  version: 7.18.8
+  resolution: "react-router-dom@npm:7.18.8"
   dependencies:
-    react-router: "npm:7.18.7"
+    react-router: "npm:7.18.8"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10/c320fb77ad8550b9ed6af06a8fe85df313438cbb7f1a62494a852d99f4b1c01ae60af5b0e12597ac9c1bbd98fc07bd2f5f947b084f5d61370282dbd2c1deb217
+  checksum: 10/ecc680dc6b4aeb5b08e9767ae1d5c135c8a28f1b9af87ba696177432782d16d3ad43e03364984fefbf45648156ebf2bb184ffb5d65a7259185137fa96c6f83d7
   languageName: node
   linkType: hard
 
@@ -8199,9 +8226,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-router@npm:7.18.7":
-  version: 7.18.7
-  resolution: "react-router@npm:7.18.7"
+"react-router@npm:7.18.8":
+  version: 7.18.8
+  resolution: "react-router@npm:7.18.8"
   dependencies:
     cookie: "npm:^1.0.1"
     set-cookie-parser: "npm:^2.6.0"
@@ -8214,7 +8241,7 @@ __metadata:
       optional: true
     react-dom:
       optional: true
-  checksum: 10/fef162859233597659709d5c42ae09925f16360706c5f44609d05bc141da8d9b5d49882bd395e2a0d10a67be7c15f398a0f82a5257e7f8afacf944a457df24ed
+  checksum: 10/0a45f5f2692dbd22401cfd3bcecffdcfb0badbbe8202db3dfd915008a2733bb784f5302e627d969d92b45f2a23016745bd226c619d2e559306d212e42c4e9587
   languageName: node
   linkType: hard
 
@@ -9240,10 +9267,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strip-json-comments@npm:5.1.0":
-  version: 5.1.0
-  resolution: "strip-json-comments@npm:5.1.0"
-  checksum: 10/a02e5f6ec015a34d9d177c68641ef68b7c7caa7fb516bc2443a488864cb8703dbb204e2e867d489d9080d9a937910c17110167469d280fe3cabaf031cac7e560
+"strip-json-comments@npm:5.0.3":
+  version: 5.0.3
+  resolution: "strip-json-comments@npm:5.0.3"
+  checksum: 10/3ccbf26f278220f785e4b71f8a719a6a063d72558cc63cb450924254af258a4f4c008b8c9b055373a680dc7bd525be9e543ad742c177f8a7667e0b726258e0e4
   languageName: node
   linkType: hard
 
@@ -9301,7 +9328,7 @@ __metadata:
   dependencies:
     "@mui/icons-material": "npm:^9.6.0"
     "@mui/material": "npm:^9.6.0"
-    "@mui/x-data-grid": "npm:^9.19.0"
+    "@mui/x-data-grid": "npm:^9.20.0"
     "@opencloning/tg-oss-sequence-utils": "npm:^1.0.2"
     "@opencloning/ui": "workspace:*"
     "@opencloning/utils": "workspace:*"
