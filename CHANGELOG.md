@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.0](https://github.com/OpenCloning/OpenCloning/compare/v3.5.0...v3.6.0) (2026-12-22)
+
+
+### Features
+
+* UI/UX improvements from an audit of the cloning and database apps ([#347](https://github.com/OpenCloning/OpenCloning/issues/347)) ([c9044a7](https://github.com/OpenCloning/OpenCloning/commit/c9044a7e449d63d1722105a33365a3cc48c25d71))
+
 ## [3.5.0](https://github.com/OpenCloning/OpenCloning/compare/v3.4.0...v3.5.0) (2026-12-21)
 
 
