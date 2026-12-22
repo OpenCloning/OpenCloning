@@ -8,7 +8,7 @@ authors = [{ name = "Manuel Lera-Ramirez", email = "manulera14@gmail.com" }]
 requires-python = ">=3.12,<4"
 dependencies = [
     "beautifulsoup4>=4.15.0,<5",
-    "biopython>=1.87",
+    "biopython>=1.89",
     "certifi>=2026.11.20",
     "fastapi>=0.168.1",
     "httpx2>=2.16.0",
