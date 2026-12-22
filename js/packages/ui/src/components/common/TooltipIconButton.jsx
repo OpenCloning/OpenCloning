@@ -16,13 +16,16 @@ const TooltipIconButton = React.forwardRef(function TooltipIconButton(
   { title, label, placement = 'top', plain = false, sx, children, ...buttonProps },
   ref,
 ) {
+  const tooltipId = React.useId();
   return (
     // describeChild: the tooltip must not set the span's aria-label, the button has its own
-    <Tooltip title={title} placement={placement} describeChild>
+    <Tooltip id={tooltipId} title={title} placement={placement} describeChild>
       <Box component="span" sx={{ display: 'inline-flex' }}>
         <IconButton
           ref={ref}
           aria-label={label ?? title}
+          // MUI describes the span, so link the button to the tooltip when it says more than the button's name
+          aria-describedby={label ? tooltipId : undefined}
           sx={[plain && plainSx, ...(Array.isArray(sx) ? sx : [sx])]}
           {...buttonProps}
         >
