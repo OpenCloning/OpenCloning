@@ -1,19 +1,25 @@
 from fastapi import Body, Query, HTTPException
-from pydantic import create_model
+from typing import Annotated
+from pydantic import BaseModel, Field, create_model
 import re
 from Bio.Restriction import RestrictionBatch
 from Bio.SeqUtils import gc_fraction
 
-from opencloning.temp_functions import pydna_primer_to_primer_model
+from opencloning.temp_functions import (
+    pydna_primer_to_primer_model,
+    restriction_sequence_cut_to_cutsite_tuple,
+)
 
 from ..dna_functions import get_invalid_enzyme_names
 from opencloning_linkml.datamodel import Primer as PrimerModel
+from opencloning_linkml.datamodel import RestrictionEnzymeDigestionSource, TextFileSequence
 from opencloning.pydantic_models import MAX_PRIMER_LENGTH, PrimerDesignQuery
 from ..dna_functions import read_dsrecord_from_json
 from ..primer_design import (
     homologous_recombination_primers,
     gibson_assembly_primers,
     simple_pair_primers,
+    restriction_site_regeneration_spacers,
 )
 from ..primer3_functions import (
     primer3_calc_tm,
@@ -25,7 +31,6 @@ from ..primer3_functions import (
 )
 from ..get_router import get_router
 from ..ebic.primer_design import ebic_primers
-from pydantic import BaseModel
 import copy
 
 router = get_router()
@@ -161,6 +166,46 @@ def primer_design_gibson_assembly(
         raise HTTPException(400, *e.args)
 
     return {'primers': [pydna_primer_to_primer_model(primer) if primer is not None else None for primer in primers]}
+
+
+class RestrictionSiteRegenerationSpacers(BaseModel):
+    left_spacer: str | None = Field(
+        None,
+        description='Bases to add before the fragment to regenerate the left edge restriction site, or null if not applicable.',
+    )
+    right_spacer: str | None = Field(
+        None,
+        description='Bases to add after the fragment to regenerate the right edge restriction site, or null if not applicable.',
+    )
+
+
+@router.post('/primer_design/restriction_site_regeneration_spacers', response_model=RestrictionSiteRegenerationSpacers)
+def primer_design_restriction_site_regeneration_spacers(
+    source: RestrictionEnzymeDigestionSource,
+    sequences: Annotated[list[TextFileSequence], Field(min_length=1, max_length=1)],
+):
+    """
+    Bases that primers of neighbouring fragments must add as spacers in a Gibson-like
+    assembly so that the restriction sites of a digested fragment are regenerated.
+    Used when the fragment is not amplified by PCR, so the sites can only be restored
+    by the primers of the neighbouring fragments.
+    """
+    edges = [edge for edge in (source.left_edge, source.right_edge) if edge is not None]
+    invalid_enzymes = get_invalid_enzyme_names([edge.restriction_enzyme for edge in edges])
+    if len(invalid_enzymes):
+        raise HTTPException(404, 'These enzymes do not exist: ' + ', '.join(invalid_enzymes))
+
+    parent = read_dsrecord_from_json(sequences[0])
+    cutsites = [
+        restriction_sequence_cut_to_cutsite_tuple(edge) if edge is not None else None
+        for edge in (source.left_edge, source.right_edge)
+    ]
+    try:
+        left_spacer, right_spacer = restriction_site_regeneration_spacers(parent, *cutsites)
+    except ValueError as e:
+        raise HTTPException(400, *e.args)
+
+    return {'left_spacer': left_spacer, 'right_spacer': right_spacer}
 
 
 @router.post('/primer_design/simple_pair', response_model=PrimerDesignResponse)

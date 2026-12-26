@@ -2,6 +2,7 @@ from opencloning.primer_design import (
     homologous_recombination_primers,
     gibson_assembly_primers,
     simple_pair_primers,
+    restriction_site_regeneration_spacers,
 )
 from opencloning.ebic.primer_design import ebic_primers
 from Bio.SeqFeature import SimpleLocation, SeqFeature
@@ -700,6 +701,105 @@ class TestSimplePairPrimers(TestCase):
         # Check that primers are correct
         self.assertTrue(fwd.seq.startswith('ATGCA'))
         self.assertTrue(rvs.seq.startswith('GTCAT'))
+
+
+class TestRestrictionSiteRegenerationSpacers(TestCase):
+    """
+    Test the restriction_site_regeneration_spacers function, which computes the
+    spacers that neighbouring fragments add to regenerate the sites broken by
+    restriction enzymes (see https://github.com/OpenCloning/OpenCloning/issues/86).
+    """
+
+    def get_fragment_and_cutsites(self, parent, enzymes):
+        """Digest parent and return the fragment between the first two cuts with its cutsites."""
+        cutsite_pairs = parent.seq.get_cutsite_pairs(parent.seq.get_cutsites(*enzymes))
+        # A fragment with left and right cuts, and its length
+        for left_cut, right_cut in cutsite_pairs:
+            fragment = parent.apply_cut(left_cut, right_cut)
+            if fragment.seq.circular or left_cut is None or right_cut is None:
+                continue
+            return fragment, left_cut, right_cut
+        return None, None, None
+
+    def test_ecori_bamhi_example(self):
+        # EcoRI (G^AATTC) at the left edge, BamHI (G^GATCC) at the right edge.
+        # The fragment starts with AATTC (missing G) and ends with GGATC (missing C).
+        from Bio.Restriction import EcoRI, BamHI
+
+        parent = Dseqrecord('ttttGAATTCaaaaaaaaaaaaaaaaaaaaaaaaaaaaGGATCCgggg', circular=True)
+        fragment, left_cut, right_cut = self.get_fragment_and_cutsites(parent, [EcoRI, BamHI])
+        self.assertTrue(str(fragment.seq).startswith('AATTC'))
+        self.assertTrue(str(fragment.seq).endswith('GGATC'))
+        self.assertEqual(
+            restriction_site_regeneration_spacers(parent, left_cut, right_cut),
+            ('G', 'C'),
+        )
+
+    def test_overhang_and_blunt_enzymes(self):
+        from Bio.Restriction import KpnI, PstI, SmaI, BamHI
+
+        # KpnI (GGTAC^C) leaves a 3' overhang: the fragment starts with GTACC,
+        # so only G is missing
+        parent = Dseqrecord('ttttGGTACCAAAAAAAAAGGATCCgggg', circular=True)
+        fragment, left_cut, right_cut = self.get_fragment_and_cutsites(parent, [KpnI, BamHI])
+        self.assertTrue(str(fragment.seq).startswith('GTACC'))
+        self.assertEqual(restriction_site_regeneration_spacers(parent, left_cut, right_cut), ('G', 'C'))
+
+        # PstI (CTGCA^G) as a single cut of a circular plasmid: both edges come from
+        # the same cut, C is missing at the start and G at the end
+        parent = Dseqrecord('ttttCTGCAGaaaa', circular=True)
+        cutsites = parent.seq.get_cutsites(PstI)
+        self.assertEqual(restriction_site_regeneration_spacers(parent, cutsites[0], cutsites[0]), ('C', 'G'))
+
+        # SmaI (CCC^GGG) is blunt: the fragment starts with GGG, missing CCC
+        parent = Dseqrecord('ttttCCCGGGAAAAAAAGGATCCgggg', circular=True)
+        fragment, left_cut, right_cut = self.get_fragment_and_cutsites(parent, [SmaI, BamHI])
+        self.assertTrue(str(fragment.seq).startswith('GGG'))
+        self.assertEqual(restriction_site_regeneration_spacers(parent, left_cut, right_cut), ('CCC', 'C'))
+
+    def test_type_iis_and_intact_sites(self):
+        # BsaI cuts outside its site, so the site stays intact and cannot be regenerated
+        from Bio.Restriction import BsaI, EcoRI
+
+        parent = Dseqrecord('ttttGGTCTCAAAAAAAAGAATTCaaaa', circular=True)
+        fragment, left_cut, right_cut = self.get_fragment_and_cutsites(parent, [BsaI, EcoRI])
+        self.assertEqual(restriction_site_regeneration_spacers(parent, left_cut, right_cut), (None, 'C'))
+
+        # No cuts
+        self.assertEqual(restriction_site_regeneration_spacers(parent, None, None), (None, None))
+
+    def test_non_palindromic_and_ambiguous_sites(self):
+        from Bio.Restriction import SimI, EcoRI, HinfI
+
+        # SimI (GGGTC, asymmetric cut) in the forward orientation: cut after GG
+        parent = Dseqrecord('AAAGGGTCTTTGAATTCAAA', circular=False)
+        fragment, left_cut, right_cut = self.get_fragment_and_cutsites(parent, [SimI, EcoRI])
+        self.assertTrue(str(fragment.seq).startswith('GTC'))
+        self.assertEqual(restriction_site_regeneration_spacers(parent, left_cut, right_cut), ('GG', 'C'))
+
+        # SimI in the reverse orientation: the cut does not break the site in the
+        # watson strand, so the fragment already carries the full site
+        parent = Dseqrecord('AAAGACCCTTTGAATTCAAA', circular=False)
+        fragment, left_cut, right_cut = self.get_fragment_and_cutsites(parent, [SimI, EcoRI])
+        self.assertTrue(str(fragment.seq).startswith('GACC'))
+        self.assertEqual(restriction_site_regeneration_spacers(parent, left_cut, right_cut), (None, 'C'))
+
+        # HinfI has an ambiguous site (GANTC), cut after G
+        parent = Dseqrecord('AAAGACTCAAAAGAATTCAAA', circular=False)
+        fragment, left_cut, right_cut = self.get_fragment_and_cutsites(parent, [HinfI, EcoRI])
+        self.assertTrue(str(fragment.seq).startswith('ACTC'))
+        self.assertEqual(restriction_site_regeneration_spacers(parent, left_cut, right_cut), ('G', 'C'))
+
+    def test_linear_sequence_and_errors(self):
+        from Bio.Restriction import EcoRI, BamHI
+
+        parent = Dseqrecord('ttttGAATTCaaaaaaaaGGATCCgggg', circular=False)
+        fragment, left_cut, right_cut = self.get_fragment_and_cutsites(parent, [EcoRI, BamHI])
+        self.assertEqual(restriction_site_regeneration_spacers(parent, left_cut, right_cut), ('G', 'C'))
+
+        # Cutsites that do not match the parent sequence raise an error
+        with self.assertRaisesRegex(ValueError, 'does not match'):
+            restriction_site_regeneration_spacers(Dseqrecord('tttttttttt'), left_cut, None)
 
 
 class TestEbicPrimers(TestCase):

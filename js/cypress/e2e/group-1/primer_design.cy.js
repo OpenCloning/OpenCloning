@@ -1,4 +1,4 @@
-import { addLane, addSource, changeTab, checkInputValue, clearAutocompleteValue, clearInputValue, clickMultiSelectOption, deleteSourceByContent, manuallyTypeSequence, setAutocompleteValue, setInputValue } from '../common_functions';
+import { addLane, addSource, changeTab, checkInputValue, clearAutocompleteValue, clearInputValue, clickMultiSelectOption, deleteSourceByContent, loadHistory, manuallyTypeSequence, setAutocompleteValue, setInputValue } from '../common_functions';
 
 function getStepButton(label) {
   return cy.get('button.MuiStepButton-root').contains(label).parents('button');
@@ -374,6 +374,74 @@ describe('Test primer designer functionality', () => {
     cy.get('li#sequence-11').contains('5322 bps').should('exist')
 
   })
+
+  it('Gibson assembly primer design - regenerate restriction sites', () => {
+    // A plasmid digested with EcoRI + BamHI (not type IIS), from the example of
+    // https://github.com/OpenCloning/OpenCloning/issues/86
+    loadHistory('cypress/test_starting_point/gibson_restriction_site_regeneration.json');
+    // Start the primer design from a PCR source that uses the digested plasmid
+    // (the first add-source button in the tree)
+    addSource('PCRSource');
+    cy.get('button').contains('Design primers').click();
+    clickMultiSelectOption('Purpose of primers', 'Gibson Assembly', 'li');
+    // Add the other two plasmids as input sequences (the digested plasmid is already one)
+    clickMultiSelectOption('Input sequences', '6 - NEBuilder-generated', 'li');
+    clickMultiSelectOption('Input sequences', '7 - .', 'li');
+    // The digested plasmid will not be amplified
+    cy.get('[data-testid="amplify-section"] input').eq(0).should('be.checked');
+    cy.get('[data-testid="amplify-section"] input').eq(0).click();
+    cy.get('[data-testid="amplify-section"] input').eq(0).should('not.be.checked');
+    cy.get('button').contains('Design primers').click();
+
+    // Check the step of the non-amplified fragment, and go back to the first amplified one
+    getStepButton('Seq 8').click();
+    cy.contains('The whole sequence will be used (not amplified by PCR)').should('be.visible');
+    getStepButton('Seq 6').click();
+
+    // Select the region of the first amplified fragment
+    cy.get('.main-sequence-editor').contains('svg', 'synaptophysin').click();
+    getBottomButton('Choose region', 1).click();
+    // Select the region of the second amplified fragment (the feature group is
+    // clicked because the label overlaps the feature shape)
+    // Wait for the editor to switch to the sequence
+    // eslint-disable-next-line cypress/no-unnecessary-waiting
+    cy.wait(500);
+    cy.get('.main-sequence-editor').contains('svg', 'EGFP').find('g.veFeature').click({ force: true });
+    getBottomButton('Choose region', 2).click();
+
+    // We are now in the settings step
+    checkCurrentStep('Other settings');
+
+    // Tickboxes to regenerate the restriction sites broken by the digestion are
+    // shown for the non-amplified fragment
+    cy.get('[data-testid="regenerate-site-left-0"]').should('exist');
+    cy.get('[data-testid="regenerate-site-right-0"]').should('exist');
+    cy.get('.restriction-site-regeneration').contains('EcoRI').should('exist');
+    cy.get('.restriction-site-regeneration').contains('BamHI').should('exist');
+
+    // Ticking them pre-populates the spacers of the neighbouring sequences: C
+    // regenerates the BamHI site, nothing is added between the two PCR-amplified
+    // fragments, and G regenerates the EcoRI site
+    cy.get('[data-testid="regenerate-site-right-0"]').click();
+    cy.get('[data-testid="regenerate-site-left-0"]').click();
+    cy.get('.primer-spacer-form input').eq(0).should('have.value', 'C');
+    cy.get('.primer-spacer-form input').eq(1).should('have.value', '');
+    cy.get('.primer-spacer-form input').eq(2).should('have.value', 'G');
+
+    // The spacers are submitted to the primer design endpoint
+    cy.intercept({ method: 'POST', pathname: '/primer_design/gibson_assembly*' }).as('primerDesign');
+    getBottomButton('Design primers', 3).click();
+    cy.wait('@primerDesign').then((interception) => {
+      expect(interception.request.body.spacers).to.deep.equal(['C', '', 'G']);
+    });
+
+    // We should be on the Results tab
+    checkCurrentStep('Results');
+
+    // The primers of the neighbouring fragments carry the regenerated sites
+    cy.get('.primer-design-form input').eq(1).invoke('val').should('match', /ggatcc/i);
+    cy.get('.primer-design-form input').eq(7).invoke('val').should('match', /gaattc/i);
+  });
 
   it('Gibson assembly primer design - linear assembly', () => {
     cy.loadExample('Gibson assembly');

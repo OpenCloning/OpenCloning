@@ -581,6 +581,65 @@ class PrimerDesignTest(unittest.TestCase):
         self.assertEqual(resp.deltaG, heterodimer.deltaG)
         self.assertEqual(resp.figure, heterodimer.figure)
 
+    def test_restriction_site_regeneration_spacers(self):
+        from opencloning_linkml.datamodel import RestrictionEnzymeDigestionSource, RestrictionSequenceCut
+
+        # A circular plasmid digested with EcoRI and BamHI: the fragment between the
+        # cuts starts with AATTC (missing G) and ends with GGATC (missing C)
+        parent = format_sequence_genbank(Dseqrecord('ttttGAATTCaaaaaaaaGGATCCgggg', circular=True))
+        parent.id = 1
+
+        source = RestrictionEnzymeDigestionSource(
+            id=2,
+            input=[{'sequence': 1}],
+            left_edge=RestrictionSequenceCut(cut_watson=5, overhang=-4, restriction_enzyme='EcoRI'),
+            right_edge=RestrictionSequenceCut(cut_watson=19, overhang=-4, restriction_enzyme='BamHI'),
+        )
+        data = {'source': source.model_dump(), 'sequences': [parent.model_dump()]}
+        response = client.post('/primer_design/restriction_site_regeneration_spacers', json=data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'left_spacer': 'G', 'right_spacer': 'C'})
+
+        # Type IIS enzymes leave the site intact, so no spacer is suggested
+        bsa_parent = format_sequence_genbank(Dseqrecord('ttttGGTCTCAAAAAAGAATTCgggg', circular=True))
+        bsa_parent.id = 1
+        source = RestrictionEnzymeDigestionSource(
+            id=2,
+            input=[{'sequence': 1}],
+            left_edge=RestrictionSequenceCut(cut_watson=11, overhang=-4, restriction_enzyme='BsaI'),
+            right_edge=RestrictionSequenceCut(cut_watson=17, overhang=-4, restriction_enzyme='EcoRI'),
+        )
+        data = {'source': source.model_dump(), 'sequences': [bsa_parent.model_dump()]}
+        response = client.post('/primer_design/restriction_site_regeneration_spacers', json=data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'left_spacer': None, 'right_spacer': 'C'})
+
+        # Sources without edges are allowed
+        data = {'source': RestrictionEnzymeDigestionSource(id=2).model_dump(), 'sequences': [parent.model_dump()]}
+        response = client.post('/primer_design/restriction_site_regeneration_spacers', json=data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'left_spacer': None, 'right_spacer': None})
+
+        # Nonexistent enzyme
+        source = RestrictionEnzymeDigestionSource(
+            id=2,
+            left_edge=RestrictionSequenceCut(cut_watson=5, overhang=-4, restriction_enzyme='NonExistent'),
+        )
+        data = {'source': source.model_dump(), 'sequences': [parent.model_dump()]}
+        response = client.post('/primer_design/restriction_site_regeneration_spacers', json=data)
+        self.assertEqual(response.status_code, 404)
+
+        # Edges that do not correspond to cuts of the enzyme in the sequence
+        source = RestrictionEnzymeDigestionSource(
+            id=2,
+            left_edge=RestrictionSequenceCut(cut_watson=5, overhang=-4, restriction_enzyme='EcoRI'),
+        )
+        other_parent = format_sequence_genbank(Dseqrecord('tttttttttttttttt', circular=True))
+        other_parent.id = 1
+        data = {'source': source.model_dump(), 'sequences': [other_parent.model_dump()]}
+        response = client.post('/primer_design/restriction_site_regeneration_spacers', json=data)
+        self.assertEqual(response.status_code, 400)
+
 
 class TestEbicPrimers(unittest.TestCase):
     def test_normal_examples(self):
