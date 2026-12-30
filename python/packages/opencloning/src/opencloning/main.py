@@ -13,6 +13,7 @@ from .endpoints.annotation import router as annotation_router
 from .endpoints.assembly import router as assembly_router
 from .endpoints.no_assembly import router as no_assembly_router
 from .endpoints.no_input import router as no_input_router
+from .endpoints.local_import import router as local_import_router
 from .app_settings import settings
 from .observability.middleware import RequestContextMiddleware, register_error_handlers
 
@@ -62,6 +63,7 @@ def create_fastapi_app() -> FastAPI:
     app.include_router(no_assembly_router, tags=['No Assembly'])
     app.include_router(other_router, tags=['Other'])
     app.include_router(no_input_router, tags=['No Input'])
+    app.include_router(local_import_router, tags=['Local Import'])
     app.include_router(primer_design_router, tags=['Primer Design'])
     app.include_router(annotation_router, tags=['Annotation'])
 

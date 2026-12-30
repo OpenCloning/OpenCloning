@@ -58,6 +58,7 @@ extra:
 nav:
   - Home: index.md
   - Importing sequences: importing_sequences.md
+  - Local import API: local_import.md
   - The OpenCloning interface: interface.md
   - Primers: primers.md
   - Exporting sequences and workflows: exporting.md

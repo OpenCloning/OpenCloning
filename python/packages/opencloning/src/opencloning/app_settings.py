@@ -12,6 +12,7 @@ def parse_bool(value: str | bool) -> bool:
 
 # API settings ===============================================
 SERVE_FRONTEND = parse_bool(os.environ['SERVE_FRONTEND']) if 'SERVE_FRONTEND' in os.environ else False
+ENABLE_LOCAL_IMPORT = parse_bool(os.environ.get('ENABLE_LOCAL_IMPORT', 'False'))
 BATCH_CLONING = parse_bool(os.environ['BATCH_CLONING']) if 'BATCH_CLONING' in os.environ else True
 ALLOWED_ORIGINS = ['http://localhost:3000']
 if os.environ.get('ALLOWED_ORIGINS') is not None:
@@ -77,6 +78,7 @@ else:
 
 class Settings(BaseModel):
     SERVE_FRONTEND: bool
+    ENABLE_LOCAL_IMPORT: bool
     BATCH_CLONING: bool
     NCBI_API_KEY: str | None
     NCBI_MAX_SEQUENCE_LENGTH: int
@@ -96,6 +98,7 @@ class Settings(BaseModel):
 
 settings = Settings(
     SERVE_FRONTEND=SERVE_FRONTEND,
+    ENABLE_LOCAL_IMPORT=ENABLE_LOCAL_IMPORT,
     BATCH_CLONING=BATCH_CLONING,
     NCBI_API_KEY=NCBI_API_KEY,
     NCBI_MAX_SEQUENCE_LENGTH=NCBI_MAX_SEQUENCE_LENGTH,
@@ -121,6 +124,7 @@ class FrontendConfig(BaseModel):
     noExternalRequests: bool
     enableAssembler: bool
     enablePlannotate: bool
+    enableLocalImport: bool
     staticContentPath: str | None
 
 
@@ -140,5 +144,6 @@ frontend_config = FrontendConfig(
     noExternalRequests=NO_EXTERNAL_REQUESTS,
     enableAssembler=ENABLE_ASSEMBLER,
     enablePlannotate=ENABLE_PLANNOTATE,
+    enableLocalImport=ENABLE_LOCAL_IMPORT,
     staticContentPath=STATIC_CONTENT_PATH,
 )

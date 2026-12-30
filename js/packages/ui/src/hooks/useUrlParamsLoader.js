@@ -127,6 +127,19 @@ export default function useUrlParamsLoader() {
           coordinates: formatSequenceLocationString(start, end, strand),
         }
         dispatch(updateSource(source));
+      } else if (urlParams.local_import) {
+        try {
+          const token = encodeURIComponent(urlParams.local_import);
+          const url = `${import.meta.env.BASE_URL}local_import/job/${token}.json`;
+          const validated = await loadHistoryFromUrl(url, { onError: setHistoryFileError });
+          await validated?.replace();
+        } catch (error) {
+          addAlert({
+            message: 'Error loading sequence from local import API',
+            severity: 'error',
+          });
+          console.error(error);
+        }
       } else if (urlParams.source === 'locus_tag') {
         const { locus_tag, assembly_accession, padding } = urlParams;
         if (!locus_tag || !assembly_accession) {
@@ -147,7 +160,7 @@ export default function useUrlParamsLoader() {
         dispatch(updateSource(source));
       }
     }
-    if (urlParams.source) {
+    if (urlParams.source || urlParams.local_import) {
       // Block the UI until the load ends, so that the user does not start working on a state that will be replaced
       withLoading(loadSequenceFromUrlParams, 'Loading from URL...');
     }

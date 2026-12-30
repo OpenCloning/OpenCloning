@@ -1,0 +1,108 @@
+import io
+import os
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+import opencloning.main as _main
+from opencloning.endpoints import local_import
+
+test_files = os.path.join(os.path.dirname(__file__), 'test_files')
+client = TestClient(_main.app)
+
+
+class LocalImportTest(unittest.TestCase):
+    def setUp(self):
+        self.enabled = patch.object(local_import.settings, 'ENABLE_LOCAL_IMPORT', True)
+        self.enabled.start()
+        with local_import._LOCK:
+            local_import._JOBS.clear()
+
+    def tearDown(self):
+        with local_import._LOCK:
+            local_import._JOBS.clear()
+        self.enabled.stop()
+
+    def _upload(self, filename, data=None, **form):
+        if data is None:
+            with open(os.path.join(test_files, filename), 'rb') as handle:
+                data = handle.read()
+        return client.post(
+            '/local_import/import',
+            files={'file': (filename, io.BytesIO(data), 'application/octet-stream')},
+            data=form,
+        )
+
+    def test_disabled_by_default(self):
+        with patch.object(local_import.settings, 'ENABLE_LOCAL_IMPORT', False):
+            self.assertEqual(client.get('/local_import/ping').status_code, 404)
+            self.assertEqual(client.get('/local_import/inbox').status_code, 404)
+            response = self._upload('ase1.gb')
+            self.assertEqual(response.status_code, 404)
+
+    def test_ping_when_enabled(self):
+        response = client.get('/local_import/ping')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {'ok': True, 'service': 'opencloning-local', 'local_import': True},
+        )
+
+    def test_import_genbank_inbox_job_and_ack(self):
+        response = self._upload('ase1.gb', source_name='LocalAse1', metadata='from-test')
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertTrue(payload['ok'])
+        self.assertEqual(payload['source_name'], 'LocalAse1')
+        self.assertEqual(payload['sequences'], 1)
+        self.assertTrue(payload['url'].endswith(f"?local_import={payload['token']}"))
+        token = payload['token']
+
+        inbox = client.get('/local_import/inbox').json()
+        self.assertEqual(inbox['count'], 1)
+        self.assertEqual(inbox['jobs'][0]['token'], token)
+        self.assertEqual(inbox['jobs'][0]['source_name'], 'LocalAse1')
+
+        job_response = client.get(f'/local_import/job/{token}.json')
+        self.assertEqual(job_response.status_code, 200)
+        strategy = job_response.json()
+        self.assertEqual(len(strategy['sequences']), 1)
+        self.assertEqual(len(strategy['sources']), 1)
+        self.assertEqual(strategy['sequences'][0]['id'], 1)
+        self.assertEqual(strategy['sources'][0]['id'], 1)
+        self.assertIn('LocalAse1', strategy['sequences'][0]['file_content'])
+        self.assertIn('LOCUS', strategy['sequences'][0]['file_content'])
+
+        # Fetching the job marks it delivered, so it disappears from the inbox.
+        self.assertEqual(client.get('/local_import/inbox').json()['count'], 0)
+        self.assertEqual(client.post(f'/local_import/ack/{token}').status_code, 200)
+
+    def test_import_multi_fasta_assigns_unique_ids(self):
+        response = self._upload('dummy_multi_fasta.fasta')
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload['sequences'], 2)
+        strategy = client.get(f"/local_import/job/{payload['token']}.json").json()
+        self.assertEqual([s['id'] for s in strategy['sequences']], [1, 2])
+        self.assertEqual([s['id'] for s in strategy['sources']], [1, 2])
+
+    def test_circularize_override(self):
+        response = self._upload('dummy_EcoRI.fasta', circularize='true')
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()['circular'], [True])
+
+    def test_invalid_inputs(self):
+        response = self._upload('bad.txt', b'not a sequence')
+        self.assertEqual(response.status_code, 422)
+        response = self._upload('empty.gb', b'')
+        self.assertEqual(response.status_code, 422)
+        response = self._upload('ase1.gb', data=b'LOCUS x', source_name='bad name with spaces')
+        # Spaces in source_name are sanitized by the local import API.
+        self.assertEqual(response.status_code, 422)
+        response = client.get('/local_import/job/does-not-exist.json')
+        self.assertEqual(response.status_code, 404)
+
+
+if __name__ == '__main__':
+    unittest.main()

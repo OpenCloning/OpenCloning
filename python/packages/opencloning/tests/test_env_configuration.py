@@ -81,6 +81,7 @@ class TestServeFrontend(unittest.TestCase):
                     'noExternalRequests': True,
                     'enableAssembler': False,
                     'enablePlannotate': False,
+                    'enableLocalImport': False,
                     'staticContentPath': '/srv/static',
                 },
             )
