@@ -17,10 +17,11 @@ function AppContent() {
   useInitializeApp();
 
   // Load sequences from URL parameters if present
-  useUrlParamsLoader();
+  const { urlLoadInProgress, localImportSeedToken } = useUrlParamsLoader();
 
-  // Poll the local import API inbox when enabled (no-op on public deployments)
-  useLocalImportInbox();
+  // Poll the local import API inbox when enabled (no-op on public deployments).
+  // Pause until an initial URL load finishes so it cannot overwrite the loaded state.
+  useLocalImportInbox({ paused: urlLoadInProgress, seedToken: localImportSeedToken });
 
   return (
     <div className="App">

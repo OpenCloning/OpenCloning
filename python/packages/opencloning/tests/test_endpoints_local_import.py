@@ -24,7 +24,7 @@ class LocalImportTest(unittest.TestCase):
             local_import._JOBS.clear()
         self.enabled.stop()
 
-    def _upload(self, filename, data=None, **form):
+    def _upload(self, filename, data=None, headers=None, **form):
         if data is None:
             with open(os.path.join(test_files, filename), 'rb') as handle:
                 data = handle.read()
@@ -32,6 +32,7 @@ class LocalImportTest(unittest.TestCase):
             '/local_import/import',
             files={'file': (filename, io.BytesIO(data), 'application/octet-stream')},
             data=form,
+            headers=headers,
         )
 
     def test_disabled_by_default(self):
@@ -74,9 +75,10 @@ class LocalImportTest(unittest.TestCase):
         self.assertIn('LocalAse1', strategy['sequences'][0]['file_content'])
         self.assertIn('LOCUS', strategy['sequences'][0]['file_content'])
 
-        # Fetching the job marks it delivered, so it disappears from the inbox.
-        self.assertEqual(client.get('/local_import/inbox').json()['count'], 0)
+        # GET is read-only; the client must acknowledge after applying the strategy.
+        self.assertEqual(client.get('/local_import/inbox').json()['count'], 1)
         self.assertEqual(client.post(f'/local_import/ack/{token}').status_code, 200)
+        self.assertEqual(client.get('/local_import/inbox').json()['count'], 0)
 
     def test_import_multi_fasta_assigns_unique_ids(self):
         response = self._upload('dummy_multi_fasta.fasta')
@@ -124,6 +126,20 @@ class LocalImportTest(unittest.TestCase):
         strategy = client.get(f"/local_import/job/{payload['token']}.json").json()
         self.assertIn('circular', strategy['sequences'][0]['file_content'])
         self.assertIn('linear', strategy['sequences'][1]['file_content'])
+
+    def test_rejects_non_local_origins(self):
+        evil_headers = {'Origin': 'https://example.com'}
+        response = self._upload('ase1.gb', headers=evil_headers)
+        self.assertEqual(response.status_code, 403)
+
+        response = self._upload('ase1.gb', headers={'Origin': 'http://localhost:5173'})
+        self.assertEqual(response.status_code, 200, response.text)
+        token = response.json()['token']
+
+        self.assertEqual(client.post(f'/local_import/ack/{token}', headers=evil_headers).status_code, 403)
+        self.assertEqual(client.get('/local_import/inbox').json()['count'], 1)
+        self.assertEqual(client.post(f'/local_import/ack/{token}', headers={'Origin': 'http://127.0.0.1:3000'}).status_code, 200)
+        self.assertEqual(client.get('/local_import/inbox').json()['count'], 0)
 
     def test_invalid_inputs(self):
         response = self._upload('bad.txt', b'not a sequence')

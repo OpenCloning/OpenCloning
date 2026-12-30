@@ -1,5 +1,5 @@
-from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp
@@ -13,7 +13,7 @@ from .endpoints.annotation import router as annotation_router
 from .endpoints.assembly import router as assembly_router
 from .endpoints.no_assembly import router as no_assembly_router
 from .endpoints.no_input import router as no_input_router
-from .endpoints.local_import import router as local_import_router
+from .endpoints.local_import import router as local_import_router, validate_local_import_origin
 from .app_settings import settings
 from .observability.middleware import RequestContextMiddleware, register_error_handlers
 
@@ -23,6 +23,17 @@ from .observability.middleware import RequestContextMiddleware, register_error_h
 def create_fastapi_app() -> FastAPI:
     app = FastAPI(max_body_size=settings.MAX_REQUEST_BODY_SIZE_MB * 1024 * 1024)
     register_error_handlers(app)
+
+    @app.middleware("http")
+    async def local_import_origin_guard(request: Request, call_next):
+        # Run before FastAPI reads multipart uploads, so a non-local website
+        # cannot queue a job or modify delivery state.
+        if settings.ENABLE_LOCAL_IMPORT and request.url.path.startswith('/local_import/'):
+            try:
+                validate_local_import_origin(request)
+            except HTTPException as exc:
+                return JSONResponse(status_code=exc.status_code, content={'detail': exc.detail})
+        return await call_next(request)
 
     router = get_router()
 

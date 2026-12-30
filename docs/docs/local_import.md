@@ -27,13 +27,24 @@ sequence directly.
 | `GET` | `/local_import/ping` | Service probe (404 when the API is disabled) |
 | `POST` | `/local_import/import` | Upload a GenBank/FASTA file (multipart `file`, optional `source_name`, `file_format`, `circularize`, `metadata`) |
 | `GET` | `/local_import/inbox` | List undelivered import jobs |
-| `GET` | `/local_import/job/{token}.json` | Get the cloning-strategy JSON for a job and mark it delivered |
-| `POST` | `/local_import/ack/{token}` | Mark a job as delivered |
+| `GET` | `/local_import/job/{token}.json` | Get the cloning-strategy JSON for a job (read-only) |
+| `POST` | `/local_import/ack/{token}` | Mark a job as delivered after the client applied it |
 | `GET` | `/local_import/status` | Pending/retained job counts |
 
 Import jobs are kept in memory for ten minutes and the newest 32 jobs are
 retained. Uploads use the standard OpenCloning sequence size limit
 (`MAX_SEQUENCE_FILE_SIZE_MB`, default 10 MB).
+
+The frontend acknowledges a job (`POST /local_import/ack/<token>`) only after the
+strategy has been successfully applied to the canvas, so a failed download or
+application leaves the job in the inbox for a retry. Reading
+`/local_import/job/<token>.json` does not change the delivery state.
+
+!!! note "Single-worker requirement"
+    Jobs are stored in process memory. When local import is enabled, run the
+    server with a single worker (the project's gunicorn configuration forces
+    `GUNICORN_WORKERS=1` whenever `ENABLE_LOCAL_IMPORT` is truthy). With multiple
+    workers, a token created by one worker would not be found by another.
 
 ## Example
 
@@ -65,7 +76,14 @@ in the calling tool and upload the resulting GenBank file.
 
 ## Security notes
 
-The API is intended for trusted local use and should only be exposed on a
-loopback interface (`127.0.0.1`). It accepts uploaded sequence files only; it
-does not read arbitrary paths from the server filesystem. Activation requires
-explicitly setting `ENABLE_LOCAL_IMPORT=1`.
+!!! warning "Trusted local use only"
+    The API is intended for trusted local use and should only be exposed on a
+    loopback interface (`127.0.0.1`). It accepts uploaded sequence files only; it
+    does not read arbitrary paths from the server filesystem. Activation requires
+    explicitly setting `ENABLE_LOCAL_IMPORT=1`.
+
+    Browser requests whose `Origin` is not a loopback address (`localhost`,
+    `127.0.0.1` or `::1`) are rejected with HTTP 403 before the upload is parsed
+    or job state is changed. Requests without an `Origin` header (local scripts,
+    desktop tools and the command-line bridge) are allowed, which is why binding
+    to loopback remains essential.

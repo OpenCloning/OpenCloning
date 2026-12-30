@@ -9,13 +9,15 @@ Endpoints (all under ``/local_import``):
 - ``GET  /local_import/ping`` - service probe (only when enabled)
 - ``POST /local_import/import`` - multipart sequence upload -> job token + URL
 - ``GET  /local_import/inbox`` - list jobs waiting to be picked up by the UI
-- ``GET  /local_import/job/{token}.json`` - cloning strategy JSON for a job
-- ``POST /local_import/ack/{token}`` - mark a job as delivered
+- ``GET  /local_import/job/{token}.json`` - cloning strategy JSON for a job (read-only)
+- ``POST /local_import/ack/{token}`` - mark a job as delivered after applying it
 - ``GET  /local_import/status`` - pending/retained job counts
 
 The feature is disabled by default and must be enabled with
 ``ENABLE_LOCAL_IMPORT=1`` (the local desktop distribution sets it). Jobs are
-kept in memory for ten minutes and the newest 32 jobs are retained.
+kept in memory for ten minutes and the newest 32 jobs are retained. Because the
+job queue is in-process, run the server with a single worker when local import
+is enabled (the gunicorn configuration enforces ``GUNICORN_WORKERS=1``).
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ import threading
 import time
 import warnings
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fastapi import File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
@@ -40,6 +43,8 @@ _JOB_TTL_SECONDS = 600
 _MAX_JOBS = 32
 _LOCK = threading.Lock()
 _JOBS: dict[str, dict] = {}
+
+_LOCAL_ORIGIN_HOSTS = {'127.0.0.1', 'localhost', '::1'}
 
 _FORMAT_BY_EXT = {
     'gb': 'genbank',
@@ -58,6 +63,22 @@ _FORMAT_BY_EXT = {
 def _require_enabled() -> None:
     if not settings.ENABLE_LOCAL_IMPORT:
         raise HTTPException(404, 'Local import API is disabled (set ENABLE_LOCAL_IMPORT=1).')
+
+
+def validate_local_import_origin(request: Request) -> None:
+    """Reject browser requests coming from non-local origins.
+
+    Local scripts/tools usually send no ``Origin`` header and are allowed (the
+    server is intended to listen on loopback only). Browser requests from other
+    websites are rejected before the request body is read or any job state is
+    changed, because CORS headers alone do not prevent the side effect.
+    """
+    origin = request.headers.get('origin')
+    if origin is None:
+        return
+    parsed = urlparse(origin)
+    if parsed.scheme not in {'http', 'https'} or (parsed.hostname or '').lower() not in _LOCAL_ORIGIN_HOSTS:
+        raise HTTPException(403, 'Local import API only accepts requests from local origins or local tools.')
 
 
 def _cleanup_locked() -> None:
@@ -158,9 +179,10 @@ def _strategy_from_upload(
 
 
 @router.get('/local_import/ping')
-def ping() -> dict:
+def ping(request: Request) -> dict:
     """Probe whether the local import API is enabled."""
     _require_enabled()
+    validate_local_import_origin(request)
     return {'ok': True, 'service': 'opencloning-local', 'local_import': True}
 
 
@@ -175,6 +197,7 @@ async def import_sequence(
 ) -> dict:
     """Receive a sequence file from a local tool and queue it for the UI."""
     _require_enabled()
+    validate_local_import_origin(request)
     content = await file.read()
     max_bytes = int(settings.MAX_SEQUENCE_FILE_SIZE_MB) * 1024 * 1024
     if len(content) > max_bytes:
@@ -222,6 +245,7 @@ async def import_sequence(
 def inbox(request: Request) -> dict:
     """Return undelivered jobs; polled by an already-open OpenCloning tab."""
     _require_enabled()
+    validate_local_import_origin(request)
     base = str(request.base_url).rstrip('/')
     with _LOCK:
         _cleanup_locked()
@@ -243,23 +267,28 @@ def inbox(request: Request) -> dict:
 
 
 @router.get('/local_import/job/{token}.json')
-def job_strategy(token: str) -> JSONResponse:
-    """Serve a strategy JSON and mark it delivered (one-shot inbox semantics)."""
+def job_strategy(token: str, request: Request) -> JSONResponse:
+    """Serve a strategy JSON without changing its delivery state.
+
+    The client must call ``POST /local_import/ack/{token}`` after successfully
+    applying the strategy, so a failed download/application remains retryable.
+    """
     _require_enabled()
+    validate_local_import_origin(request)
     with _LOCK:
         _cleanup_locked()
         job = _JOBS.get(token)
         if job is None:
             raise HTTPException(404, 'Local import job not found or expired.')
-        job['delivered'] = True
         strategy = job['strategy']
     return JSONResponse(strategy)
 
 
 @router.post('/local_import/ack/{token}')
-def ack(token: str) -> dict:
-    """Mark a local import job as delivered."""
+def ack(token: str, request: Request) -> dict:
+    """Mark a local import job as delivered after the client applied it."""
     _require_enabled()
+    validate_local_import_origin(request)
     with _LOCK:
         job = _JOBS.get(token)
         if job is not None:
@@ -268,9 +297,10 @@ def ack(token: str) -> dict:
 
 
 @router.get('/local_import/status')
-def status() -> dict:
+def status(request: Request) -> dict:
     """Return pending and retained job counts (mainly for diagnostics)."""
     _require_enabled()
+    validate_local_import_origin(request)
     with _LOCK:
         _cleanup_locked()
         pending = sum(1 for j in _JOBS.values() if not j['delivered'])

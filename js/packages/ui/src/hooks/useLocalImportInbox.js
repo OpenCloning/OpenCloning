@@ -1,36 +1,37 @@
 import { useEffect, useRef } from 'react';
-import { useStore } from 'react-redux';
-import { getEmptyPlaceholderSource } from '@opencloning/store/cloning_utils';
 import useCloningAlerts from './useCloningAlerts';
 import useCloningHistoryLoader from './useCloningHistoryLoader';
+import useBackendHttpClient from './useBackendHttpClient';
 import { useConfig } from './useConfig';
+import { ackLocalImport } from './localImportApi';
 
-const BASE = import.meta.env.BASE_URL;
 const POLL_MS = 2000;
+const MAX_JOB_RETRIES = 5;
 
 /**
- * Poll the local import API (`/local_import/inbox`) when enabled and import any
+ * Poll the local import API (`local_import/inbox`) when enabled and import any
  * undelivered sequences into the current cloning canvas (replace the empty
  * placeholder, otherwise merge as new Cloning nodes).
  *
  * The feature is opt-in via the `enableLocalImport` frontend config flag, which
  * the backend exposes when `ENABLE_LOCAL_IMPORT=1` is set.
+ *
+ * `paused` is used by the app while an initial URL load is running so an inbox
+ * job cannot be overwritten by that load. `seedToken` identifies a job already
+ * handled by the URL loader (`/?local_import=<token>`); inbox polling skips
+ * that token and still imports other queued jobs.
  */
-export default function useLocalImportInbox() {
-  const store = useStore();
+export default function useLocalImportInbox({ paused = false, seedToken = null } = {}) {
   const { addAlert } = useCloningAlerts();
-  const { loadHistoryFromUrl } = useCloningHistoryLoader();
+  const { loadHistoryFromUrl, applyLocalImportStrategy } = useCloningHistoryLoader();
+  const httpClient = useBackendHttpClient();
   const { enableLocalImport } = useConfig();
   const seenRef = useRef(new Set());
+  const retryRef = useRef(new Map());
   const busyRef = useRef(false);
 
   useEffect(() => {
-    if (!enableLocalImport) {
-      return undefined;
-    }
-    // When the page was opened from a local-import seed URL, useUrlParamsLoader handles
-    // the import; skip inbox polling to avoid importing the same token twice.
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('local_import')) {
+    if (!enableLocalImport || paused) {
       return undefined;
     }
 
@@ -48,30 +49,47 @@ export default function useLocalImportInbox() {
       }
       busyRef.current = true;
       try {
-        const resp = await fetch(`${BASE}local_import/inbox`, { cache: 'no-store' });
-        if (resp.ok) {
-          const data = await resp.json();
-          for (const job of data.jobs || []) {
-            if (cancelled) break;
-            if (!job.token || seenRef.current.has(job.token)) continue;
+        const { data } = await httpClient.get('local_import/inbox', {
+          headers: { 'Cache-Control': 'no-cache' },
+        });
+        for (const job of data.jobs || []) {
+          if (cancelled) break;
+          if (!job.token || job.token === seedToken || seenRef.current.has(job.token)) continue;
+          const retry = retryRef.current.get(job.token);
+          if (retry && (retry.attempts >= MAX_JOB_RETRIES || Date.now() < retry.nextAt)) continue;
+          try {
+            const url = `local_import/job/${encodeURIComponent(job.token)}.json`;
+            const validated = await loadHistoryFromUrl(url, { httpClient });
+            if (!validated) {
+              throw new Error('Invalid cloning strategy in local import job');
+            }
+            await applyLocalImportStrategy(validated);
+            // Record success only after the strategy has actually been applied.
             seenRef.current.add(job.token);
+            retryRef.current.delete(job.token);
             try {
-              const url = `${BASE}local_import/job/${encodeURIComponent(job.token)}.json`;
-              const validated = await loadHistoryFromUrl(url);
-              if (!validated) continue;
-              const state = store.getState().cloning;
-              const placeholder = getEmptyPlaceholderSource(state.sources || []);
-              if (placeholder) {
-                await validated.replace();
-              } else {
-                await validated.merge();
-              }
+              await ackLocalImport(httpClient, job.token);
+            } catch (ackError) {
+              console.error('Failed to acknowledge local import', ackError);
               addAlert({
-                message: `Imported from local tool: ${job.source_name || job.filename || 'sequence'}`,
-                severity: 'success',
+                message: `Imported ${job.source_name || job.filename || 'sequence'}, but could not confirm delivery.`,
+                severity: 'warning',
               });
-            } catch (error) {
-              console.error('Local import failed', error);
+            }
+            addAlert({
+              message: `Imported from local tool: ${job.source_name || job.filename || 'sequence'}`,
+              severity: 'success',
+            });
+          } catch (error) {
+            console.error('Local import failed', error);
+            const attempts = (retry?.attempts || 0) + 1;
+            const nextAt = Date.now() + Math.min(30000, POLL_MS * 2 ** attempts);
+            retryRef.current.set(job.token, { attempts, nextAt });
+            if (attempts === 1) {
+              addAlert({
+                message: `Local import failed for ${job.source_name || job.filename || 'sequence'}: ${error.message || error}`,
+                severity: 'error',
+              });
             }
           }
         }
@@ -88,5 +106,5 @@ export default function useLocalImportInbox() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [addAlert, enableLocalImport, loadHistoryFromUrl, store]);
+  }, [addAlert, applyLocalImportStrategy, enableLocalImport, httpClient, loadHistoryFromUrl, paused, seedToken]);
 }

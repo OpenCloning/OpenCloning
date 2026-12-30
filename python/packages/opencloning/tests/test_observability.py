@@ -304,6 +304,7 @@ def test_build_logging_config_levels(monkeypatch):
 def test_gunicorn_conf(monkeypatch):
     import opencloning.observability.gunicorn_conf as gunicorn_conf
 
+    monkeypatch.delenv('ENABLE_LOCAL_IMPORT', raising=False)
     monkeypatch.setenv('GUNICORN_WORKERS', '3')
     monkeypatch.setenv('GUNICORN_TIMEOUT', '5')
     monkeypatch.setenv('LOG_LEVEL', 'DEBUG')
@@ -313,6 +314,15 @@ def test_gunicorn_conf(monkeypatch):
     assert conf.loglevel == 'debug'
     assert conf.logconfig_dict['root']['level'] == 'DEBUG'
     assert conf.worker_class == 'uvicorn_worker.UvicornWorker'
+
+
+def test_gunicorn_conf_single_worker_for_local_import(monkeypatch):
+    import opencloning.observability.gunicorn_conf as gunicorn_conf
+
+    monkeypatch.setenv('ENABLE_LOCAL_IMPORT', '1')
+    monkeypatch.setenv('GUNICORN_WORKERS', '3')
+    conf = importlib.reload(gunicorn_conf)
+    assert conf.workers == 1
 
 
 def test_crash_before_response_gets_generic_500(log_output):
