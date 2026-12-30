@@ -92,6 +92,39 @@ class LocalImportTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()['circular'], [True])
 
+    def test_multi_record_keeps_topology_per_record(self):
+        def record(name, seq, topology):
+            header = (
+                'LOCUS       '
+                + name.ljust(16)
+                + str(len(seq)).rjust(12)
+                + ' bp '
+                + '   DNA'.ljust(7)
+                + '    '
+                + topology.ljust(8)
+                + ' SYN 01-JAN-2026\n'
+            )
+            return (
+                header
+                + 'DEFINITION  test.\nACCESSION   '
+                + name
+                + '\nVERSION     '
+                + name
+                + '\nFEATURES             Location/Qualifiers\nORIGIN\n'
+                + f'        1 {seq}\n//\n'
+            )
+
+        data = (record('circ1', 'atgcgtacgtac', 'circular') + record('lin2', 'gggttt', 'linear')).encode()
+        response = self._upload('multi_topology.gb', data)
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload['sequences'], 2)
+        self.assertEqual(payload['lengths'], [12, 6])
+        self.assertEqual(payload['circular'], [True, False])
+        strategy = client.get(f"/local_import/job/{payload['token']}.json").json()
+        self.assertIn('circular', strategy['sequences'][0]['file_content'])
+        self.assertIn('linear', strategy['sequences'][1]['file_content'])
+
     def test_invalid_inputs(self):
         response = self._upload('bad.txt', b'not a sequence')
         self.assertEqual(response.status_code, 422)
