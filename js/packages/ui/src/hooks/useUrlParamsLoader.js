@@ -37,6 +37,10 @@ export default function useUrlParamsLoader() {
     };
   }, []);
   const [urlLoadInProgress, setUrlLoadInProgress] = useState(initialUrlState.hasUrlLoad);
+  // Kept while the seed job is handled here (or was applied, even if the ack failed)
+  // so inbox polling does not import it twice; cleared when the seed import fails
+  // so polling can retry the job.
+  const [localImportSeedToken, setLocalImportSeedToken] = useState(initialUrlState.seedToken);
 
   useEffect(() => {
     const urlParams = getUrlParameters();
@@ -139,6 +143,7 @@ export default function useUrlParamsLoader() {
         }
         dispatch(updateSource(source));
       } else if (urlParams.local_import) {
+        let applied = false;
         try {
           const token = encodeURIComponent(urlParams.local_import);
           const url = `local_import/job/${token}.json`;
@@ -147,6 +152,7 @@ export default function useUrlParamsLoader() {
             return;
           }
           await applyLocalImportStrategy(validated);
+          applied = true;
           try {
             await ackLocalImport(httpClient, urlParams.local_import);
           } catch (ackError) {
@@ -160,6 +166,11 @@ export default function useUrlParamsLoader() {
             severity: 'error',
           });
           console.error(error);
+        } finally {
+          if (!applied) {
+            // Hand the seed job back to inbox polling (which retries with backoff).
+            setLocalImportSeedToken(null);
+          }
         }
       } else if (urlParams.source === 'locus_tag') {
         const { locus_tag, assembly_accession, padding } = urlParams;
@@ -194,5 +205,5 @@ export default function useUrlParamsLoader() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { urlLoadInProgress, localImportSeedToken: initialUrlState.seedToken };
+  return { urlLoadInProgress, localImportSeedToken };
 }

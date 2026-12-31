@@ -9,16 +9,25 @@ without going through the manual file upload form. Typical integrations are a
 desktop sequence editor, a local script, or a plugin that wants to send a
 vector, a selected region or a feature to OpenCloning.
 
-The local import API is **disabled by default**. Enable it on the server with:
+The local import API is **disabled by default**. Enable it on the server with
+`ENABLE_LOCAL_IMPORT=1`. The variable must reach the server process: export it
+in the shell (or put it on the server launch command), and pass it with `-e` in
+Docker.
 
 ```bash
-ENABLE_LOCAL_IMPORT=1
+export ENABLE_LOCAL_IMPORT=1
+uvicorn opencloning.main:app --host 127.0.0.1 --port 8000 --workers 1
+# Docker
+docker run -e ENABLE_LOCAL_IMPORT=1 -p 8000:8000 manulera/opencloning
 ```
 
 When enabled, the frontend config includes `"enableLocalImport": true`, and an
 already-open OpenCloning tab polls the inbox (every two seconds) to import new
 sequences automatically. Opening a `/?local_import=<token>` URL also loads the
-sequence directly.
+sequence directly. Job links use the address of the incoming request; when the
+frontend is served from a separate origin (for example separate containers), set
+`LOCAL_IMPORT_FRONTEND_URL` (e.g. `http://localhost:3000`) so the links open the
+frontend. An already-open frontend can always import through the inbox.
 
 ## Endpoints
 
@@ -82,8 +91,11 @@ in the calling tool and upload the resulting GenBank file.
     does not read arbitrary paths from the server filesystem. Activation requires
     explicitly setting `ENABLE_LOCAL_IMPORT=1`.
 
-    Browser requests whose `Origin` is not a loopback address (`localhost`,
-    `127.0.0.1` or `::1`) are rejected with HTTP 403 before the upload is parsed
-    or job state is changed. Requests without an `Origin` header (local scripts,
-    desktop tools and the command-line bridge) are allowed, which is why binding
-    to loopback remains essential.
+    Every request must target a loopback `Host` header (`localhost`, `127.0.0.1`
+    or `::1`); any other `Host` is rejected with HTTP 403. This blocks
+    DNS-rebinding pages, which send same-origin `GET` requests without an
+    `Origin` header. Browser requests whose `Origin` is not a loopback address
+    are rejected as well, before the upload is parsed or job state is changed.
+    Requests without an `Origin` header (local scripts, desktop tools and the
+    command-line bridge) are allowed, which is why binding to loopback remains
+    essential.

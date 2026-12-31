@@ -9,7 +9,8 @@ import opencloning.main as _main
 from opencloning.endpoints import local_import
 
 test_files = os.path.join(os.path.dirname(__file__), 'test_files')
-client = TestClient(_main.app)
+# Local import only accepts loopback hosts, so the client must not use the default "testserver" host.
+client = TestClient(_main.app, base_url='http://localhost')
 
 
 class LocalImportTest(unittest.TestCase):
@@ -57,7 +58,7 @@ class LocalImportTest(unittest.TestCase):
         self.assertTrue(payload['ok'])
         self.assertEqual(payload['source_name'], 'LocalAse1')
         self.assertEqual(payload['sequences'], 1)
-        self.assertTrue(payload['url'].endswith(f"?local_import={payload['token']}"))
+        self.assertTrue(payload['url'].startswith('http://localhost/?local_import='))
         token = payload['token']
 
         inbox = client.get('/local_import/inbox').json()
@@ -138,8 +139,36 @@ class LocalImportTest(unittest.TestCase):
 
         self.assertEqual(client.post(f'/local_import/ack/{token}', headers=evil_headers).status_code, 403)
         self.assertEqual(client.get('/local_import/inbox').json()['count'], 1)
-        self.assertEqual(client.post(f'/local_import/ack/{token}', headers={'Origin': 'http://127.0.0.1:3000'}).status_code, 200)
+        self.assertEqual(
+            client.post(f'/local_import/ack/{token}', headers={'Origin': 'http://127.0.0.1:3000'}).status_code, 200
+        )
         self.assertEqual(client.get('/local_import/inbox').json()['count'], 0)
+
+    def test_rejects_non_local_hosts(self):
+        # DNS rebinding protection: a non-loopback Host is rejected even without
+        # an Origin header, before the upload is parsed or any job state changes.
+        for host in ('evil.example:8000', '[::1', ''):
+            response = self._upload('ase1.gb', headers={'Host': host})
+            self.assertEqual(response.status_code, 403, host)
+        self.assertEqual(client.get('/local_import/inbox', headers={'Host': 'evil.example:8000'}).status_code, 403)
+
+        # A loopback Host without an Origin header (local scripts, bridge) is allowed.
+        response = self._upload('ase1.gb', headers={'Host': '127.0.0.1:8000'})
+        self.assertEqual(response.status_code, 200, response.text)
+        token = response.json()['token']
+        self.assertEqual(
+            client.get(f'/local_import/job/{token}.json', headers={'Host': 'localhost:8000'}).status_code, 200
+        )
+
+    def test_frontend_base_url_override(self):
+        # Separate frontend/backend deployments get links to the frontend, not to the API.
+        with patch.object(local_import.settings, 'LOCAL_IMPORT_FRONTEND_URL', 'http://localhost:3000'):
+            response = self._upload('ase1.gb')
+            self.assertEqual(response.status_code, 200, response.text)
+            token = response.json()['token']
+            expected_url = f'http://localhost:3000/?local_import={token}'
+            self.assertEqual(response.json()['url'], expected_url)
+            self.assertEqual(client.get('/local_import/inbox').json()['jobs'][0]['url'], expected_url)
 
     def test_invalid_inputs(self):
         response = self._upload('bad.txt', b'not a sequence')

@@ -65,14 +65,37 @@ def _require_enabled() -> None:
         raise HTTPException(404, 'Local import API is disabled (set ENABLE_LOCAL_IMPORT=1).')
 
 
-def validate_local_import_origin(request: Request) -> None:
-    """Reject browser requests coming from non-local origins.
+def _request_host(request: Request) -> str:
+    """Return the lowercased hostname of the ``Host`` header ('' when malformed)."""
+    try:
+        return (urlparse(f"//{request.headers.get('host', '')}").hostname or '').lower()
+    except ValueError:
+        return ''
 
-    Local scripts/tools usually send no ``Origin`` header and are allowed (the
-    server is intended to listen on loopback only). Browser requests from other
-    websites are rejected before the request body is read or any job state is
-    changed, because CORS headers alone do not prevent the side effect.
+
+def _frontend_base_url(request: Request) -> str:
+    """Base URL used to build ``/?local_import=<token>`` links.
+
+    Defaults to the address of the incoming request (the backend serves the
+    frontend). Set ``LOCAL_IMPORT_FRONTEND_URL`` when the frontend is served
+    from a separate origin.
     """
+    return (settings.LOCAL_IMPORT_FRONTEND_URL or str(request.base_url)).rstrip('/')
+
+
+def validate_local_import_origin(request: Request) -> None:
+    """Reject requests that do not target a loopback host or come from non-local origins.
+
+    Checking the ``Host`` header blocks DNS rebinding: a page on an
+    attacker-controlled hostname that resolves to ``127.0.0.1`` sends same-origin
+    ``GET`` requests without an ``Origin`` header. Local scripts/tools usually
+    send no ``Origin`` header and are allowed (the server is intended to listen
+    on loopback only). Browser requests from other websites are rejected before
+    the request body is read or any job state is changed, because CORS headers
+    alone do not prevent the side effect.
+    """
+    if _request_host(request) not in _LOCAL_ORIGIN_HOSTS:
+        raise HTTPException(403, 'Local import API only accepts requests for local hosts.')
     origin = request.headers.get('origin')
     if origin is None:
         return
@@ -211,7 +234,7 @@ async def import_sequence(
         source_name=source_name,
     )
     token = secrets.token_hex(8)
-    base = str(request.base_url).rstrip('/')
+    base = _frontend_base_url(request)
     url = f'{base}/?local_import={token}'
     clean_source_name = _safe_name(source_name, Path(file.filename or 'sequence').stem)
     with _LOCK:
@@ -246,7 +269,7 @@ def inbox(request: Request) -> dict:
     """Return undelivered jobs; polled by an already-open OpenCloning tab."""
     _require_enabled()
     validate_local_import_origin(request)
-    base = str(request.base_url).rstrip('/')
+    base = _frontend_base_url(request)
     with _LOCK:
         _cleanup_locked()
         jobs = [

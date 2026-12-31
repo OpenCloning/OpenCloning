@@ -13,6 +13,8 @@ def parse_bool(value: str | bool) -> bool:
 # API settings ===============================================
 SERVE_FRONTEND = parse_bool(os.environ['SERVE_FRONTEND']) if 'SERVE_FRONTEND' in os.environ else False
 ENABLE_LOCAL_IMPORT = parse_bool(os.environ.get('ENABLE_LOCAL_IMPORT', 'False'))
+# Base URL of the frontend used in local import links (empty = the address of the incoming request)
+LOCAL_IMPORT_FRONTEND_URL = os.environ.get('LOCAL_IMPORT_FRONTEND_URL', '').rstrip('/')
 BATCH_CLONING = parse_bool(os.environ['BATCH_CLONING']) if 'BATCH_CLONING' in os.environ else True
 ALLOWED_ORIGINS = ['http://localhost:3000']
 if os.environ.get('ALLOWED_ORIGINS') is not None:
@@ -79,6 +81,7 @@ else:
 class Settings(BaseModel):
     SERVE_FRONTEND: bool
     ENABLE_LOCAL_IMPORT: bool
+    LOCAL_IMPORT_FRONTEND_URL: str
     BATCH_CLONING: bool
     NCBI_API_KEY: str | None
     NCBI_MAX_SEQUENCE_LENGTH: int
@@ -99,6 +102,7 @@ class Settings(BaseModel):
 settings = Settings(
     SERVE_FRONTEND=SERVE_FRONTEND,
     ENABLE_LOCAL_IMPORT=ENABLE_LOCAL_IMPORT,
+    LOCAL_IMPORT_FRONTEND_URL=LOCAL_IMPORT_FRONTEND_URL,
     BATCH_CLONING=BATCH_CLONING,
     NCBI_API_KEY=NCBI_API_KEY,
     NCBI_MAX_SEQUENCE_LENGTH=NCBI_MAX_SEQUENCE_LENGTH,

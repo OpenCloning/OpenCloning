@@ -19,7 +19,8 @@ const MAX_JOB_RETRIES = 5;
  * `paused` is used by the app while an initial URL load is running so an inbox
  * job cannot be overwritten by that load. `seedToken` identifies a job already
  * handled by the URL loader (`/?local_import=<token>`); inbox polling skips
- * that token and still imports other queued jobs.
+ * that token and still imports other queued jobs. The URL loader clears the
+ * seed token when its own import fails, so polling retries that job.
  */
 export default function useLocalImportInbox({ paused = false, seedToken = null } = {}) {
   const { addAlert } = useCloningAlerts();
