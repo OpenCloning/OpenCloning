@@ -19,6 +19,7 @@ class TestAppSettings(unittest.TestCase):
 
     def test_default_values(self):
         self.assertEqual(app_settings.settings.SERVE_FRONTEND, False)
+        self.assertEqual(app_settings.settings.ENABLE_LOCAL_IMPORT, False)
         self.assertEqual(app_settings.settings.BATCH_CLONING, True)
         # self.assertEqual(app_settings.settings.NCBI_API_KEY, None) > This is different in the CI
         self.assertEqual(
@@ -35,6 +36,7 @@ class TestAppSettings(unittest.TestCase):
 
     def test_settings_from_env(self):
         self.monkeypatch2.setenv('SERVE_FRONTEND', '1')
+        self.monkeypatch2.setenv('ENABLE_LOCAL_IMPORT', '1')
         self.monkeypatch2.setenv('BATCH_CLONING', '0')
         self.monkeypatch2.setenv('NCBI_API_KEY', 'test')
         self.monkeypatch2.setenv('ALLOWED_ORIGINS', 'hello,bye')
@@ -49,6 +51,7 @@ class TestAppSettings(unittest.TestCase):
         reload(app_settings)
 
         self.assertEqual(app_settings.settings.SERVE_FRONTEND, True)
+        self.assertEqual(app_settings.settings.ENABLE_LOCAL_IMPORT, True)
         self.assertEqual(app_settings.settings.MAX_SEQUENCE_FILE_SIZE_MB, 3)
         self.assertEqual(app_settings.settings.MAX_REQUEST_BODY_SIZE_MB, 50)
         self.assertEqual(app_settings.settings.BATCH_CLONING, False)
@@ -80,6 +83,7 @@ class TestAppSettings(unittest.TestCase):
         self.assertEqual(app_settings.frontend_config.noExternalRequests, False)
         self.assertEqual(app_settings.frontend_config.enableAssembler, True)
         self.assertEqual(app_settings.frontend_config.enablePlannotate, True)
+        self.assertEqual(app_settings.frontend_config.enableLocalImport, False)
         self.assertEqual(app_settings.frontend_config.staticContentPath, None)
 
         self.monkeypatch2.setenv('BACKEND_URL', 'http://dummy-backend:8000/')
@@ -88,6 +92,7 @@ class TestAppSettings(unittest.TestCase):
         self.monkeypatch2.setenv('NO_EXTERNAL_REQUESTS', '1')
         self.monkeypatch2.setenv('ENABLE_ASSEMBLER', 'False')
         self.monkeypatch2.setenv('ENABLE_PLANNOTATE', 'false')
+        self.monkeypatch2.setenv('ENABLE_LOCAL_IMPORT', 'true')
         self.monkeypatch2.setenv('STATIC_CONTENT_PATH', '/tmp/static')
 
         reload(app_settings)
@@ -98,6 +103,7 @@ class TestAppSettings(unittest.TestCase):
         self.assertEqual(app_settings.frontend_config.noExternalRequests, True)
         self.assertEqual(app_settings.frontend_config.enableAssembler, False)
         self.assertEqual(app_settings.frontend_config.enablePlannotate, False)
+        self.assertEqual(app_settings.frontend_config.enableLocalImport, True)
         self.assertEqual(app_settings.frontend_config.staticContentPath, '/tmp/static')
 
     def test_allowed_origins_empty_string(self):

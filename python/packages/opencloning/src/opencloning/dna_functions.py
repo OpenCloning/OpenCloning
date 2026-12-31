@@ -259,10 +259,10 @@ def custom_file_parser(
     with file_streamer as handle:
 
         for parsed_seq in parse(handle, sequence_file_format):
-            circularize = circularize or (
+            is_circular = circularize or (
                 'topology' in parsed_seq.annotations.keys() and parsed_seq.annotations['topology'] == 'circular'
             )
-            out.append(Dseqrecord(parsed_seq, circular=circularize))
+            out.append(Dseqrecord(parsed_seq, circular=is_circular))
 
     if len(out) == 0:
         raise ValueError('No sequences found in file')

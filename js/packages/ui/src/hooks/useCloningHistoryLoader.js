@@ -105,6 +105,9 @@ export default function useCloningHistoryLoader() {
         newState = cloningStrategy;
       } else if (mode === 'merge') {
         ({ mergedState: newState, idShift } = mergeStates(cloningStrategy, cloningState));
+        // mergeStates returns only the cloning collections; keep the current
+        // description instead of letting setState clear it to an empty string.
+        newState = { ...newState, description: cloningState.description };
       } else if (mode === 'graft') {
         ({ mergedState: newState, idShift } = graftState(cloningStrategy, cloningState, sourceId));
       } else {
@@ -186,19 +189,19 @@ export default function useCloningHistoryLoader() {
    * or an alert) and null is returned.
    */
   const loadHistoryFromUrl = React.useCallback(async (url, options = {}) => {
-    const { isTemplate = false, onError } = options;
+    const { isTemplate = false, onError, httpClient: requestClient = externalHttpClient } = options;
     const fileName = url.split('/').pop();
 
     let validated;
     if (fileName.endsWith('.zip')) {
-      const resp = await externalHttpClient.get(url, { responseType: 'blob' });
+      const resp = await requestClient.get(url, { responseType: 'blob' });
       // The app's index.html is served for files that do not exist
       if (resp.headers['content-type']?.includes('text/html')) {
         throw new Error('Not found');
       }
       validated = await loadHistoryFromFile(new File([resp.data], fileName), { onError });
     } else {
-      const { data } = await externalHttpClient.get(url);
+      const { data } = await requestClient.get(url);
       // A json file is parsed by axios, anything else (e.g. the app's index.html for missing files) is a string
       if (data === null || typeof data !== 'object') {
         throw new Error('Not found');
@@ -269,6 +272,36 @@ export default function useCloningHistoryLoader() {
     }
   }, [addAlert, applyCloningStrategy, httpClient, snapgeneUrl, store]);
 
+  /**
+   * Apply a local-import strategy without discarding unrelated state.
+   * When the canvas only has the empty placeholder source, remove just that
+   * placeholder and add the imported sources, preserving primers/description.
+   * Otherwise merge the imported sequences as new cloning nodes.
+   */
+  const applyLocalImportStrategy = React.useCallback(async (validated) => {
+    if (!validated) {
+      return;
+    }
+    const cloningState = store.getState().cloning;
+    const placeholder = getEmptyPlaceholderSource(cloningState.sources || []);
+    if (!placeholder) {
+      await validated.merge();
+      return;
+    }
+    const { sources = [], sequences = [] } = validated.cloningStrategy;
+    const prevState = cloningState;
+    try {
+      dispatch(deleteSourceAndItsChildren(placeholder.id));
+      sources.forEach((source, i) => {
+        dispatch(addSourceAndItsOutputSequence({ source, sequence: sequences[i] }));
+      });
+    } catch (e) {
+      console.error(e);
+      dispatch(setCloningState(prevState));
+      throw e;
+    }
+  }, [dispatch, store]);
+
   return {
     applyCloningStrategy,
     validateCloningStrategy,
@@ -276,5 +309,6 @@ export default function useCloningHistoryLoader() {
     loadHistoryFromUrl,
     loadSequenceFiles,
     loadSnapgeneHistory,
+    applyLocalImportStrategy,
   };
 }

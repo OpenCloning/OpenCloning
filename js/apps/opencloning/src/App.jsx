@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { ConfigProvider } from '@opencloning/ui/providers/ConfigProvider';
 import { DatabaseProvider } from '@opencloning/ui/providers/DatabaseContext';
 import { getExternalHttpClient } from '@opencloning/utils/httpClients';
-import { MainAppBar, OpenCloning, useUrlParamsLoader, useInitializeApp } from '@opencloning/ui/components';
+import { MainAppBar, OpenCloning, useUrlParamsLoader, useLocalImportInbox, useInitializeApp } from '@opencloning/ui/components';
 import { useConfig } from '@opencloning/ui/hooks';
 import { eLabFTWInterface } from '@opencloning/opencloning-elabftw';
 import DummyInterface from '@opencloning/ui/components/dummy';
@@ -17,7 +17,11 @@ function AppContent() {
   useInitializeApp();
 
   // Load sequences from URL parameters if present
-  useUrlParamsLoader();
+  const { urlLoadInProgress, localImportSeedToken } = useUrlParamsLoader();
+
+  // Poll the local import API inbox when enabled (no-op on public deployments).
+  // Pause until an initial URL load finishes so it cannot overwrite the loaded state.
+  useLocalImportInbox({ paused: urlLoadInProgress, seedToken: localImportSeedToken });
 
   return (
     <div className="App">

@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { cloningActions } from '@opencloning/store/cloning';
 import useDatabase from './useDatabase';
 import useLoadDatabaseFile from './useLoadDatabaseFile';
 import useCloningAlerts from './useCloningAlerts';
 import useCloningHistoryLoader from './useCloningHistoryLoader';
+import useBackendHttpClient from './useBackendHttpClient';
+import { ackLocalImport } from './localImportApi';
 import useLoadingTask from './useLoadingTask';
 import { formatSequenceLocationString, getUrlParameters } from '@opencloning/utils/other';
 import { encodePathSegment } from '@opencloning/utils/urlUtils';
@@ -24,8 +26,21 @@ export default function useUrlParamsLoader() {
   const { addAlert } = useCloningAlerts();
   const setHistoryFileError = (e) => addAlert({ message: e, severity: 'error' });
   const { loadDatabaseFile } = useLoadDatabaseFile({ source: { id: 1 }, sendSourceRequest: null, setHistoryFileError });
-  const { loadHistoryFromUrl } = useCloningHistoryLoader();
+  const { loadHistoryFromUrl, applyLocalImportStrategy } = useCloningHistoryLoader();
+  const httpClient = useBackendHttpClient();
   const withLoading = useLoadingTask();
+  const initialUrlState = useMemo(() => {
+    const params = typeof window !== 'undefined' ? getUrlParameters() : {};
+    return {
+      hasUrlLoad: Boolean(params.source || params.local_import),
+      seedToken: params.local_import || null,
+    };
+  }, []);
+  const [urlLoadInProgress, setUrlLoadInProgress] = useState(initialUrlState.hasUrlLoad);
+  // Kept while the seed job is handled here (or was applied, even if the ack failed)
+  // so inbox polling does not import it twice; cleared when the seed import fails
+  // so polling can retry the job.
+  const [localImportSeedToken, setLocalImportSeedToken] = useState(initialUrlState.seedToken);
 
   useEffect(() => {
     const urlParams = getUrlParameters();
@@ -127,6 +142,36 @@ export default function useUrlParamsLoader() {
           coordinates: formatSequenceLocationString(start, end, strand),
         }
         dispatch(updateSource(source));
+      } else if (urlParams.local_import) {
+        let applied = false;
+        try {
+          const token = encodeURIComponent(urlParams.local_import);
+          const url = `local_import/job/${token}.json`;
+          const validated = await loadHistoryFromUrl(url, { httpClient, onError: setHistoryFileError });
+          if (!validated) {
+            return;
+          }
+          await applyLocalImportStrategy(validated);
+          applied = true;
+          try {
+            await ackLocalImport(httpClient, urlParams.local_import);
+          } catch (ackError) {
+            // The sequence is already on the canvas; keep the job retryable in
+            // another tab rather than reporting a failed import.
+            console.error('Failed to acknowledge local import', ackError);
+          }
+        } catch (error) {
+          addAlert({
+            message: 'Error loading sequence from local import API',
+            severity: 'error',
+          });
+          console.error(error);
+        } finally {
+          if (!applied) {
+            // Hand the seed job back to inbox polling (which retries with backoff).
+            setLocalImportSeedToken(null);
+          }
+        }
       } else if (urlParams.source === 'locus_tag') {
         const { locus_tag, assembly_accession, padding } = urlParams;
         if (!locus_tag || !assembly_accession) {
@@ -147,10 +192,18 @@ export default function useUrlParamsLoader() {
         dispatch(updateSource(source));
       }
     }
-    if (urlParams.source) {
+    if (urlParams.source || urlParams.local_import) {
       // Block the UI until the load ends, so that the user does not start working on a state that will be replaced
-      withLoading(loadSequenceFromUrlParams, 'Loading from URL...');
+      withLoading(async () => {
+        try {
+          await loadSequenceFromUrlParams();
+        } finally {
+          setUrlLoadInProgress(false);
+        }
+      }, 'Loading from URL...').catch((error) => console.error(error));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  return { urlLoadInProgress, localImportSeedToken };
 }

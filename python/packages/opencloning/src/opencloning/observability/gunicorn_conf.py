@@ -2,6 +2,8 @@
 
 Environment variables: GUNICORN_WORKERS (default 2), GUNICORN_TIMEOUT (default 20), LOG_LEVEL,
 plus the logging variables documented in :mod:`opencloning.observability.logging_config`.
+When ``ENABLE_LOCAL_IMPORT`` is truthy, ``workers`` is forced to 1 because local import jobs are
+kept in process memory and must be visible across upload, inbox and download requests.
 
 The docker image has no shell, so this file also does what an entrypoint script would:
 
@@ -15,6 +17,10 @@ from opencloning.observability.logging_config import build_logging_config
 
 bind = '0.0.0.0:8000'
 workers = int(os.getenv('GUNICORN_WORKERS', '2'))
+if os.getenv('ENABLE_LOCAL_IMPORT', 'false').lower() in {'1', 'true', 'yes', 'on'}:
+    # Local import jobs live in process memory; multiple workers would return
+    # 404 for tokens created by another worker.
+    workers = 1
 timeout = int(os.getenv('GUNICORN_TIMEOUT', '20'))
 worker_class = 'uvicorn_worker.UvicornWorker'
 control_socket_disable = True
